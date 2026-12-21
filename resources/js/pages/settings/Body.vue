@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import BodyProfileController from '@/actions/App/Modules/Profile/Http/Controllers/BodyProfileController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -74,14 +74,29 @@ const targetFields = [
     { name: 'target_fat_g', label: 'Fat (g)' },
 ] as const;
 
-const targets = ref<Record<string, string>>(
-    Object.fromEntries(
+function targetsFromProfile(profile: BodyProfile | null) {
+    return Object.fromEntries(
         targetFields.map(({ name }) => [
             name,
-            props.profile ? String(props.profile[name]) : '',
+            profile ? String(profile[name]) : '',
         ]),
-    ),
+    ) as Record<string, string>;
+}
+
+const targets = ref<Record<string, string>>(targetsFromProfile(props.profile));
+
+// After a successful save Inertia redirects back and re-renders this same component with a new `profile` prop
+// (setup does not run again). Re-sync the v-model target fields, and re-key the <Form> below so its
+// uncontrolled `default-value` inputs and selects are rebuilt from the stored values. A failed save (422)
+// leaves `profile` unchanged, so the user's typed input is kept.
+watch(
+    () => props.profile,
+    (profile) => {
+        targets.value = targetsFromProfile(profile);
+    },
 );
+
+const formKey = computed(() => JSON.stringify(props.profile));
 
 const form = ref<{ submit: () => void } | null>(null);
 
@@ -113,6 +128,7 @@ async function recalculate() {
         />
 
         <Form
+            :key="formKey"
             ref="form"
             v-bind="BodyProfileController.update.form()"
             :options="{ preserveScroll: true }"
