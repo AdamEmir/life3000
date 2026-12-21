@@ -1,0 +1,278 @@
+<script setup lang="ts">
+import { Form, Head } from '@inertiajs/vue3';
+import { nextTick, ref } from 'vue';
+import BodyProfileController from '@/actions/App/Modules/Profile/Http/Controllers/BodyProfileController';
+import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { edit } from '@/routes/profile/body';
+
+type BodyProfile = {
+    height_cm: number;
+    sex: string;
+    birth_date: string;
+    activity_level: string;
+    goal: string;
+    goal_weight_kg: number | null;
+    target_kcal: number;
+    target_protein_g: number;
+    target_carbs_g: number;
+    target_fat_g: number;
+};
+
+const props = defineProps<{
+    profile: BodyProfile | null;
+    latestWeightKg: number | null;
+    sexes: string[];
+    activityLevels: string[];
+    goals: string[];
+}>();
+
+defineOptions({
+    layout: {
+        breadcrumbs: [
+            {
+                title: 'Body & targets',
+                href: edit(),
+            },
+        ],
+    },
+});
+
+const sexLabels: Record<string, string> = {
+    male: 'Male',
+    female: 'Female',
+};
+
+const activityLabels: Record<string, string> = {
+    sedentary: 'Sedentary (little or no exercise)',
+    light: 'Lightly active (exercise 1–3 days a week)',
+    moderate: 'Moderately active (exercise 3–5 days a week)',
+    active: 'Active (hard exercise 6–7 days a week)',
+    very_active: 'Very active (physical job or training twice a day)',
+};
+
+const goalLabels: Record<string, string> = {
+    lose: 'Lose weight',
+    maintain: 'Maintain weight',
+    gain: 'Gain weight',
+};
+
+const targetFields = [
+    { name: 'target_kcal', label: 'Calories (kcal)' },
+    { name: 'target_protein_g', label: 'Protein (g)' },
+    { name: 'target_carbs_g', label: 'Carbs (g)' },
+    { name: 'target_fat_g', label: 'Fat (g)' },
+] as const;
+
+const targets = ref<Record<string, string>>(
+    Object.fromEntries(
+        targetFields.map(({ name }) => [
+            name,
+            props.profile ? String(props.profile[name]) : '',
+        ]),
+    ),
+);
+
+const form = ref<{ submit: () => void } | null>(null);
+
+// Empty targets are calculated on the server, so clearing them and submitting is the "recalculate" action.
+async function recalculate() {
+    for (const { name } of targetFields) {
+        targets.value[name] = '';
+    }
+
+    await nextTick();
+    form.value?.submit();
+}
+</script>
+
+<template>
+    <Head :title="$t('Body & targets')" />
+
+    <h1 class="sr-only">{{ $t('Body & targets') }}</h1>
+
+    <div class="space-y-6">
+        <Heading
+            variant="small"
+            :title="$t('Body & targets')"
+            :description="
+                $t(
+                    'Set your height, age and goal to get daily calorie and macro targets',
+                )
+            "
+        />
+
+        <Form
+            ref="form"
+            v-bind="BodyProfileController.update.form()"
+            :options="{ preserveScroll: true }"
+            class="space-y-6"
+            v-slot="{ errors, processing }"
+        >
+            <div class="grid gap-2">
+                <Label for="height_cm">{{ $t('Height (cm)') }}</Label>
+                <Input
+                    id="height_cm"
+                    name="height_cm"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    :default-value="profile?.height_cm"
+                    required
+                />
+                <InputError :message="errors.height_cm" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="sex">{{ $t('Sex') }}</Label>
+                <Select name="sex" :default-value="profile?.sex">
+                    <SelectTrigger id="sex" class="w-full">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem
+                            v-for="sex in sexes"
+                            :key="sex"
+                            :value="sex"
+                        >
+                            {{ $t(sexLabels[sex]) }}
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
+                <InputError :message="errors.sex" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="birth_date">{{ $t('Date of birth') }}</Label>
+                <Input
+                    id="birth_date"
+                    name="birth_date"
+                    type="date"
+                    :default-value="profile?.birth_date"
+                    required
+                />
+                <InputError :message="errors.birth_date" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="activity_level">{{ $t('Activity level') }}</Label>
+                <Select
+                    name="activity_level"
+                    :default-value="profile?.activity_level"
+                >
+                    <SelectTrigger id="activity_level" class="w-full">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem
+                            v-for="level in activityLevels"
+                            :key="level"
+                            :value="level"
+                        >
+                            {{ $t(activityLabels[level]) }}
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
+                <InputError :message="errors.activity_level" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="goal">{{ $t('Goal') }}</Label>
+                <Select name="goal" :default-value="profile?.goal">
+                    <SelectTrigger id="goal" class="w-full">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem
+                            v-for="goal in goals"
+                            :key="goal"
+                            :value="goal"
+                        >
+                            {{ $t(goalLabels[goal]) }}
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
+                <InputError :message="errors.goal" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="goal_weight_kg">{{ $t('Goal weight (kg)') }}</Label>
+                <Input
+                    id="goal_weight_kg"
+                    name="goal_weight_kg"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    :default-value="profile?.goal_weight_kg ?? ''"
+                />
+                <InputError :message="errors.goal_weight_kg" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="current_weight_kg">
+                    {{ $t('Current weight (kg)') }}
+                </Label>
+                <Input
+                    id="current_weight_kg"
+                    name="current_weight_kg"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    :placeholder="latestWeightKg?.toString()"
+                />
+                <InputError :message="errors.current_weight_kg" />
+            </div>
+
+            <fieldset class="grid gap-4">
+                <legend class="text-sm font-medium">
+                    {{ $t('Daily targets') }}
+                </legend>
+                <p class="text-sm text-muted-foreground">
+                    {{
+                        $t(
+                            'Leave the targets empty to have them calculated from your stats, or type your own.',
+                        )
+                    }}
+                </p>
+
+                <div
+                    v-for="field in targetFields"
+                    :key="field.name"
+                    class="grid gap-2"
+                >
+                    <Label :for="field.name">{{ $t(field.label) }}</Label>
+                    <Input
+                        :id="field.name"
+                        v-model="targets[field.name]"
+                        :name="field.name"
+                        inputmode="numeric"
+                        autocomplete="off"
+                    />
+                    <InputError :message="errors[field.name]" />
+                </div>
+            </fieldset>
+
+            <div class="flex items-center gap-4">
+                <Button :disabled="processing" data-test="update-body-button">
+                    {{ $t('Save') }}
+                </Button>
+                <Button
+                    type="button"
+                    variant="outline"
+                    :disabled="processing"
+                    data-test="recalculate-targets-button"
+                    @click="recalculate"
+                >
+                    {{ $t('Recalculate') }}
+                </Button>
+            </div>
+        </Form>
+    </div>
+</template>

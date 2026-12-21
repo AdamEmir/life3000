@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Modules\Profile\Models\Profile;
 use App\Modules\Weight\Models\WeightEntry;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -72,5 +74,15 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function weightEntries(): HasMany
     {
         return $this->hasMany(WeightEntry::class);
+    }
+
+    /**
+     * The user's body profile and daily targets.
+     *
+     * @return HasOne<Profile, $this>
+     */
+    public function profile(): HasOne
+    {
+        return $this->hasOne(Profile::class);
     }
 }

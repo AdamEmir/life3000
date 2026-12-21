@@ -42,6 +42,7 @@ class WeightEntryController extends Controller
             'range' => $range->value,
             'latest' => $latest ? ['date' => $latest->measured_on->toDateString(), 'weight_kg' => (float) $latest->weight_kg] : null,
             'change' => $series === [] ? null : round(end($series)->weightKg - $series[0]->weightKg, 2),
+            'goalKg' => $user->profile?->goal_weight_kg === null ? null : (float) $user->profile->goal_weight_kg,
             'today' => $user->today()->toDateString(),
         ]);
     }
