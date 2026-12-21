@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Modules\Weight\Models\WeightEntry;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(fn () => $this->withoutVite());
@@ -123,13 +124,33 @@ it('shows the chart series for the chosen range', function () {
             ->where('range', '1m')
             ->where('today', '2026-12-21')
             ->has('entries.data', 30)
-            ->where('entries.data.0.measured_on', '2026-12-21')
+            ->where('entries.data.0.measuredOn', '2026-12-21')
             ->has('series', fn (Assert $series) => $series->etc())
             ->where('series', fn ($series) => collect($series)->count() === 31
                 && collect($series)->every(fn ($p) => $p['date'] >= '2026-11-21')
                 && collect($series)->contains(fn ($p) => $p['date'] === '2026-11-21'))
-            ->has('latest.weight_kg')
+            ->has('latest.weightKg')
             ->has('change'));
+});
+
+it('sends entries as camelCase DTO rows with numeric weights and keeps the paginator envelope', function () {
+    $user = User::factory()->create();
+    $entry = WeightEntry::factory()->for($user)->create([
+        'measured_on' => '2026-12-20', 'weight_kg' => 72.4, 'body_fat_pct' => 18.5, 'note' => 'after run',
+    ]);
+
+    $this->actingAs($user)->get(route('weight.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('entries.data.0', [
+                'id' => $entry->id,
+                'measuredOn' => '2026-12-20',
+                'weightKg' => 72.4,
+                'bodyFatPct' => 18.5,
+                'note' => 'after run',
+            ])
+            ->where('entries.current_page', 1)
+            ->has('entries.next_page_url')
+            ->where('latest', ['date' => '2026-12-20', 'weightKg' => 72.4]));
 });
 
 it('shows an empty page with no entries', function () {
@@ -187,4 +208,13 @@ it('shows the Malay message when an edit collides with another day', function ()
 
     $this->actingAs($user)->put(route('weight.update', $b->id), ['measured_on' => '2026-12-01', 'weight_kg' => 70])
         ->assertSessionHasErrors(['measured_on' => 'Anda sudah ada rekod berat untuk hari itu.']);
+});
+
+it('keeps module routes behind web, auth and verified', function () {
+    foreach (['weight.index', 'weight.store', 'profile.body.edit', 'profile.body.update'] as $name) {
+        expect(Route::getRoutes()->getByName($name)->gatherMiddleware())->toContain('web', 'auth', 'verified');
+    }
+
+    $this->get(route('weight.index'))->assertRedirect(route('login'));
+    $this->actingAs(User::factory()->unverified()->create())->get(route('weight.index'))->assertRedirect(route('verification.notice'));
 });

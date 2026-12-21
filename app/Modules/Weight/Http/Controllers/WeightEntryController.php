@@ -3,6 +3,8 @@
 namespace App\Modules\Weight\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Weight\Data\LatestWeight;
+use App\Modules\Weight\Data\WeightEntryData;
 use App\Modules\Weight\Enums\WeightRange;
 use App\Modules\Weight\Http\Requests\StoreWeightEntryRequest;
 use App\Modules\Weight\Http\Requests\UpdateWeightEntryRequest;
@@ -20,6 +22,7 @@ class WeightEntryController extends Controller
     /**
      * Show the weight page: paginated entries, chart series for the range, latest weight and change.
      *
+     * Entries are WeightEntryData rows inside Laravel's paginator envelope; props are camelCase.
      * Unknown range values fall back to 3 months.
      */
     public function index(Request $request, WeightTrend $trend): Response
@@ -35,13 +38,13 @@ class WeightEntryController extends Controller
             ->get();
 
         $series = $trend->series($inRange, $since);
-        $latest = $user->weightEntries()->orderByDesc('measured_on')->first();
 
         return Inertia::render('weight/Index', [
-            'entries' => $user->weightEntries()->orderByDesc('measured_on')->paginate(30)->withQueryString(),
+            'entries' => $user->weightEntries()->orderByDesc('measured_on')->paginate(30)->withQueryString()
+                ->through(WeightEntryData::fromEntry(...)),
             'series' => $series,
             'range' => $range->value,
-            'latest' => $latest ? ['date' => $latest->measured_on->toDateString(), 'weight_kg' => (float) $latest->weight_kg] : null,
+            'latest' => LatestWeight::fromEntry($user->latestWeightEntry),
             'change' => $series === [] ? null : round(end($series)->weightKg - $series[0]->weightKg, 2),
             'goalKg' => $user->profile?->goal_weight_kg === null ? null : (float) $user->profile->goal_weight_kg,
             'today' => $user->today()->toDateString(),

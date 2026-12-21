@@ -7,6 +7,7 @@ use App\Modules\Weight\Models\WeightEntry;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -36,7 +37,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  */
 #[Fillable(['name', 'email', 'password', 'timezone', 'locale'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
@@ -53,6 +54,19 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The language for mails and notifications sent to this user.
+     *
+     * Laravel applies it when it sends or queues a mail/notification without a request (queue workers, other
+     * devices), so the message uses the user's own language rather than the app default.
+     *
+     * @return string|null en or ms; null (a model not yet reloaded after create) falls back to the app locale
+     */
+    public function preferredLocale(): ?string
+    {
+        return $this->locale;
     }
 
     /**
@@ -74,6 +88,18 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function weightEntries(): HasMany
     {
         return $this->hasMany(WeightEntry::class);
+    }
+
+    /**
+     * The user's newest weight entry by measured date (null without entries).
+     *
+     * One definition of "latest weight" for the weight page, Today and the body profile.
+     *
+     * @return HasOne<WeightEntry, $this>
+     */
+    public function latestWeightEntry(): HasOne
+    {
+        return $this->hasOne(WeightEntry::class)->latestOfMany('measured_on');
     }
 
     /**

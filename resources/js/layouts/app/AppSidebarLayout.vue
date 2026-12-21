@@ -5,6 +5,7 @@ import AppSidebar from '@/components/AppSidebar.vue';
 import AppSidebarHeader from '@/components/AppSidebarHeader.vue';
 import BottomNav from '@/components/BottomNav.vue';
 import { Toaster } from '@/components/ui/sonner';
+import { useMediaQuery } from '@/composables/useMediaQuery';
 import type { BreadcrumbItem } from '@/types';
 
 type Props = {
@@ -14,6 +15,14 @@ type Props = {
 withDefaults(defineProps<Props>(), {
     breadcrumbs: () => [],
 });
+
+// Below Tailwind's md breakpoint (768px) the bottom bar and the pages' primary buttons (form Save, thumb-zone
+// actions) sit at the bottom, so toasts show at the top there and never cover them; vue-sonner's own mobile
+// offset only applies at 600px and below, so the top offset is set for both. Desktop keeps bottom-right.
+const desktop = useMediaQuery('(min-width: 768px)');
+const belowTop = {
+    top: 'calc(env(safe-area-inset-top) + 0.75rem)',
+};
 </script>
 
 <template>
@@ -28,9 +37,9 @@ withDefaults(defineProps<Props>(), {
         </AppContent>
         <BottomNav />
         <Toaster
-            :mobile-offset="{
-                bottom: 'calc(var(--bottom-nav-height, 3.5rem) + 0.75rem)',
-            }"
+            :position="desktop ? 'bottom-right' : 'top-center'"
+            :offset="desktop ? undefined : belowTop"
+            :mobile-offset="belowTop"
         />
     </AppShell>
 </template>

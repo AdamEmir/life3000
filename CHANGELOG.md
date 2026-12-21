@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to Life3000 are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com),
+and versions follow [Semantic Versioning](https://semver.org). See [`docs/git-workflow.md`](docs/git-workflow.md)
+for how releases are made.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-21
+
+The first development release, covering milestones M1–M2.
+
+### Added
+
+- Accounts: sign-up with email verification, password reset, two-factor authentication and passkeys.
+- English and Bahasa Melayu, including validation messages and emails, with a per-user language and time zone.
+- Mobile-first app shell with bottom tabs on phones and a sidebar on desktop, light and dark themes.
+- Installable PWA: manifest, service worker (never caches pages or user data) and offline page.
+- Body profile with daily calorie and macro targets (Mifflin-St Jeor), each target editable.
+- Weight log: one entry per day, trend chart with a 7-day average, goal line and 1M / 3M / 1Y / All ranges, plus
+  editable history.
+- Today page with targets, latest weight and the 7-day change.
+- Interaction design:
+    - a pulse confirms each save, and history rows morph into the edit sheet;
+    - icons cross-fade, and the bottom sheet rubber-bands when dragged;
+    - the chart reveals left to right;
+    - large thumb-zone actions and ±0.1 kg steppers;
+    - saves show at once, and pages load ahead of the tap.
+- Every motion effect respects _reduce motion_.
+- Life3000 logo across the app, the favicon and the PWA icons.
+
+### Security
+
+- Pages and Inertia responses are never cached by the service worker.
+- Inertia history is encrypted on HTTPS and cleared on logout.
+- `TRUSTED_PROXIES` setting so HTTPS is detected behind a proxy.
+- The test suite refuses to run against any database whose name doesn't end in `_test`.
+
+[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.1.0...develop
+[0.1.0]: https://github.com/AdamEmir/life3000/releases/tag/v0.1.0

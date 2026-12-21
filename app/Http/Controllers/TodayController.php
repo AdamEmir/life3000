@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Modules\Profile\Data\DailyTargets;
+use App\Modules\Weight\Data\LatestWeight;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,7 +24,7 @@ class TodayController extends Controller
     {
         $user = $request->user();
         $profile = $user->profile;
-        $latest = $user->weightEntries()->orderByDesc('measured_on')->first();
+        $latest = $user->latestWeightEntry;
 
         $change = null;
         if ($latest !== null) {
@@ -42,10 +43,7 @@ class TodayController extends Controller
                 $profile->target_carbs_g,
                 $profile->target_fat_g,
             ),
-            'latestWeight' => $latest === null ? null : [
-                'date' => $latest->measured_on->toDateString(),
-                'weight_kg' => (float) $latest->weight_kg,
-            ],
+            'latestWeight' => LatestWeight::fromEntry($latest),
             'weightChange7d' => $change,
         ]);
     }

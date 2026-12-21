@@ -47,6 +47,32 @@ it('shows the form', function () {
         ->assertInertia(fn (Assert $page) => $page->component('settings/Body')->where('profile', null));
 });
 
+it('sends the saved profile and latest weight as camelCase props', function () {
+    $user = User::factory()->create();
+    Profile::factory()->for($user)->create([
+        'height_cm' => 175, 'sex' => 'male', 'birth_date' => '1996-06-15', 'activity_level' => 'very_active',
+        'goal' => 'lose', 'goal_weight_kg' => 72.5,
+        'target_kcal' => 2100, 'target_protein_g' => 140, 'target_carbs_g' => 230, 'target_fat_g' => 58,
+    ]);
+    WeightEntry::factory()->for($user)->create(['measured_on' => '2026-12-20', 'weight_kg' => 80.5]);
+
+    $this->actingAs($user)->get(route('profile.body.edit'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('profile', [
+                'heightCm' => 175,
+                'sex' => 'male',
+                'birthDate' => '1996-06-15',
+                'activityLevel' => 'very_active',
+                'goal' => 'lose',
+                'goalWeightKg' => 72.5,
+                'targetKcal' => 2100,
+                'targetProteinG' => 140,
+                'targetCarbsG' => 230,
+                'targetFatG' => 58,
+            ])
+            ->where('latestWeight', ['date' => '2026-12-20', 'weightKg' => 80.5]));
+});
+
 it('fills targets when left empty', function () {
     $user = User::factory()->create(['timezone' => 'Asia/Kuala_Lumpur']);
 
