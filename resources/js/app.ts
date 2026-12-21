@@ -1,9 +1,11 @@
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createInertiaApp, router } from '@inertiajs/vue3';
+import { i18nVue, loadLanguageAsync } from 'laravel-vue-i18n';
 import { initializeTheme } from '@/composables/useAppearance';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
+import { registerServiceWorker } from '@/lib/registerServiceWorker';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -21,7 +23,42 @@ void createInertiaApp({
                 return AppLayout;
         }
     },
-    withApp: (app) => {
+    withApp: (app, { page }) => {
+        // WCAG 3.1.1: keep <html lang> in step with the language on first load and after every switch.
+        document.documentElement.lang = page.props.locale as string;
+
+        app.use(i18nVue, {
+            lang: page.props.locale,
+            fallbackLang: 'en',
+            fallbackMissingTranslations: true,
+            resolve: async (lang: string) => {
+                const langs = import.meta.glob<{
+                    default: Record<string, string>;
+                }>('../../lang/*.json');
+
+                return await langs[`../../lang/${lang}.json`]();
+            },
+        });
+
+        // Switch language without a reload when the shared locale prop changes. A same-URL redirect
+        // (saving the language on its own page) is a replace visit that fires no 'navigate' event,
+        // so 'success' is listened to as well.
+        const syncLocale = (locale: string) => {
+            if (document.documentElement.lang === locale) {
+                return;
+            }
+
+            document.documentElement.lang = locale;
+            void loadLanguageAsync(locale);
+        };
+
+        router.on('navigate', (event) => {
+            syncLocale(event.detail.page.props.locale as string);
+        });
+        router.on('success', (event) => {
+            syncLocale(event.detail.page.props.locale as string);
+        });
+
         app.directive('focus', {
             mounted: (el: HTMLElement, shouldFocus) => {
                 if (shouldFocus.value !== false) {
@@ -40,3 +77,8 @@ initializeTheme();
 
 // This will listen for flash toast data from the server...
 initializeFlashToast();
+
+// Installable PWA: register the service worker in production builds only...
+if (import.meta.env.PROD) {
+    registerServiceWorker();
+}

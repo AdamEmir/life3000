@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -27,6 +29,22 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * Encrypt Inertia's browser history on secure requests only.
+     *
+     * Why: encrypted history makes the previous user's pages unreadable after a
+     * logout on a shared phone. It needs crypto.subtle (a secure context), so
+     * plain-http local development stays unencrypted.
+     *
+     * @param  \Closure(Request): Response  $next
+     */
+    public function handle(Request $request, \Closure $next): Response
+    {
+        Inertia::encryptHistory($request->secure());
+
+        return parent::handle($request, $next);
+    }
+
+    /**
      * Define the props that are shared by default.
      *
      * @see https://inertiajs.com/shared-data
@@ -38,6 +56,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'locale' => app()->getLocale(),
             'auth' => [
                 'user' => $request->user(),
             ],

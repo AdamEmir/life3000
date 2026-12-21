@@ -1,0 +1,11 @@
+<?php
+
+use App\Modules\Weight\Http\Controllers\WeightEntryController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('weight')->name('weight.')->group(function () {
+    Route::get('/', [WeightEntryController::class, 'index'])->name('index');
+    Route::post('/', [WeightEntryController::class, 'store'])->name('store');
+    Route::put('{entry}', [WeightEntryController::class, 'update'])->name('update')->whereNumber('entry');
+    Route::delete('{entry}', [WeightEntryController::class, 'destroy'])->name('destroy')->whereNumber('entry');
+});
