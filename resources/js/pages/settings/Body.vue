@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 import { computed, nextTick, ref, watch } from 'vue';
 import BodyProfileController from '@/actions/App/Modules/Profile/Http/Controllers/BodyProfileController';
 import Heading from '@/components/Heading.vue';
@@ -47,6 +48,10 @@ defineOptions({
         ],
     },
 });
+
+// Reka selects copy their option text on first render. The language files load
+// just after the first render, so remount the selects once Malay arrives.
+const selectKey = computed(() => trans('Male'));
 
 const sexLabels: Record<string, string> = {
     male: 'Male',
@@ -150,7 +155,11 @@ async function recalculate() {
 
             <div class="grid gap-2">
                 <Label for="sex">{{ $t('Sex') }}</Label>
-                <Select name="sex" :default-value="profile?.sex">
+                <Select
+                    :key="selectKey"
+                    name="sex"
+                    :default-value="profile?.sex"
+                >
                     <SelectTrigger id="sex" class="w-full">
                         <SelectValue />
                     </SelectTrigger>
@@ -182,6 +191,7 @@ async function recalculate() {
             <div class="grid gap-2">
                 <Label for="activity_level">{{ $t('Activity level') }}</Label>
                 <Select
+                    :key="selectKey"
                     name="activity_level"
                     :default-value="profile?.activity_level"
                 >
@@ -203,7 +213,11 @@ async function recalculate() {
 
             <div class="grid gap-2">
                 <Label for="goal">{{ $t('Goal') }}</Label>
-                <Select name="goal" :default-value="profile?.goal">
+                <Select
+                    :key="selectKey"
+                    name="goal"
+                    :default-value="profile?.goal"
+                >
                     <SelectTrigger id="goal" class="w-full">
                         <SelectValue />
                     </SelectTrigger>
