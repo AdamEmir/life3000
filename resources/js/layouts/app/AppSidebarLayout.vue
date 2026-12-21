@@ -16,11 +16,12 @@ withDefaults(defineProps<Props>(), {
     breadcrumbs: () => [],
 });
 
-// The bottom bar shows below Tailwind's md breakpoint (768px), but vue-sonner's own mobile offset only applies
-// at 600px and below. Apply the bar-clearing offset to both while the bar is visible; desktop keeps the default.
+// Below Tailwind's md breakpoint (768px) the bottom bar and the pages' primary buttons (form Save, thumb-zone
+// actions) sit at the bottom, so toasts show at the top there and never cover them; vue-sonner's own mobile
+// offset only applies at 600px and below, so the top offset is set for both. Desktop keeps bottom-right.
 const desktop = useMediaQuery('(min-width: 768px)');
-const aboveBottomNav = {
-    bottom: 'calc(var(--bottom-nav-height, 3.5rem) + 0.75rem)',
+const belowTop = {
+    top: 'calc(env(safe-area-inset-top) + 0.75rem)',
 };
 </script>
 
@@ -36,8 +37,9 @@ const aboveBottomNav = {
         </AppContent>
         <BottomNav />
         <Toaster
-            :offset="desktop ? undefined : aboveBottomNav"
-            :mobile-offset="aboveBottomNav"
+            :position="desktop ? 'bottom-right' : 'top-center'"
+            :offset="desktop ? undefined : belowTop"
+            :mobile-offset="belowTop"
         />
     </AppShell>
 </template>

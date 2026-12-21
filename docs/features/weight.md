@@ -5,10 +5,14 @@ Log your weight and see the trend. Module: `app/Modules/Weight`; page: `resource
 ## What it does
 
 - Log a weight (20-400 kg, up to two decimals; a decimal comma such as `72,5` is accepted) with an optional body-fat
-  percentage and note.
+  percentage and note. The form shows only Weight (with -0.1 / +0.1 kg steppers; an empty field is first filled with
+  the latest weight) and Save; the date (today by default), body fat and note sit behind "More".
+- Saves are optimistic: the history row and the Latest card change at once and roll back if the server refuses
+  (see `docs/features/ui-motion.md`).
 - Line chart with the daily weight, a 7-day average line and a dashed goal line when a goal weight is set.
   Ranges: 1M / 3M / 1Y / All (unknown values fall back to 3M).
-- History list (30 per page) with edit and delete (delete asks for confirmation with SweetAlert2).
+- History list (30 per page) with edit and delete (delete asks for confirmation with SweetAlert2). Tapping a row
+  or its pencil opens the edit sheet (a bottom sheet with a drag handle on phones).
 - The Today page shows the latest weight and the 7-day change.
 
 ## Business rules

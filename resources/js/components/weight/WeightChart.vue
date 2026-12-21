@@ -9,11 +9,21 @@ import {
     PointElement,
     Tooltip,
 } from 'chart.js';
-import type { ChartData, ChartOptions } from 'chart.js';
+import type { ChartData, ChartOptions, Plugin } from 'chart.js';
 import { trans } from 'laravel-vue-i18n';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    useTemplateRef,
+    watch,
+} from 'vue';
 import { Line } from 'vue-chartjs';
+import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate, formatKg } from '@/lib/format';
+import { easeOut, MOTION_MS, prefersReducedMotion } from '@/lib/motion';
 import type { WeightPoint } from '@/types/weight';
 
 ChartJS.register(
@@ -28,6 +38,9 @@ ChartJS.register(
 const props = defineProps<{
     series: WeightPoint[];
     goalKg?: number | null;
+    /** A visit for new data is in flight: a skeleton replaces the chart (it fades in late, so fast visits never
+     * flash it). */
+    loading?: boolean;
 }>();
 
 const page = usePage();
@@ -46,7 +59,105 @@ onMounted(() => {
     });
 });
 
-onBeforeUnmount(() => observer?.disconnect());
+onBeforeUnmount(() => {
+    observer?.disconnect();
+    cancelAnimationFrame(reveal.frame);
+});
+
+// Reveal with a mask: the data lines are drawn through a clip rectangle that widens left -> right over ~500 ms
+// (axes and legend stay put). Replaces chart.js's own grow-from-the-axis animation. Reduced motion: drawn at once.
+const chartRef = useTemplateRef<{ chart: ChartJS<'line'> | null }>('chart');
+// data-reveal: pending (nothing drawn yet) -> running (mask widening) -> done (fully drawn).
+const revealState = ref<'pending' | 'running' | 'done'>('pending');
+const drawn = ref(false);
+// progress 1 = fully drawn. Only startReveal() lowers it, so a chart that appears without a reveal (or whose
+// reveal is cancelled) is never left invisible.
+const reveal = { progress: 1, frame: 0, clipped: false };
+
+const revealPlugin: Plugin<'line'> = {
+    id: 'lifeReveal',
+    beforeDatasetsDraw(chart) {
+        reveal.clipped = reveal.progress < 1;
+
+        if (!reveal.clipped) {
+            return;
+        }
+
+        const { left, top, width, height } = chart.chartArea;
+        chart.ctx.save();
+        chart.ctx.beginPath();
+        chart.ctx.rect(
+            left - 6,
+            top - 6,
+            (width + 12) * reveal.progress,
+            height + 12,
+        );
+        chart.ctx.clip();
+    },
+    afterDatasetsDraw(chart) {
+        if (reveal.clipped) {
+            chart.ctx.restore();
+            reveal.clipped = false;
+        }
+    },
+    afterRender() {
+        drawn.value = true;
+
+        if (reveal.progress >= 1 && revealState.value !== 'running') {
+            revealState.value = 'done';
+        }
+    },
+};
+const plugins = [revealPlugin];
+
+function startReveal() {
+    cancelAnimationFrame(reveal.frame);
+
+    if (prefersReducedMotion()) {
+        reveal.progress = 1;
+        revealState.value = 'pending';
+        chartRef.value?.chart?.draw();
+
+        return;
+    }
+
+    reveal.progress = 0;
+    revealState.value = 'running';
+    chartRef.value?.chart?.draw();
+    const start = performance.now();
+
+    const tick = (now: number) => {
+        const t = Math.min(1, (now - start) / MOTION_MS.reveal);
+        reveal.progress = easeOut(t);
+        chartRef.value?.chart?.draw();
+
+        if (t < 1) {
+            reveal.frame = requestAnimationFrame(tick);
+        } else {
+            revealState.value = 'done';
+        }
+    };
+
+    reveal.frame = requestAnimationFrame(tick);
+}
+
+onMounted(() => {
+    if (props.series.length > 0) {
+        startReveal();
+    }
+});
+
+// A range change remounts the page (and this chart), so the mount reveal covers it. The one case that keeps this
+// component is a first save on an empty chart (a preserveState visit): reveal the chart when data first appears.
+watch(
+    () => props.series.length > 0,
+    async (hasData, hadData) => {
+        if (hasData && !hadData) {
+            await nextTick();
+            startReveal();
+        }
+    },
+);
 
 function cssColor(name: string): string {
     return getComputedStyle(document.documentElement)
@@ -137,17 +248,14 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
     void themeTick.value;
     const text = cssColor('--muted-foreground');
     const grid = cssColor('--border');
-    const reducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)',
-    ).matches;
-
     const firstDay = dayNumber(props.series[0].date);
     const lastDay = dayNumber(props.series[props.series.length - 1].date);
 
     return {
         responsive: true,
         maintainAspectRatio: false,
-        animation: reducedMotion ? false : undefined,
+        // The reveal plugin animates the first draw; data changes (a save) redraw at once.
+        animation: false,
         interaction: { mode: 'nearest', intersect: false },
         scales: {
             x: {
@@ -208,14 +316,24 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
         {{ $t('No weight entries in this range yet') }}
     </p>
 
-    <div v-else>
-        <div class="h-64 sm:h-80">
+    <div v-else :aria-busy="loading ? 'true' : undefined">
+        <div class="relative h-64 sm:h-80" :data-reveal="revealState">
             <Line
+                ref="chart"
                 :data="chartData"
                 :options="chartOptions"
+                :plugins="plugins"
                 role="img"
                 :aria-label="summary"
             />
+            <div
+                v-if="loading || !drawn"
+                class="motion-delayed-in absolute inset-0 bg-background"
+                data-chart-skeleton
+                aria-hidden="true"
+            >
+                <Skeleton class="size-full rounded-xl" />
+            </div>
         </div>
 
         <table class="sr-only">

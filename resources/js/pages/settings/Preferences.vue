@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import PreferencesController from '@/actions/App/Http/Controllers/Settings/PreferencesController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
-import { Button } from '@/components/ui/button';
+import SaveButton from '@/components/SaveButton.vue';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -13,6 +13,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { pulse } from '@/composables/usePulse';
+import { useSaveState } from '@/composables/useSaveState';
 import { edit } from '@/routes/preferences';
 
 const props = defineProps<{
@@ -47,6 +49,15 @@ const timezones = computed(() =>
         ]),
     ).sort(),
 );
+
+// Save confirmation: the Save icon goes spinner -> check and the settings block pulses.
+const save = useSaveState();
+const card = useTemplateRef<HTMLElement>('card');
+
+function onSaved() {
+    save.succeed();
+    pulse(card.value);
+}
 </script>
 
 <template>
@@ -54,7 +65,7 @@ const timezones = computed(() =>
 
     <h1 class="sr-only">{{ $t('Language & time zone') }}</h1>
 
-    <div class="space-y-6">
+    <div ref="card" class="space-y-6 rounded-xl" style="--pulse-scale: 1.01">
         <Heading
             variant="small"
             :title="$t('Language & time zone')"
@@ -70,6 +81,9 @@ const timezones = computed(() =>
             :options="{ preserveScroll: true }"
             class="space-y-6"
             v-slot="{ errors, processing }"
+            @start="save.start"
+            @success="onSaved"
+            @finish="save.finish"
         >
             <div class="grid gap-2">
                 <Label for="locale">{{ $t('Language') }}</Label>
@@ -110,12 +124,11 @@ const timezones = computed(() =>
             </div>
 
             <div class="flex items-center gap-4">
-                <Button
+                <SaveButton
+                    :state="save.state.value"
                     :disabled="processing"
                     data-test="update-preferences-button"
-                >
-                    {{ $t('Save') }}
-                </Button>
+                />
             </div>
         </Form>
     </div>

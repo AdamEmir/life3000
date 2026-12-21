@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import BodyProfileController from '@/actions/App/Modules/Profile/Http/Controllers/BodyProfileController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import SaveButton from '@/components/SaveButton.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,6 +16,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { pulse } from '@/composables/usePulse';
+import { useSaveState } from '@/composables/useSaveState';
 import { edit } from '@/routes/profile/body';
 import type { LatestWeight } from '@/types/weight';
 
@@ -117,6 +120,16 @@ async function recalculate() {
     await nextTick();
     form.value?.submit();
 }
+
+// Save confirmation: the Save icon goes spinner -> check and the settings block pulses. Both live outside the
+// re-keyed <Form>, so they survive the re-render after the save.
+const save = useSaveState();
+const card = useTemplateRef<HTMLElement>('card');
+
+function onSaved() {
+    save.succeed();
+    pulse(card.value);
+}
 </script>
 
 <template>
@@ -124,7 +137,8 @@ async function recalculate() {
 
     <h1 class="sr-only">{{ $t('Body & targets') }}</h1>
 
-    <div class="space-y-6">
+    <!-- A tall block: a softer pulse scale, so its edges do not jump. -->
+    <div ref="card" class="space-y-6 rounded-xl" style="--pulse-scale: 1.01">
         <Heading
             variant="small"
             :title="$t('Body & targets')"
@@ -142,6 +156,9 @@ async function recalculate() {
             :options="{ preserveScroll: true }"
             class="space-y-6"
             v-slot="{ errors, processing }"
+            @start="save.start"
+            @success="onSaved"
+            @finish="save.finish"
         >
             <div class="grid gap-2">
                 <Label for="height_cm">{{ $t('Height (cm)') }}</Label>
@@ -293,9 +310,11 @@ async function recalculate() {
             </fieldset>
 
             <div class="flex items-center gap-4">
-                <Button :disabled="processing" data-test="update-body-button">
-                    {{ $t('Save') }}
-                </Button>
+                <SaveButton
+                    :state="save.state.value"
+                    :disabled="processing"
+                    data-test="update-body-button"
+                />
                 <Button
                     type="button"
                     variant="outline"
