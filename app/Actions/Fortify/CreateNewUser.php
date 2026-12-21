@@ -22,12 +22,17 @@ class CreateNewUser implements CreatesNewUsers
         Validator::make($input, [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),
+            'timezone' => ['nullable', 'timezone:all'],
         ])->validate();
 
         return User::create([
             'name' => $input['name'],
             'email' => $input['email'],
             'password' => $input['password'],
+            // SetLocale already resolved the guest's language from the (validated) locale cookie.
+            'locale' => app()->getLocale(),
+            // A missing zone falls back to the column default (Asia/Kuala_Lumpur).
+            ...(isset($input['timezone']) ? ['timezone' => $input['timezone']] : []),
         ]);
     }
 }
