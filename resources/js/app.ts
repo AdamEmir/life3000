@@ -40,12 +40,23 @@ void createInertiaApp({
             },
         });
 
-        // Switch language without a reload when the shared locale prop changes.
-        router.on('navigate', (event) => {
-            const locale = event.detail.page.props.locale as string;
+        // Switch language without a reload when the shared locale prop changes. A same-URL redirect
+        // (saving the language on its own page) is a replace visit that fires no 'navigate' event,
+        // so 'success' is listened to as well.
+        const syncLocale = (locale: string) => {
+            if (document.documentElement.lang === locale) {
+                return;
+            }
 
             document.documentElement.lang = locale;
             void loadLanguageAsync(locale);
+        };
+
+        router.on('navigate', (event) => {
+            syncLocale(event.detail.page.props.locale as string);
+        });
+        router.on('success', (event) => {
+            syncLocale(event.detail.page.props.locale as string);
         });
 
         app.directive('focus', {
