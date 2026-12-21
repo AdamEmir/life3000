@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { mainNavItems } from '@/lib/navigation';
 import { toUrl } from '@/lib/utils';
@@ -7,6 +8,30 @@ import type { NavItem } from '@/types';
 
 const items = mainNavItems();
 const { currentUrl } = useCurrentUrl();
+
+// The bar grows with the text size, so publish its real height: page content
+// pads by it and toasts sit above it (--bottom-nav-height, see the layouts).
+const nav = useTemplateRef<HTMLElement>('nav');
+let observer: ResizeObserver | null = null;
+
+onMounted(() => {
+    if (!nav.value) {
+        return;
+    }
+
+    observer = new ResizeObserver(() => {
+        document.documentElement.style.setProperty(
+            '--bottom-nav-height',
+            `${nav.value?.offsetHeight ?? 0}px`,
+        );
+    });
+    observer.observe(nav.value);
+});
+
+onBeforeUnmount(() => {
+    observer?.disconnect();
+    document.documentElement.style.removeProperty('--bottom-nav-height');
+});
 
 // A tab stays active on the section's sub pages (e.g. /settings/password).
 function isActive(item: NavItem): boolean {
@@ -22,6 +47,7 @@ function isActive(item: NavItem): boolean {
 
 <template>
     <nav
+        ref="nav"
         :aria-label="$t('Main navigation')"
         class="fixed inset-x-0 bottom-0 z-40 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
     >

@@ -21,12 +21,16 @@ withDefaults(defineProps<Props>(), {
         <AppSidebar />
         <AppContent
             variant="sidebar"
-            class="min-w-0 overflow-x-clip pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0"
+            class="min-w-0 overflow-x-clip pb-[var(--bottom-nav-height,calc(3.5rem+env(safe-area-inset-bottom)))] md:pb-0"
         >
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
             <slot />
         </AppContent>
         <BottomNav />
-        <Toaster />
+        <Toaster
+            :mobile-offset="{
+                bottom: 'calc(var(--bottom-nav-height, 3.5rem) + 0.75rem)',
+            }"
+        />
     </AppShell>
 </template>
