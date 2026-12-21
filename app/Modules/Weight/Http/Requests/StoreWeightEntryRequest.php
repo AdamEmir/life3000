@@ -2,6 +2,7 @@
 
 namespace App\Modules\Weight\Http\Requests;
 
+use App\Concerns\NormalisesDecimalComma;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -9,6 +10,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class StoreWeightEntryRequest extends FormRequest
 {
+    use NormalisesDecimalComma;
+
     /**
      * Any authenticated user may log their own weight.
      */
@@ -22,11 +25,7 @@ class StoreWeightEntryRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        foreach (['weight_kg', 'body_fat_pct'] as $field) {
-            if (is_string($this->input($field))) {
-                $this->merge([$field => str_replace(',', '.', $this->input($field))]);
-            }
-        }
+        $this->normaliseDecimalComma(['weight_kg', 'body_fat_pct']);
     }
 
     /**

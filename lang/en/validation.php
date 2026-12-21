@@ -197,6 +197,18 @@ return [
     |
     */
 
-    'attributes' => [],
+    'attributes' => [
+        'height_cm' => 'height',
+        'birth_date' => 'date of birth',
+        'current_weight_kg' => 'current weight',
+        'goal_weight_kg' => 'goal weight',
+        'activity_level' => 'activity level',
+        'target_kcal' => 'calorie target',
+        'target_protein_g' => 'protein target',
+        'target_carbs_g' => 'carbs target',
+        'target_fat_g' => 'fat target',
+        'sex' => 'sex',
+        'goal' => 'goal',
+    ],
 
 ];
