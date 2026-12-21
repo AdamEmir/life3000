@@ -50,10 +50,10 @@ const handleDelete = () => {
                     </span>
                 </div>
                 <p class="text-sm text-muted-foreground">
-                    {{ $t('Added') }} {{ passkey.created_at_diff }}
-                    <template v-if="passkey.last_used_at_diff">
+                    {{ $t('Added') }} {{ passkey.createdAtDiff }}
+                    <template v-if="passkey.lastUsedAtDiff">
                         <span class="mx-1 text-muted-foreground/50">/</span>
-                        {{ $t('Last used') }} {{ passkey.last_used_at_diff }}
+                        {{ $t('Last used') }} {{ passkey.lastUsedAtDiff }}
                     </template>
                 </p>
             </div>

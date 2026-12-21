@@ -2,6 +2,7 @@
 import { Eye, EyeOff } from '@lucide/vue';
 import { ref, useTemplateRef } from 'vue';
 import type { HTMLAttributes } from 'vue';
+import CrossfadeIcon from '@/components/motion/CrossfadeIcon.vue';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
@@ -27,7 +28,7 @@ defineExpose({
             v-focus="props.autofocus"
             ref="inputRef"
             :type="showPassword ? 'text' : 'password'"
-            :class="cn('pr-10', props.class)"
+            :class="cn('pr-10 max-md:pr-12 pointer-coarse:pr-12', props.class)"
             v-bind="$attrs"
         />
         <button
@@ -35,7 +36,7 @@ defineExpose({
             @click="showPassword = !showPassword"
             :class="
                 cn(
-                    'absolute inset-y-0 right-0 flex items-center rounded-r-md px-3 text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
+                    'absolute inset-y-0 right-0 flex items-center justify-center rounded-r-md px-3 text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none max-md:min-w-11 pointer-coarse:min-w-11',
                 )
             "
             :aria-label="
@@ -43,8 +44,11 @@ defineExpose({
             "
             :tabindex="-1"
         >
-            <EyeOff v-if="showPassword" class="size-4" />
-            <Eye v-else class="size-4" />
+            <CrossfadeIcon
+                :icon="showPassword ? EyeOff : Eye"
+                :state="showPassword ? 'shown' : 'hidden'"
+                icon-class="size-4"
+            />
         </button>
     </div>
 </template>

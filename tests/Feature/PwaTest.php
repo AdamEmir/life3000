@@ -24,3 +24,22 @@ it('service worker never caches pages', function () {
         ->toContain("request.method !== 'GET'");
     // Behaviour (no HTML in Cache Storage after logout) is checked by hand in the browser run.
 });
+
+it('ships a real multi-size favicon.ico', function () {
+    $ico = file_get_contents(public_path('favicon.ico'));
+    ['type' => $type, 'count' => $count] = unpack('x2/vtype/vcount', $ico);
+
+    expect($type)->toBe(1)
+        ->and($count)->toBeGreaterThanOrEqual(3);
+
+    $sizes = [];
+    for ($i = 0; $i < $count; $i++) {
+        $sizes[] = ord($ico[6 + $i * 16]) ?: 256;
+    }
+
+    expect($sizes)->toContain(16, 32, 48);
+});
+
+it('links the favicon.ico the browser requests anyway', function () {
+    $this->get('/')->assertSee('href="/favicon.ico"', false);
+});

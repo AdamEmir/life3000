@@ -92,4 +92,20 @@ class PasswordResetTest extends TestCase
 
         $response->assertSessionHasErrors('email');
     }
+
+    public function test_reset_mail_uses_the_users_language_without_a_request_locale(): void
+    {
+        config(['mail.default' => 'array']);
+        app()->setLocale('en');
+        $user = User::factory()->create(['locale' => 'ms']);
+
+        $user->notify(new ResetPassword('token'));
+
+        $message = app('mail.manager')->mailer('array')->getSymfonyTransport()->messages()->first()->getOriginalMessage();
+        $body = $message->getHtmlBody();
+
+        $this->assertStringContainsString('Tetapkan Semula Kata Laluan', $body);
+        $this->assertStringNotContainsString('Reset Password', $body);
+        $this->assertSame('en', app()->getLocale());
+    }
 }

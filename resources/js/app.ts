@@ -59,6 +59,14 @@ void createInertiaApp({
             syncLocale(event.detail.page.props.locale as string);
         });
 
+        // Links prefetch their pages (Doherty threshold). A save, edit or delete makes those copies stale, so the
+        // prefetch cache is dropped after every non-GET visit.
+        router.on('finish', (event) => {
+            if (event.detail.visit.method !== 'get') {
+                router.flushAll();
+            }
+        });
+
         app.directive('focus', {
             mounted: (el: HTMLElement, shouldFocus) => {
                 if (shouldFocus.value !== false) {
@@ -69,6 +77,8 @@ void createInertiaApp({
     },
     progress: {
         color: '#4B5563',
+        // Only visits slower than this show the bar, so fast (and prefetched) visits never flash it.
+        delay: 250,
     },
 });
 

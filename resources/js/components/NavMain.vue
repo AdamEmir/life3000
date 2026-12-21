@@ -8,6 +8,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
+import { useViewTransition } from '@/composables/useViewTransition';
 import type { NavItem } from '@/types';
 
 defineProps<{
@@ -15,6 +16,7 @@ defineProps<{
 }>();
 
 const { isCurrentUrl } = useCurrentUrl();
+const viewTransition = useViewTransition();
 </script>
 
 <template>
@@ -27,7 +29,11 @@ const { isCurrentUrl } = useCurrentUrl();
                     :is-active="isCurrentUrl(item.href)"
                     :tooltip="$t(item.title)"
                 >
-                    <Link :href="item.href">
+                    <Link
+                        :href="item.href"
+                        prefetch
+                        :view-transition="viewTransition.enabled.value"
+                    >
                         <component :is="item.icon" />
                         <span>{{ $t(item.title) }}</span>
                     </Link>

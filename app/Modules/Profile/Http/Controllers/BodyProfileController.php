@@ -4,11 +4,13 @@ namespace App\Modules\Profile\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Profile\Data\BodyStats;
+use App\Modules\Profile\Data\ProfileData;
 use App\Modules\Profile\Enums\ActivityLevel;
 use App\Modules\Profile\Enums\Goal;
 use App\Modules\Profile\Enums\Sex;
 use App\Modules\Profile\Http\Requests\UpdateBodyProfileRequest;
 use App\Modules\Profile\Services\TargetCalculator;
+use App\Modules\Weight\Data\LatestWeight;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -23,28 +25,17 @@ class BodyProfileController extends Controller
     private const TARGET_FIELDS = ['target_kcal', 'target_protein_g', 'target_carbs_g', 'target_fat_g'];
 
     /**
-     * Show the body profile form with the saved profile (or null) and the latest weight.
+     * Show the body profile form with the saved profile (ProfileData or null) and the latest weight
+     * (LatestWeight or null). Props are camelCase; the form fields posted back stay snake_case.
      */
     public function edit(Request $request): Response
     {
         $user = $request->user();
         $profile = $user->profile;
-        $latest = $user->weightEntries()->orderByDesc('measured_on')->first();
 
         return Inertia::render('settings/Body', [
-            'profile' => $profile ? [
-                'height_cm' => $profile->height_cm,
-                'sex' => $profile->sex->value,
-                'birth_date' => $profile->birth_date->toDateString(),
-                'activity_level' => $profile->activity_level->value,
-                'goal' => $profile->goal->value,
-                'goal_weight_kg' => $profile->goal_weight_kg === null ? null : (float) $profile->goal_weight_kg,
-                'target_kcal' => $profile->target_kcal,
-                'target_protein_g' => $profile->target_protein_g,
-                'target_carbs_g' => $profile->target_carbs_g,
-                'target_fat_g' => $profile->target_fat_g,
-            ] : null,
-            'latestWeightKg' => $latest ? (float) $latest->weight_kg : null,
+            'profile' => $profile === null ? null : ProfileData::fromProfile($profile),
+            'latestWeight' => LatestWeight::fromEntry($user->latestWeightEntry),
             'sexes' => array_column(Sex::cases(), 'value'),
             'activityLevels' => array_column(ActivityLevel::cases(), 'value'),
             'goals' => array_column(Goal::cases(), 'value'),
@@ -70,7 +61,7 @@ class BodyProfileController extends Controller
         if ($needsCalculation) {
             $weight = $currentWeight !== null
                 ? (float) $currentWeight
-                : $user->weightEntries()->orderByDesc('measured_on')->value('weight_kg');
+                : $user->latestWeightEntry?->weight_kg;
 
             if ($weight === null) {
                 throw ValidationException::withMessages([
