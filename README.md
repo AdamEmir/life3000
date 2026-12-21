@@ -6,6 +6,7 @@
 
 English · Bahasa Melayu · Mobile-first PWA
 
+[![tests](https://github.com/AdamEmir/life3000/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/AdamEmir/life3000/actions/workflows/tests.yml)
 ![PHP 8.5](https://img.shields.io/badge/PHP-8.5-777BB4?logo=php&logoColor=white)
 ![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![Vue 3.5](https://img.shields.io/badge/Vue-3.5-4FC08D?logo=vuedotjs&logoColor=white)
