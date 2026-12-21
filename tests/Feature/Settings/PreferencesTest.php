@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 
 it('saves language and time zone', function () {
     $user = User::factory()->create();
@@ -67,4 +68,35 @@ it('uses the locale cookie for guests', function () {
 it('ignores an unknown locale cookie', function () {
     $this->withUnencryptedCookie('locale', '../../etc')->get(route('login'))
         ->assertInertia(fn ($page) => $page->where('locale', 'en'));
+});
+
+it('keeps the guest language at sign-up', function () {
+    $this->withUnencryptedCookie('locale', 'ms')->post(route('register.store'), [
+        'name' => 'Test User',
+        'email' => 'ms@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ]);
+
+    expect(User::first()->locale)->toBe('ms');
+});
+
+it('shows validation errors in Malay', function () {
+    $this->actingAs(User::factory()->create(['locale' => 'ms']))
+        ->from(route('profile.edit'))
+        ->patch(route('profile.update'), ['name' => '', 'email' => 'bukan-emel'])
+        ->assertSessionHasErrors([
+            'name' => 'Ruangan nama diperlukan.',
+            'email' => 'Ruangan e-mel mestilah alamat e-mel yang sah.',
+        ]);
+});
+
+it('sends the verification email in Malay', function () {
+    $user = User::factory()->unverified()->create(['locale' => 'ms']);
+    app()->setLocale('ms');
+
+    $mail = (new VerifyEmail)->toMail($user);
+
+    expect($mail->subject)->toBe('Sahkan alamat e-mel anda')
+        ->and($mail->actionText)->toBe('Sahkan Alamat E-mel');
 });
