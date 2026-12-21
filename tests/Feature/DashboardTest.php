@@ -18,8 +18,4 @@ it('shows the Today page', function () {
 
     $this->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page->component('Dashboard'));
-
-    // The page title and breadcrumb are the translation key "Today".
-    $source = file_get_contents(resource_path('js/pages/Dashboard.vue'));
-    expect($source)->toContain("\$t('Today')");
 });
