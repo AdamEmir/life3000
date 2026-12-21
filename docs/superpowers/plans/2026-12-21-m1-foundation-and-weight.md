@@ -40,7 +40,7 @@ PostgreSQL, Pest 5, Larastan 7, Pint, `laravel-vue-i18n` 2.9, `vue-chartjs` 5.3 
 
 ## Review Focus
 
-1. **Late-night / cross-timezone entries** — a Kuala Lumpur user logging at 00:30 local (16:30 UTC the day before) gets *today's* local date as default and passes "not in the future"; a NZ user likewise. → Task 1 test `today follows the user timezone`, Task 5 test `accepts today in the user timezone`.
+1. **Late-night / cross-timezone entries** — a Kuala Lumpur user logging at 00:30 local (16:30 UTC the day before) gets _today's_ local date as default and passes "not in the future"; a NZ user likewise. → Task 1 test `today follows the user timezone`, Task 5 test `accepts today in the user timezone`.
 2. **Double tap on Save on a slow phone** — two identical posts for the same day leave one row, not two. → Task 5 test `saving twice for the same day keeps one entry`.
 3. **Decimal comma** — "72,5" (common on some keyboards) is read as 72.5, not rejected or saved as 72. → Task 5 test `accepts a decimal comma`.
 4. **Missing Malay text** — a key added to `en.json` but not `ms.json` shows raw English/keys to BM users. → Task 2 test `ms.json has every key in en.json`.
@@ -51,11 +51,13 @@ PostgreSQL, Pest 5, Larastan 7, Pint, `laravel-vue-i18n` 2.9, `vue-chartjs` 5.3 
 ### Task 1: Baseline — latest versions, Postgres, env, user time zone
 
 **Files:**
+
 - Modify: `composer.json`, `composer.lock`, `package.json`, `package-lock.json`, `.env`, `.env.example`, `phpunit.xml:26-28`, `.gitignore`, `app/Models/User.php`, `database/factories/UserFactory.php`
 - Create: `.env.testing`, `database/migrations/2026_12_21_000001_add_timezone_to_users_table.php`
 - Test: `tests/Unit/UserTodayTest.php`
 
 **Interfaces:**
+
 - Produces: working `life3000` / `life3000_test` databases; all starter-kit tests green on Postgres; all packages at latest.
 - Produces: `users.timezone` (string 64, default `Asia/Kuala_Lumpur`); `User::today(): Carbon\CarbonImmutable` (start of today in the user's timezone).
 
@@ -76,7 +78,9 @@ it('today follows the user timezone', function () {
     expect(User::factory()->make(['timezone' => 'UTC'])->today()->toDateString())->toBe('2026-12-20');
 });
 ```
+
 Then migration + `User` (`#[Fillable]`, `@property string $timezone`, `today()`), factory default `Asia/Kuala_Lumpur`.
+
 - [ ] **Step 8:** `git add -A && git commit -m "chore: latest packages, Postgres and per-user time zone"`
 
 ---
@@ -84,6 +88,7 @@ Then migration + `User` (`#[Fillable]`, `@property string $timezone`, `today()`)
 ### Task 2: Language (EN/BM) and time-zone preference
 
 **Files:**
+
 - Create: `database/migrations/2026_12_21_000002_add_locale_to_users_table.php`
 - Create: `app/Enums/Locale.php`, `app/Http/Middleware/SetLocale.php`
 - Create: `app/Http/Controllers/Settings/PreferencesController.php`, `app/Http/Requests/Settings/PreferencesUpdateRequest.php`
@@ -92,6 +97,7 @@ Then migration + `User` (`#[Fillable]`, `@property string $timezone`, `today()`)
 - Test: `tests/Feature/Settings/PreferencesTest.php`, `tests/Unit/TranslationParityTest.php`
 
 **Interfaces:**
+
 - Consumes: `users.timezone`, `User::today()` (Task 1).
 - Produces: `users.locale` (string 2, default `en`);
   `enum Locale: string { case En = 'en'; case Ms = 'ms'; }`;
@@ -123,17 +129,18 @@ it('stores the browser time zone at sign-up', function () {
     expect(User::first()->timezone)->toBe('Asia/Kuching');
 });
 ```
+
 `TranslationParityTest`: `ms.json has every key in en.json` — decode both, `expect(array_diff_key($en, $ms))->toBeEmpty()` and the reverse.
 
 - [ ] **Step 2:** `php artisan test --filter='Preferences|TranslationParity'` → FAIL (route/column missing).
 - [ ] **Step 3: Implement**
-  - Migration adds `locale`. `User`: add to `#[Fillable]`, `@property`.
-  - `CreateNewUser`: accept optional `timezone` (`timezone:all` rule), fallback default. `Register.vue`: hidden input `timezone` = `Intl.DateTimeFormat().resolvedOptions().timeZone`.
-  - `SetLocale` middleware (appended in `bootstrap/app.php` web group **before** `HandleInertiaRequests`): `App::setLocale($request->user()?->locale ?? $request->cookie('locale') ?? config('app.locale'))`. Add `'locale'` to `encryptCookies(except:)`.
-  - `HandleInertiaRequests::share`: `'locale' => app()->getLocale()`.
-  - Preferences page (settings layout nav item "Language & time zone"): shadcn `Select` for language (English / Bahasa Melayu) and time zone (`Intl.supportedValuesOf('timeZone')`, searchable not required).
-  - `npm i laravel-vue-i18n@^2.9`; `vite.config.ts`: add `i18n()` from `laravel-vue-i18n/vite`; `app.ts` `withApp`: `app.use(i18nVue, { lang: <page locale>, resolve: async (lang) => (await import.meta.glob('../../lang/*.json')[`../../lang/${lang}.json`]()) })`; watch the shared `locale` prop and call `loadLanguageAsync` on change.
-  - Translate the starter kit's visible UI strings (sidebar, settings, auth pages) into `ms.json`.
+    - Migration adds `locale`. `User`: add to `#[Fillable]`, `@property`.
+    - `CreateNewUser`: accept optional `timezone` (`timezone:all` rule), fallback default. `Register.vue`: hidden input `timezone` = `Intl.DateTimeFormat().resolvedOptions().timeZone`.
+    - `SetLocale` middleware (appended in `bootstrap/app.php` web group **before** `HandleInertiaRequests`): `App::setLocale($request->user()?->locale ?? $request->cookie('locale') ?? config('app.locale'))`. Add `'locale'` to `encryptCookies(except:)`.
+    - `HandleInertiaRequests::share`: `'locale' => app()->getLocale()`.
+    - Preferences page (settings layout nav item "Language & time zone"): shadcn `Select` for language (English / Bahasa Melayu) and time zone (`Intl.supportedValuesOf('timeZone')`, searchable not required).
+    - `npm i laravel-vue-i18n@^2.9`; `vite.config.ts`: add `i18n()` from `laravel-vue-i18n/vite`; `app.ts` `withApp`: `app.use(i18nVue, { lang: <page locale>, resolve: async (lang) => (await import.meta.glob('../../lang/*.json')[`../../lang/${lang}.json`]()) })`; watch the shared `locale` prop and call `loadLanguageAsync` on change.
+    - Translate the starter kit's visible UI strings (sidebar, settings, auth pages) into `ms.json`.
 - [ ] **Step 4:** re-run filter → PASS; full `php artisan test` → PASS.
 - [ ] **Step 5: Commit:** `git commit -m "feat: per-user language (EN/BM) and time zone"`
 
@@ -142,11 +149,13 @@ it('stores the browser time zone at sign-up', function () {
 ### Task 3: App shell — bottom tabs, navigation, confirm dialog
 
 **Files:**
+
 - Create: `resources/js/lib/navigation.ts`, `resources/js/components/BottomNav.vue`, `resources/js/composables/useConfirm.ts`, `resources/css/swal.css`
 - Modify: `resources/js/components/AppSidebar.vue`, `resources/js/layouts/app/AppSidebarLayout.vue`, `resources/js/pages/Dashboard.vue`, `resources/css/app.css`
 - Test: `tests/Feature/DashboardTest.php` (convert to Pest functions, keep both cases, add title case)
 
 **Interfaces:**
+
 - Produces: `export function mainNavItems(): NavItem[]` (`resources/js/lib/navigation.ts`) — single source for sidebar and bottom tabs; later tasks/milestones append entries. Starts with `Today` (`dashboard()`, icon `House`) and `Settings` (`profile.edit()`, icon `Settings`).
 - Produces: `useConfirm(): { confirm(opts: { title: string; text?: string; confirmText: string; cancelText: string; danger?: boolean }): Promise<boolean> }` — SweetAlert2 with `buttonsStyling: false` and Tailwind classes matching shadcn `Button` (`danger` → destructive variant), dark mode via `html.dark` selectors in `swal.css`, focus returns to the trigger.
 
@@ -162,11 +171,13 @@ it('stores the browser time zone at sign-up', function () {
 ### Task 4: Installable PWA
 
 **Files:**
+
 - Create: `public/manifest.webmanifest`, `public/sw.js`, `public/offline.html`, `public/icons/icon-192.png`, `public/icons/icon-512.png`, `public/icons/icon-maskable-512.png`, `resources/js/lib/registerServiceWorker.ts`
 - Modify: `resources/views/app.blade.php`, `resources/js/app.ts`, `public/apple-touch-icon.png`, `public/favicon.svg`
 - Test: `tests/Feature/PwaTest.php`
 
 **Interfaces:**
+
 - Produces: manifest `{ name: "Life3000", short_name: "Life3000", start_url: "/dashboard", scope: "/", display: "standalone", theme_color, background_color, icons[192, 512, 512 maskable] }`.
 
 - [ ] **Step 1: Failing tests**
@@ -190,6 +201,7 @@ it('service worker never caches pages', function () {
     // Behaviour (no HTML in Cache Storage after logout) is checked by hand in Step 4.
 });
 ```
+
 - [ ] **Step 2:** run → FAIL.
 - [ ] **Step 3: Implement `sw.js`** (no plugin): cache name `life3000-v1`; on `fetch`, only handle `GET` same-origin. `/build/assets/*` and `/icons/*` → cache-first. Navigations (`request.mode === 'navigate'`) and any request with `X-Inertia` → network-only, falling back to cached `/offline.html` on network error. Everything else → network. `activate` deletes caches not named `life3000-v1`. Register in `app.ts` only when `import.meta.env.PROD`. Blade head: `<link rel="manifest">`, `<meta name="theme-color">` (light + dark via `media`), `apple-mobile-web-app-capable`, `apple-mobile-web-app-title`. Icons: simple Life3000 mark (SVG → PNG with `npx @vite-pwa/assets-generator` or `sips`), maskable with safe padding. `offline.html` is static, bilingual (EN + BM lines).
 - [ ] **Step 4:** tests PASS. `npm run build`, then Chrome DevTools → Application: manifest has no errors, "Installable"; after login → logout, Cache Storage contains no HTML documents.
@@ -200,6 +212,7 @@ it('service worker never caches pages', function () {
 ### Task 5: Weight module — backend
 
 **Files:**
+
 - Create: `app/Modules/ModuleServiceProvider.php` (register in `bootstrap/providers.php`)
 - Create: `app/Modules/Weight/routes.php`, `Models/WeightEntry.php`, `Http/Controllers/WeightEntryController.php`, `Http/Requests/StoreWeightEntryRequest.php`, `Http/Requests/UpdateWeightEntryRequest.php`, `Data/WeightPoint.php`, `Enums/WeightRange.php`, `Services/WeightTrend.php`
 - Create: `database/migrations/2026_12_21_000003_create_weight_entries_table.php`, `database/factories/WeightEntryFactory.php`
@@ -207,15 +220,16 @@ it('service worker never caches pages', function () {
 - Test: `tests/Feature/Weight/WeightEntryTest.php`, `tests/Unit/Weight/WeightTrendTest.php`
 
 **Interfaces:**
+
 - Consumes: `User::today()` (Task 1).
 - Produces:
-  - `ModuleServiceProvider::boot()` loads every `app/Modules/*/routes.php` inside `Route::middleware(['web', 'auth', 'verified'])`.
-  - Table `weight_entries`: `id`, `user_id` FK cascade, `measured_on` date, `weight_kg` decimal(5,2), `body_fat_pct` decimal(4,1) null, `note` string(255) null, timestamps, **unique(`user_id`, `measured_on`)**.
-  - `User::weightEntries(): HasMany<WeightEntry>`; `WeightEntry::user(): BelongsTo`.
-  - `enum WeightRange: string { OneMonth='1m'; ThreeMonths='3m'; OneYear='1y'; All='all'; public function since(CarbonImmutable $today): ?CarbonImmutable }`.
-  - `final readonly class WeightPoint { public function __construct(public string $date, public float $weightKg, public float $average7d) {} }`.
-  - `WeightTrend::series(Collection<int, WeightEntry> $entries): list<WeightPoint>` — sorted by date; `average7d` = mean of entries whose date is within the 7 calendar days ending on that date (inclusive), rounded to 2 dp.
-  - Routes (`weight.` prefix, path `weight`): `index` GET, `store` POST, `update` PUT `{entry}`, `destroy` DELETE `{entry}`. `index` renders `weight/Index` with props `entries` (newest first, paginated 30), `series` (list<WeightPoint>), `range`, `latest` (`{date, weight_kg}|null`), `change` (float|null: latest − first in range), `today` (user's today, `Y-m-d`).
+    - `ModuleServiceProvider::boot()` loads every `app/Modules/*/routes.php` inside `Route::middleware(['web', 'auth', 'verified'])`.
+    - Table `weight_entries`: `id`, `user_id` FK cascade, `measured_on` date, `weight_kg` decimal(5,2), `body_fat_pct` decimal(4,1) null, `note` string(255) null, timestamps, **unique(`user_id`, `measured_on`)**.
+    - `User::weightEntries(): HasMany<WeightEntry>`; `WeightEntry::user(): BelongsTo`.
+    - `enum WeightRange: string { OneMonth='1m'; ThreeMonths='3m'; OneYear='1y'; All='all'; public function since(CarbonImmutable $today): ?CarbonImmutable }`.
+    - `final readonly class WeightPoint { public function __construct(public string $date, public float $weightKg, public float $average7d) {} }`.
+    - `WeightTrend::series(Collection<int, WeightEntry> $entries): list<WeightPoint>` — sorted by date; `average7d` = mean of entries whose date is within the 7 calendar days ending on that date (inclusive), rounded to 2 dp.
+    - Routes (`weight.` prefix, path `weight`): `index` GET, `store` POST, `update` PUT `{entry}`, `destroy` DELETE `{entry}`. `index` renders `weight/Index` with props `entries` (newest first, paginated 30), `series` (list<WeightPoint>), `range`, `latest` (`{date, weight_kg}|null`), `change` (float|null: latest − first in range), `today` (user's today, `Y-m-d`).
 
 - [ ] **Step 1: Failing tests** (Feature)
 
@@ -229,6 +243,7 @@ it('cannot touch another user entry', fn () => /* update and destroy someone els
 it('shows the chart series for the chosen range', fn () => /* travelTo 2026-12-21 08:00 KL; entries 2026-09-01..2026-12-21, range=1m → series dates all >= 2026-11-21 */);
 it('shows an empty page with no entries', fn () => /* series [], latest null, change null, 200 */);
 ```
+
 Unit `WeightTrendTest`: entries 12-01=80, 12-03=79, 12-10=78 → averages 80.00, 79.50, 78.00 (12-10 window 12-04..12-10 holds only itself); single entry → average equals weight; unsorted input → sorted output.
 
 - [ ] **Step 2:** `php artisan test --filter=Weight` → FAIL.
@@ -241,10 +256,12 @@ Unit `WeightTrendTest`: entries 12-01=80, 12-03=79, 12-10=78 → averages 80.00,
 ### Task 6: Weight module — page and chart
 
 **Files:**
+
 - Create: `resources/js/pages/weight/Index.vue`, `resources/js/components/weight/WeightChart.vue`, `resources/js/components/weight/WeightEntryForm.vue`, `resources/js/components/weight/WeightHistory.vue`, `resources/js/types/weight.ts`
 - Modify: `resources/js/lib/navigation.ts` (add `Weight`, icon `Scale`, after Today), `lang/en.json`, `lang/ms.json`
 
 **Interfaces:**
+
 - Consumes: Task 5 props plus `goalKg: number|null` (added to `weight.index` by Task 7) and Wayfinder actions `@/actions/App/Modules/Weight/Http/Controllers/WeightEntryController`; `useConfirm()` (Task 3).
 - Produces: `WeightChart` props `{ series: WeightPoint[]; goalKg?: number | null }` — dashed goal line when `goalKg` is set.
 
@@ -259,6 +276,7 @@ Unit `WeightTrendTest`: entries 12-01=80, 12-03=79, 12-10=78 → averages 80.00,
 ### Task 7: Body profile and daily targets
 
 **Files:**
+
 - Create: `app/Modules/Profile/routes.php`, `Models/Profile.php`, `Enums/{Sex,ActivityLevel,Goal}.php`, `Data/BodyStats.php`, `Data/DailyTargets.php`, `Services/TargetCalculator.php`, `Http/Controllers/BodyProfileController.php`, `Http/Requests/UpdateBodyProfileRequest.php`
 - Create: `database/migrations/2026_12_21_000004_create_profiles_table.php`, `database/factories/ProfileFactory.php`
 - Create: `resources/js/pages/settings/Body.vue`
@@ -266,15 +284,16 @@ Unit `WeightTrendTest`: entries 12-01=80, 12-03=79, 12-10=78 → averages 80.00,
 - Test: `tests/Unit/Profile/TargetCalculatorTest.php`, `tests/Feature/Profile/BodyProfileTest.php`
 
 **Interfaces:**
+
 - Consumes: `User::weightEntries()`, `User::today()`.
 - Produces:
-  - Table `profiles`: `user_id` unique FK cascade, `height_cm` smallint, `sex` string, `birth_date` date, `activity_level` string, `goal` string, `goal_weight_kg` decimal(5,2) null, `target_kcal` int, `target_protein_g` int, `target_carbs_g` int, `target_fat_g` int, timestamps.
-  - `User::profile(): HasOne<Profile>`.
-  - Enums: `Sex {Male='male', Female='female'}`, `ActivityLevel: string {Sedentary='sedentary', Light='light', Moderate='moderate', Active='active', VeryActive='very_active'}` with `multiplier(): float` (1.2 / 1.375 / 1.55 / 1.725 / 1.9), `Goal {Lose='lose', Maintain='maintain', Gain='gain'}` with `kcalAdjustment(): int` (−500 / 0 / +300).
-  - `final readonly class BodyStats { Sex $sex; int $heightCm; int $ageYears; float $weightKg; ActivityLevel $activity; Goal $goal; }`
-  - `final readonly class DailyTargets { int $kcal; int $proteinG; int $carbsG; int $fatG; }`
-  - `TargetCalculator::calculate(BodyStats $s): DailyTargets`
-  - Routes: `profile.body.edit` GET / `profile.body.update` PUT at `settings/body`.
+    - Table `profiles`: `user_id` unique FK cascade, `height_cm` smallint, `sex` string, `birth_date` date, `activity_level` string, `goal` string, `goal_weight_kg` decimal(5,2) null, `target_kcal` int, `target_protein_g` int, `target_carbs_g` int, `target_fat_g` int, timestamps.
+    - `User::profile(): HasOne<Profile>`.
+    - Enums: `Sex {Male='male', Female='female'}`, `ActivityLevel: string {Sedentary='sedentary', Light='light', Moderate='moderate', Active='active', VeryActive='very_active'}` with `multiplier(): float` (1.2 / 1.375 / 1.55 / 1.725 / 1.9), `Goal {Lose='lose', Maintain='maintain', Gain='gain'}` with `kcalAdjustment(): int` (−500 / 0 / +300).
+    - `final readonly class BodyStats { Sex $sex; int $heightCm; int $ageYears; float $weightKg; ActivityLevel $activity; Goal $goal; }`
+    - `final readonly class DailyTargets { int $kcal; int $proteinG; int $carbsG; int $fatG; }`
+    - `TargetCalculator::calculate(BodyStats $s): DailyTargets`
+    - Routes: `profile.body.edit` GET / `profile.body.update` PUT at `settings/body`.
 
 - [ ] **Step 1: Failing unit tests** — values pinned by the spec's Mifflin-St Jeor rule:
 
@@ -289,6 +308,7 @@ it('never goes below the floor when losing', function () {
     expect([$t->kcal, $t->proteinG, $t->fatG, $t->carbsG])->toBe([1350, 108, 38, 144]);
 });
 ```
+
 - [ ] **Step 2: Implement `calculate`:**
 
 ```
@@ -298,14 +318,16 @@ protein_g = round(1.8 · kg)
 fat_g     = round(kcal · 0.25 / 9)
 carbs_g   = max(0, round((kcal − protein_g·4 − fat_g·9) / 4))
 ```
+
 (PHP `round()` half-up; floor applies after the goal adjustment.)
+
 - [ ] **Step 3: Failing feature tests** (`BodyProfileTest`):
-  - `it('fills targets when left empty')` — PUT body stats + `current_weight_kg` 80, targets null → stored targets equal `TargetCalculator` result, and a weight entry for the user's today exists.
-  - `it('keeps targets the user typed')` — explicit `target_kcal` 2000 etc. → stored as given.
-  - `it('uses the latest weight when none is typed')` — existing entry 81.0, no `current_weight_kg` → targets from 81.0.
-  - `it('needs a weight to calculate')` — no entries, no `current_weight_kg`, targets null → 422 on `current_weight_kg`.
-  - `it('validates body stats')` — height 90 / 260, birth date making age < 13, goal weight 10 → errors.
-  - `it('passes the goal weight to the weight chart')` — `weight.index` has prop `goalKg` = profile value.
+    - `it('fills targets when left empty')` — PUT body stats + `current_weight_kg` 80, targets null → stored targets equal `TargetCalculator` result, and a weight entry for the user's today exists.
+    - `it('keeps targets the user typed')` — explicit `target_kcal` 2000 etc. → stored as given.
+    - `it('uses the latest weight when none is typed')` — existing entry 81.0, no `current_weight_kg` → targets from 81.0.
+    - `it('needs a weight to calculate')` — no entries, no `current_weight_kg`, targets null → 422 on `current_weight_kg`.
+    - `it('validates body stats')` — height 90 / 260, birth date making age < 13, goal weight 10 → errors.
+    - `it('passes the goal weight to the weight chart')` — `weight.index` has prop `goalKg` = profile value.
 - [ ] **Step 4: Implement** controller (`updateOrCreate` on `user()->profile()`; when any target field is null, all four are recalculated), request (`height_cm` 100–250, `birth_date` before user's today minus 13 years and after 1900-01-01, `current_weight_kg` nullable 20–400 with comma handling as Task 5, targets nullable ints: kcal 800–6000, grams 0–600), `Body.vue` under settings with a "Recalculate" button that clears the four target fields and submits. (The chart's goal line is drawn in Task 6, which runs after this task.)
 - [ ] **Step 5:** `php artisan test --filter='Profile|TargetCalculator|Weight'` → PASS.
 - [ ] **Step 6: Commit:** `git commit -m "feat: body profile with calculated daily targets"`
@@ -315,11 +337,13 @@ carbs_g   = max(0, round((kcal − protein_g·4 − fat_g·9) / 4))
 ### Task 8: Today page, docs, full check
 
 **Files:**
+
 - Create: `app/Http/Controllers/TodayController.php`, `docs/features/weight.md`, `docs/features/profile-targets.md`
 - Modify: `routes/web.php` (`dashboard` route → `TodayController`, name unchanged), `resources/js/pages/Dashboard.vue`, `README.md`
 - Test: `tests/Feature/DashboardTest.php`
 
 **Interfaces:**
+
 - Consumes: `User::profile()`, `User::weightEntries()`, `User::today()`.
 - Produces: `Dashboard` props `targets: DailyTargets|null`, `latestWeight: {date, weight_kg}|null`, `weightChange7d: float|null`.
 
