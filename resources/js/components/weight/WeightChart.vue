@@ -153,11 +153,18 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
                 ticks: {
                     color: text,
                     maxTicksLimit: 5,
+                    // Whole days only: precision 0 keeps the tick step at 1 day
+                    // or more, and the guard drops any fractional tick, so a
+                    // date label never repeats on a short span.
+                    precision: 0,
                     callback: (value) =>
-                        formatDate(dateFromDay(Number(value)), locale.value, {
-                            day: 'numeric',
-                            month: 'short',
-                        }),
+                        Number.isInteger(Number(value))
+                            ? formatDate(
+                                  dateFromDay(Number(value)),
+                                  locale.value,
+                                  { day: 'numeric', month: 'short' },
+                              )
+                            : '',
                 },
             },
             y: {
