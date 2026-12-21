@@ -1,97 +1,265 @@
+<div align="center">
+
 # Life3000
 
-A mobile-first life log for regular people, installable as a PWA, in English and Bahasa Melayu. Milestones 1-2
-(foundation and weight) are built; food and car service follow. Design: `docs/superpowers/specs/2026-12-21-life3000-design.md`.
+**A personal life log for everyday people: weight, meals and car servicing in one installable app.**
 
-## Features (M1-M2)
+English · Bahasa Melayu · Mobile-first PWA
 
-- Sign-up with email verification, password reset, two-factor auth and passkeys (Laravel starter kit).
-- English and Malay UI, switchable in Preferences (one `lang/en.json` / `lang/ms.json` shared by PHP and Vue).
-- Light and dark mode; sidebar on desktop, bottom tabs on phones.
-- Body profile and daily kcal / protein / carbs / fat targets (Mifflin-St Jeor, editable).
-- Weight log with one entry per day, 7-day average chart (1M / 3M / 1Y / All) and goal line.
-- Today page with targets, latest weight and 7-day change.
-- Installable PWA: manifest, service worker, offline page. The service worker never caches pages.
+![PHP 8.5](https://img.shields.io/badge/PHP-8.5-777BB4?logo=php&logoColor=white)
+![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
+![Vue 3.5](https://img.shields.io/badge/Vue-3.5-4FC08D?logo=vuedotjs&logoColor=white)
+![Inertia 3](https://img.shields.io/badge/Inertia-3-9553E9)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Tested with Pest](https://img.shields.io/badge/tested_with-Pest-F28D1A)
+![PHPStan level 7](https://img.shields.io/badge/PHPStan-level_7-2A5EA7)
 
-Feature notes: `docs/features/weight.md`, `docs/features/profile-targets.md`.
+</div>
 
-## Stack
+<p align="center">
+  <img src="docs/screenshots/today-mobile.png" alt="Today page on a phone: daily calorie and macro targets and the latest weight" width="230">
+  <img src="docs/screenshots/weight-mobile-dark-ms.png" alt="Weight page on a phone in dark mode and Bahasa Melayu" width="230">
+  <img src="docs/screenshots/edit-entry-mobile.png" alt="Editing a weight entry in the bottom sheet" width="230">
+</p>
 
-Laravel 13 (^13.17) on PHP 8.5 (^8.3 required) · Inertia 3 · Vue 3.5 with `<script setup lang="ts">` · Tailwind 4 ·
-shadcn-vue (Reka UI) · Vite+ · Wayfinder · Fortify with passkeys · Chart.js via vue-chartjs · SweetAlert2 ·
-laravel-vue-i18n · Pest 5 · Larastan · Pint · PostgreSQL · Node 26.
+---
 
-TypeScript is pinned to 5.9: TypeScript 7 breaks vue-tsc.
+## Contents
 
-## Module layout
+- [About](#about)
+- [Features](#features)
+- [Roadmap](#roadmap)
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [Getting started](#getting-started)
+- [Configuration](#configuration)
+- [Testing and quality](#testing-and-quality)
+- [Deployment](#deployment)
+- [Conventions](#conventions)
+- [Security and privacy](#security-and-privacy)
+- [Documentation](#documentation)
+- [License](#license)
 
-```
-app/Modules/
-  Profile/   body stats, daily targets (Data/, Enums/, Http/, Models/, Services/, routes.php)
-  Weight/    weight entries, trend (same layout)
-app/Http/Controllers/TodayController.php   Today page
-resources/js/pages/                        Vue pages (Dashboard = Today, weight/, settings/)
-resources/js/lib/navigation.ts             sidebar and bottom tabs share one list
-```
+## About
 
-Every query of user data goes through the owner relation (`$request->user()->weightEntries()->findOrFail($id)`),
-so another user's id is a 404. Future modules (Vehicles, Nutrition, ...) follow the same layout.
+Life3000 helps people keep track of the recurring parts of their life without spreadsheets: how their weight is
+trending, what they eat against a daily target, and when the car is next due for a service. It is built for phones
+first and installs to the home screen as a Progressive Web App, while the same app works on a desktop browser.
 
-## Local setup
+Later milestones add an LLM assistant that removes typing: describe or photograph a meal to get its calories and
+macros, scan a workshop receipt to create a service record, and ask questions about your own history. AI output is
+always shown as an editable draft and never saved without the user's confirmation.
 
-Needs PHP 8.5, Node 26, Composer and PostgreSQL on `localhost:5432` (user `adamemir`, no password). The site is served
-by Laravel Herd at `http://life3000.test`.
+## Features
 
-```bash
-createdb life3000
-createdb life3000_test
-cp .env.example .env          # APP_NAME=Life3000, DB_DATABASE=life3000, MAIL_MAILER=log
-composer install
-php artisan key:generate
-cp .env .env.testing          # then set DB_DATABASE=life3000_test (keeps the same APP_KEY)
-npm ci
-php artisan migrate
-npm run build                 # or: composer dev  (server, queue, Vite)
-```
+Milestones 1–2 (foundation and weight) are complete.
 
-With `MAIL_MAILER=log`, verification links land in `storage/logs/laravel.log`.
-`composer setup` runs the install steps in one go.
+| Area                         | What it does                                                                                                                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Accounts**                 | Sign-up with email verification, password reset, two-factor authentication and passkeys.                                                                                                    |
+| **Language and region**      | English and Bahasa Melayu throughout, including validation messages and emails. Each user has a language and a time zone, so "today" is always the user's own day.                          |
+| **Today**                    | Daily calorie, protein, carb and fat targets, the latest weight and the 7-day change, with a setup card for new users.                                                                      |
+| **Body profile and targets** | Height, birth date, sex, activity level and goal produce daily targets using the Mifflin-St Jeor equation. Every target can be overridden by hand.                                          |
+| **Weight**                   | One entry per day, with optional body fat and a note. Includes a trend chart with a 7-day moving average, a goal line and 1M / 3M / 1Y / All ranges, plus a history you can edit or delete. |
+| **Mobile-first UI**          | Bottom tabs on phones and a sidebar on desktop, light and dark themes, motion that respects _reduce motion_, and WCAG 2.2 AA targets.                                                       |
+| **Installable PWA**          | Web app manifest, service worker and offline page. Pages and user data are never cached on the device.                                                                                      |
 
-## Tests and checks
-
-```bash
-php artisan test        # Pest 5, uses life3000_test
-composer lint:check     # Pint
-composer types:check    # Larastan
-npm run check           # format + lint
-npm run types:check     # vue-tsc (run `php artisan wayfinder:generate --with-form` first on a fresh checkout)
-npm run build
-```
-
-## Production behind a proxy
-
-Set `TRUSTED_PROXIES` in `.env` to `*` (trust the calling proxy) or a comma separated list of IPs/CIDRs. Without it a
-reverse proxy's `X-Forwarded-Proto` is ignored, `$request->secure()` stays false and Inertia history encryption (secure
-requests only) is off. It is read through `config/trustedproxy.php`, so it survives `php artisan config:cache`.
-
-## Translations
-
-Every user-facing string goes through `__('...')` (PHP) or `$t('...')` (Vue), with the key in both `lang/en.json` and
-`lang/ms.json`, sorted alphabetically. `tests/Unit/TranslationParityTest.php` fails when a key is missing in Malay.
-
-## PWA
-
-`public/manifest.webmanifest`, `public/sw.js`, `public/offline.html`, icons in `public/icons`. The service worker
-registers only in production builds. It caches hashed `/build/assets/*` and `/icons/*` plus the offline page, and
-never HTML pages or Inertia responses, so a shared phone cannot show another user's page. Offline logging is not
-supported.
-
-## Supabase later
-
-Supabase would be used as the Postgres database only (Laravel keeps auth): connect through the Supavisor session
-pooler on port 5432. Supabase Storage (S3-compatible) can hold photos via Laravel's `s3` disk.
+<p align="center">
+  <img src="docs/screenshots/weight-desktop.png" alt="Weight page on desktop with the trend chart and a saved confirmation" width="760">
+</p>
 
 ## Roadmap
 
-M3 Vehicles (odometer, service schedules, next due) · M4 Nutrition (manual meals, daily totals) · M5 LLM layer and AI
-logging · M6 Reminders (web push) · M7 Insights and chat.
+| Milestone | Scope                                                                                           | Status  |
+| --------- | ----------------------------------------------------------------------------------------------- | ------- |
+| M1        | Foundation: auth, EN/BM, time zones, app shell, PWA, body profile and targets, Today            | ✅ Done |
+| M2        | Weight log, trend chart, history                                                                | ✅ Done |
+| M3        | Vehicles: odometer, service schedules, service records, next service due by km or date          | Planned |
+| M4        | Nutrition: meals, food items, saved foods, daily totals against targets                         | Planned |
+| M5        | LLM layer: meal from text, meal from photo, receipt scan (provider-agnostic, OpenAI-compatible) | Planned |
+| M6        | Reminders: web push for services due and optional logging nudges                                | Planned |
+| M7        | Insights: weekly summary and chat over your own data                                            | Planned |
+
+The full product design is in [`docs/superpowers/specs/2026-12-21-life3000-design.md`](docs/superpowers/specs/2026-12-21-life3000-design.md).
+
+## Tech stack
+
+| Layer    | Technology                                                                                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend  | [Laravel 13](https://laravel.com) on PHP 8.5, [Fortify](https://laravel.com/docs/fortify) with passkeys                                                       |
+| Frontend | [Inertia 3](https://inertiajs.com), [Vue 3.5](https://vuejs.org) (`<script setup lang="ts">`), [Wayfinder](https://github.com/laravel/wayfinder) typed routes |
+| UI       | [Tailwind CSS 4](https://tailwindcss.com), [shadcn-vue](https://www.shadcn-vue.com) on Reka UI, Lucide icons, SweetAlert2 dialogs, vue-sonner toasts          |
+| Charts   | Chart.js 4 via vue-chartjs                                                                                                                                    |
+| i18n     | [laravel-vue-i18n](https://github.com/xiCO2k/laravel-vue-i18n): one set of `lang/*.json` files shared by PHP and Vue                                          |
+| Database | PostgreSQL (Supabase-compatible)                                                                                                                              |
+| Tooling  | Vite+ (`vp`), TypeScript 5.9, Pest 5, Larastan (PHPStan level 7), Pint                                                                                        |
+
+> TypeScript stays on 5.9 because TypeScript 7 breaks `vue-tsc` and the build.
+
+## Architecture
+
+Features live in self-contained modules under `app/Modules`, each with its own routes, models, requests, DTOs and
+services. `App\Modules\ModuleServiceProvider` loads each module's `routes.php`, and every module declares its own
+middleware.
+
+```
+app/
+├── Modules/
+│   ├── Profile/        body profile, daily targets (TargetCalculator)
+│   │   ├── Data/  Enums/  Http/  Models/  Services/
+│   │   └── routes.php
+│   └── Weight/         weight entries, 7-day trend (WeightTrend), ranges
+│       └── …same layout
+├── Data/               shared DTOs (e.g. AuthUser)
+└── Http/Controllers/   Today, settings
+resources/js/
+├── pages/              Inertia pages (Dashboard = Today, weight/, settings/)
+├── components/         app components + shadcn-vue ui/
+├── composables/        useConfirm, motion helpers, …
+└── lib/                navigation (shared by sidebar and bottom tabs), formatting
+lang/                   en.json, ms.json + PHP validation/auth/password files
+public/                 manifest.webmanifest, sw.js, offline.html, icons/
+```
+
+Some design rules apply across the app:
+
+- **Ownership by relation.** User data is always reached through the signed-in user's relations, for example
+  `$request->user()->weightEntries()->findOrFail($id)`, so another user's id returns 404.
+- **DTOs at the boundary.** Page props are readonly DTOs serialised as camelCase. Form fields posted back stay
+  snake_case to match columns and validation attributes.
+- **Time zones.** The app runs in UTC. `User::today()` gives the date in the user's own time zone, and validation,
+  defaults and ranges all use it.
+- **Idempotent writes.** A unique `(user_id, measured_on)` index plus `updateOrCreate` means a double-tapped Save
+  can't create duplicates.
+
+## Getting started
+
+### Prerequisites
+
+- PHP 8.5 with the `pdo_pgsql` extension, and Composer 2
+- Node.js 26 and npm
+- PostgreSQL (developed on 18)
+- [Laravel Herd](https://herd.laravel.com) (recommended) or any local PHP server
+
+### Install
+
+```bash
+git clone git@github.com:AdamEmir/life3000.git
+cd life3000
+
+createdb life3000
+createdb life3000_test
+
+cp .env.example .env            # set DB_USERNAME / DB_PASSWORD for your Postgres
+composer install
+php artisan key:generate
+cp .env .env.testing            # then set DB_DATABASE=life3000_test
+
+npm ci
+php artisan migrate
+php artisan wayfinder:generate --with-form
+npm run build
+```
+
+### Run
+
+```bash
+composer dev                    # app server, queue worker and Vite with hot reload
+```
+
+With Herd, the site is served at `https://life3000.test` (`herd secure life3000` enables HTTPS). Service workers
+and Inertia history encryption need a secure context, so use HTTPS when testing the PWA.
+
+With `MAIL_MAILER=log`, verification and password-reset links are written to `storage/logs/laravel.log`.
+
+## Configuration
+
+These are the settings beyond Laravel's defaults:
+
+| Variable          | Purpose                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `APP_URL`         | Public URL. Use `https://` in every non-local environment.                                                               |
+| `DB_*`            | PostgreSQL connection. For Supabase, use the Supavisor session pooler on port 5432.                                      |
+| `TRUSTED_PROXIES` | `*` or a comma-separated list of proxy IPs/CIDRs. Required behind a load balancer or reverse proxy so HTTPS is detected. |
+| `MAIL_*`          | Outgoing mail for verification and password reset. Mail is sent in the user's language.                                  |
+
+## Testing and quality
+
+```bash
+php artisan test            # Pest; runs against life3000_test
+composer lint:check         # Pint
+composer types:check        # Larastan, PHPStan level 7
+npm run check               # format + lint (Vite+)
+npm run types:check         # vue-tsc
+npm run build               # production build
+```
+
+`composer ci:check` runs everything above except the build.
+
+The suite has two safety rails:
+
+- **Database guard.** Tests refuse to run unless the configured database name ends in `_test`, so a missing
+  `.env.testing` can never wipe a development or production database.
+- **Translation parity.** A test fails when a key exists in English but not in Malay.
+
+## Deployment
+
+A production checklist:
+
+1. Serve over **HTTPS** and set `APP_ENV=production`, `APP_DEBUG=false`, and an `https://` `APP_URL`.
+2. Set `TRUSTED_PROXIES` when running behind a proxy or load balancer.
+3. Build and cache:
+    ```bash
+    composer install --no-dev --optimize-autoloader
+    npm ci && npm run build
+    php artisan migrate --force
+    php artisan config:cache && php artisan route:cache && php artisan view:cache
+    ```
+4. Run a queue worker (`php artisan queue:work`). From M6 onwards, also run the scheduler (`php artisan schedule:run`
+   every minute).
+
+**Supabase.** Supabase works as the PostgreSQL database while Laravel keeps authentication. Connect through the
+Supavisor session pooler on port 5432. Supabase Storage is S3-compatible and can hold meal and receipt photos
+through Laravel's `s3` disk from M5.
+
+## Conventions
+
+- **Branches and releases** follow [`docs/git-workflow.md`](docs/git-workflow.md): work branches merge into
+  `develop`, and `main` moves only on a tagged release. Changes are listed in [`CHANGELOG.md`](CHANGELOG.md).
+- **Commits** use `<type>: <short description>`, where type is `feat`, `fix`, `refactor`, `docs`, `chore` or `test`.
+- **Strings** go through `__()` in PHP and `$t()` in Vue, with the key in both `lang/en.json` and `lang/ms.json`.
+- **PHP** uses PHP 8.5 idioms, readonly DTOs and enums, has PHPDoc on public methods, and must pass Larastan
+  level 7 and Pint.
+- **UI** uses shadcn-vue components and SweetAlert2 for confirmations, never native `confirm()` or `alert()`. Pages
+  must meet WCAG 2.2 AA in light and dark mode, at 390 px and desktop widths.
+- **Tests** are Pest feature tests for every endpoint, including an ownership test, and unit tests for calculators.
+
+## Security and privacy
+
+- Health data is private to its owner. Every query is scoped to the signed-in user.
+- The service worker caches only hashed build assets, icons and the offline page. It never caches HTML or Inertia
+  responses, so a shared phone does not keep another person's pages.
+- On HTTPS, Inertia history state is encrypted and cleared on logout, so the Back button cannot rebuild the previous
+  user's pages.
+- Secrets live only in `.env`, which is never committed.
+
+To report a security issue, contact the maintainer privately rather than opening a public issue.
+
+## Documentation
+
+| Document                                                               | Contents                                            |
+| ---------------------------------------------------------------------- | --------------------------------------------------- |
+| [`docs/features/weight.md`](docs/features/weight.md)                   | Weight log, trend calculation, ranges               |
+| [`docs/features/profile-targets.md`](docs/features/profile-targets.md) | Body profile and target formula                     |
+| [`docs/features/ui-motion.md`](docs/features/ui-motion.md)             | Motion tokens, effects and reduced-motion behaviour |
+| [`docs/git-workflow.md`](docs/git-workflow.md)                         | Branches, releases and versioning                   |
+| [`CHANGELOG.md`](CHANGELOG.md)                                         | Change history                                      |
+| [`docs/releases/`](docs/releases/)                                     | Release notes                                       |
+| [`docs/superpowers/specs/`](docs/superpowers/specs/)                   | Product design                                      |
+| [`docs/superpowers/plans/`](docs/superpowers/plans/)                   | Milestone implementation plans                      |
+
+## License
+
+Copyright © 2026 Adam Emir. All rights reserved. No license is granted to use, copy or distribute this code
+without written permission.
