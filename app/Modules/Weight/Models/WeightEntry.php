@@ -36,7 +36,7 @@ class WeightEntry extends Model
     protected function casts(): array
     {
         return [
-            'measured_on' => 'immutable_date',
+            'measured_on' => 'immutable_date:Y-m-d',
             'weight_kg' => 'decimal:2',
             'body_fat_pct' => 'decimal:1',
         ];

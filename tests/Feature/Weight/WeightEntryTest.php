@@ -60,7 +60,8 @@ it('rejects future dates and impossible weights', function () {
 
     $this->actingAs($user)
         ->post(route('weight.store'), ['measured_on' => '2026-12-21', 'weight_kg' => 500])
-        ->assertSessionHasErrors(['weight_kg']);
+        ->assertSessionHasErrors(['weight_kg'])
+        ->assertSessionDoesntHaveErrors('measured_on');
 
     expect($user->weightEntries()->count())->toBe(0);
 });
@@ -91,6 +92,21 @@ it('updates and deletes own entry', function () {
     expect($user->weightEntries()->count())->toBe(0);
 });
 
+it('refuses to move an entry onto a day that already has one', function () {
+    $user = User::factory()->create();
+    $a = WeightEntry::factory()->for($user)->create(['measured_on' => '2026-12-01', 'weight_kg' => 80]);
+    $b = WeightEntry::factory()->for($user)->create(['measured_on' => '2026-12-02', 'weight_kg' => 79]);
+
+    $this->actingAs($user)
+        ->put(route('weight.update', $b->id), ['measured_on' => '2026-12-01', 'weight_kg' => 70])
+        ->assertSessionHasErrors('measured_on');
+
+    expect($a->fresh()->measured_on->toDateString())->toBe('2026-12-01')
+        ->and($a->fresh()->weight_kg)->toBe('80.00')
+        ->and($b->fresh()->measured_on->toDateString())->toBe('2026-12-02')
+        ->and($b->fresh()->weight_kg)->toBe('79.00');
+});
+
 it('shows the chart series for the chosen range', function () {
     $this->travelTo('2026-12-21 08:00:00');
     $user = User::factory()->create(['timezone' => 'Asia/Kuala_Lumpur']);
@@ -107,6 +123,7 @@ it('shows the chart series for the chosen range', function () {
             ->where('range', '1m')
             ->where('today', '2026-12-21')
             ->has('entries.data', 30)
+            ->where('entries.data.0.measured_on', '2026-12-21')
             ->has('series', fn (Assert $series) => $series->etc())
             ->where('series', fn ($series) => collect($series)->every(fn ($p) => $p['date'] >= '2026-11-21'))
             ->has('latest.weight_kg')
