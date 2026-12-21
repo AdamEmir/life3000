@@ -65,5 +65,23 @@ jobs:
       - name: Generate Wayfinder routes
         run: php artisan wayfinder:generate --with-form
 
-      - name: Run CI Checks
-        run: composer ci:check
+      # One step per check, so a failure names the check. Later checks still run after a failure
+      # (!cancelled()), so one run reports every problem at once.
+      - name: Format and lint (Vite+)
+        run: npm run check
+
+      - name: Type check (vue-tsc)
+        if: ${{ !cancelled() }}
+        run: npm run types:check
+
+      - name: Code style (Pint)
+        if: ${{ !cancelled() }}
+        run: composer lint:check
+
+      - name: Static analysis (Larastan)
+        if: ${{ !cancelled() }}
+        run: composer types:check
+
+      - name: Tests (Pest)
+        if: ${{ !cancelled() }}
+        run: php artisan test
