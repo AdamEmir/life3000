@@ -5,6 +5,8 @@ namespace App\Modules\Weight\Services;
 use App\Modules\Weight\Data\WeightPoint;
 use App\Modules\Weight\Models\WeightEntry;
 use Carbon\CarbonImmutable;
+use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Support\Collection;
 
 /**
@@ -32,7 +34,7 @@ class WeightTrend
             ->values()
             ->all();
 
-        $dayNumber = fn (string $date): int => intdiv(strtotime($date.' UTC'), 86400);
+        $dayNumber = fn (string $date): int => intdiv((new DateTimeImmutable($date, new DateTimeZone('UTC')))->getTimestamp(), 86400);
         $fromDate = $from?->toDateString();
 
         $points = [];
