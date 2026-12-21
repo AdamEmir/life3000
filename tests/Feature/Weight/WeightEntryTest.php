@@ -157,3 +157,34 @@ it('averages the first point of a range over the 6 days before it', function () 
             ->where('series.0.average7d', 85)
             ->has('series', 1));
 });
+
+it('shows Malay attribute names and messages to a Malay user', function () {
+    $user = User::factory()->create(['locale' => 'ms']);
+
+    $this->actingAs($user)->post(route('weight.store'), ['measured_on' => $user->today()->toDateString(), 'weight_kg' => 5])
+        ->assertSessionHasErrors(['weight_kg' => 'Ruangan berat badan mestilah antara 20 dan 400.']);
+
+    $this->actingAs($user)->post(route('weight.store'), ['measured_on' => $user->today()->addDay()->toDateString(), 'weight_kg' => 70])
+        ->assertSessionHasErrors(['measured_on' => 'Tarikh tidak boleh pada masa hadapan.']);
+});
+
+it('shows a clear English message for a future date and a day collision', function () {
+    $user = User::factory()->create(['locale' => 'en']);
+    $a = WeightEntry::factory()->for($user)->create(['measured_on' => '2026-12-01']);
+    $b = WeightEntry::factory()->for($user)->create(['measured_on' => '2026-12-02']);
+
+    $this->actingAs($user)->post(route('weight.store'), ['measured_on' => $user->today()->addDay()->toDateString(), 'weight_kg' => 70])
+        ->assertSessionHasErrors(['measured_on' => "The date can't be in the future."]);
+
+    $this->actingAs($user)->put(route('weight.update', $b->id), ['measured_on' => '2026-12-01', 'weight_kg' => 70])
+        ->assertSessionHasErrors(['measured_on' => 'You already have a weight for that day.']);
+});
+
+it('shows the Malay message when an edit collides with another day', function () {
+    $user = User::factory()->create(['locale' => 'ms']);
+    WeightEntry::factory()->for($user)->create(['measured_on' => '2026-12-01']);
+    $b = WeightEntry::factory()->for($user)->create(['measured_on' => '2026-12-02']);
+
+    $this->actingAs($user)->put(route('weight.update', $b->id), ['measured_on' => '2026-12-01', 'weight_kg' => 70])
+        ->assertSessionHasErrors(['measured_on' => 'Anda sudah ada rekod berat untuk hari itu.']);
+});

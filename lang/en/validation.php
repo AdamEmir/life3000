@@ -181,6 +181,10 @@ return [
     */
 
     'custom' => [
+        'measured_on' => [
+            'before_or_equal' => "The date can't be in the future.",
+            'unique' => 'You already have a weight for that day.',
+        ],
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
@@ -198,6 +202,10 @@ return [
     */
 
     'attributes' => [
+        'measured_on' => 'date',
+        'weight_kg' => 'weight',
+        'body_fat_pct' => 'body fat',
+        'note' => 'note',
         'height_cm' => 'height',
         'birth_date' => 'date of birth',
         'current_weight_kg' => 'current weight',

@@ -157,11 +157,19 @@ return [
     'ulid' => 'Ruangan :attribute mestilah ULID yang sah.',
     'uuid' => 'Ruangan :attribute mestilah UUID yang sah.',
     'custom' => [
+        'measured_on' => [
+            'before_or_equal' => 'Tarikh tidak boleh pada masa hadapan.',
+            'unique' => 'Anda sudah ada rekod berat untuk hari itu.',
+        ],
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
     ],
     'attributes' => [
+        'measured_on' => 'tarikh',
+        'weight_kg' => 'berat badan',
+        'body_fat_pct' => 'lemak badan',
+        'note' => 'catatan',
         'name' => 'nama',
         'email' => 'e-mel',
         'password' => 'kata laluan',
