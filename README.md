@@ -46,9 +46,9 @@ by Laravel Herd at `http://life3000.test`.
 createdb life3000
 createdb life3000_test
 cp .env.example .env          # APP_NAME=Life3000, DB_DATABASE=life3000, MAIL_MAILER=log
-cp .env.example .env.testing  # then set DB_DATABASE=life3000_test
 composer install
 php artisan key:generate
+cp .env .env.testing          # then set DB_DATABASE=life3000_test (keeps the same APP_KEY)
 npm ci
 php artisan migrate
 npm run build                 # or: composer dev  (server, queue, Vite)
