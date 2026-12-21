@@ -100,3 +100,38 @@ it('sends the verification email in Malay', function () {
     expect($mail->subject)->toBe('Sahkan alamat e-mel anda')
         ->and($mail->actionText)->toBe('Sahkan Alamat E-mel');
 });
+
+it('accepts a legacy time zone name at sign-up and stores it as given', function () {
+    $this->post(route('register.store'), [
+        'name' => 'Test User',
+        'email' => 'legacy@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+        'timezone' => 'Asia/Calcutta',
+    ])->assertSessionHasNoErrors();
+
+    expect(User::first()->timezone)->toBe('Asia/Calcutta');
+});
+
+it('does not block sign-up on an unknown time zone and uses the default', function () {
+    $this->post(route('register.store'), [
+        'name' => 'Test User',
+        'email' => 'mars@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+        'timezone' => 'Mars/Base',
+    ])->assertSessionHasNoErrors();
+
+    $this->assertAuthenticated();
+    expect(User::first()->timezone)->toBe('Asia/Kuala_Lumpur');
+});
+
+it('accepts a legacy time zone name in preferences', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->patch(route('preferences.update'), ['locale' => 'en', 'timezone' => 'Asia/Calcutta'])
+        ->assertSessionHasNoErrors();
+
+    expect($user->fresh()->timezone)->toBe('Asia/Calcutta');
+});

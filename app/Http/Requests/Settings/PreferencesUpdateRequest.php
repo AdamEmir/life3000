@@ -17,7 +17,7 @@ class PreferencesUpdateRequest extends FormRequest
     {
         return [
             'locale' => ['required', Rule::enum(Locale::class)],
-            'timezone' => ['required', 'timezone:all'],
+            'timezone' => ['required', 'timezone:all_with_bc'],
         ];
     }
 }
