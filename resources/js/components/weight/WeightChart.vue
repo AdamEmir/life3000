@@ -141,6 +141,9 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
         '(prefers-reduced-motion: reduce)',
     ).matches;
 
+    const firstDay = dayNumber(props.series[0].date);
+    const lastDay = dayNumber(props.series[props.series.length - 1].date);
+
     return {
         responsive: true,
         maintainAspectRatio: false,
@@ -149,6 +152,12 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
         scales: {
             x: {
                 type: 'linear',
+                // Fit the axis to the data instead of "nice" round numbers, which
+                // stretched a short range over months; a lone point gets +-3 days.
+                bounds: 'data',
+                ...(firstDay === lastDay
+                    ? { min: firstDay - 3, max: lastDay + 3 }
+                    : {}),
                 grid: { color: grid },
                 ticks: {
                     color: text,
