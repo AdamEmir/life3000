@@ -20,9 +20,9 @@ enum WeightRange: string
     public function since(CarbonImmutable $today): ?CarbonImmutable
     {
         return match ($this) {
-            self::OneMonth => $today->subMonth(),
-            self::ThreeMonths => $today->subMonths(3),
-            self::OneYear => $today->subYear(),
+            self::OneMonth => $today->subMonthNoOverflow(),
+            self::ThreeMonths => $today->subMonthsNoOverflow(3),
+            self::OneYear => $today->subYearNoOverflow(),
             self::All => null,
         };
     }

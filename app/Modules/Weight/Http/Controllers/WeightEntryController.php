@@ -28,12 +28,13 @@ class WeightEntryController extends Controller
         $range = WeightRange::tryFrom((string) $request->query('range')) ?? WeightRange::ThreeMonths;
         $since = $range->since($user->today());
 
+        // Fetch 6 extra days so the 7-day average at the range start is complete; series() drops them.
         $inRange = $user->weightEntries()
-            ->when($since, fn ($q) => $q->whereDate('measured_on', '>=', $since->toDateString()))
+            ->when($since, fn ($q) => $q->whereDate('measured_on', '>=', $since->subDays(6)->toDateString()))
             ->orderBy('measured_on')
             ->get();
 
-        $series = $trend->series($inRange);
+        $series = $trend->series($inRange, $since);
         $latest = $user->weightEntries()->orderByDesc('measured_on')->first();
 
         return Inertia::render('weight/Index', [

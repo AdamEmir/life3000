@@ -125,7 +125,9 @@ it('shows the chart series for the chosen range', function () {
             ->has('entries.data', 30)
             ->where('entries.data.0.measured_on', '2026-12-21')
             ->has('series', fn (Assert $series) => $series->etc())
-            ->where('series', fn ($series) => collect($series)->every(fn ($p) => $p['date'] >= '2026-11-21'))
+            ->where('series', fn ($series) => collect($series)->count() === 31
+                && collect($series)->every(fn ($p) => $p['date'] >= '2026-11-21')
+                && collect($series)->contains(fn ($p) => $p['date'] === '2026-11-21'))
             ->has('latest.weight_kg')
             ->has('change'));
 });
@@ -140,4 +142,18 @@ it('shows an empty page with no entries', function () {
             ->where('series', [])
             ->where('latest', null)
             ->where('change', null));
+});
+
+it('averages the first point of a range over the 6 days before it', function () {
+    $this->travelTo('2026-12-21 08:00:00');
+    $user = User::factory()->create(['timezone' => 'Asia/Kuala_Lumpur']);
+    foreach (['2026-11-14' => 100, '2026-11-15' => 90, '2026-11-21' => 80] as $date => $kg) {
+        WeightEntry::factory()->for($user)->create(['measured_on' => $date, 'weight_kg' => $kg]);
+    }
+
+    $this->actingAs($user)->get(route('weight.index', ['range' => '1m']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('series.0.date', '2026-11-21')
+            ->where('series.0.average7d', 85)
+            ->has('series', 1));
 });

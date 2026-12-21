@@ -4,6 +4,7 @@ namespace App\Modules\Weight\Services;
 
 use App\Modules\Weight\Data\WeightPoint;
 use App\Modules\Weight\Models\WeightEntry;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
@@ -15,22 +16,45 @@ class WeightTrend
      * Series sorted by date; average7d is the mean of entries within the 7
      * calendar days ending on that date (inclusive), rounded to 2 dp.
      *
+     * Runs in O(n) with a sliding window over day numbers. Entries before
+     * $from still feed the averages of later points but are not returned,
+     * so a chart range starting at $from gets a full 7-day average from day one.
+     *
      * @param  Collection<int, WeightEntry>  $entries
+     * @param  CarbonImmutable|null  $from  First date to return, or null for all
      * @return list<WeightPoint>
      */
-    public function series(Collection $entries): array
+    public function series(Collection $entries, ?CarbonImmutable $from = null): array
     {
-        $sorted = $entries->sortBy(fn (WeightEntry $e) => $e->measured_on->toDateString())->values();
+        $rows = $entries
+            ->map(fn (WeightEntry $e) => [$e->measured_on->toDateString(), (float) $e->weight_kg])
+            ->sortBy(fn (array $row) => $row[0])
+            ->values()
+            ->all();
 
-        return array_values($sorted->map(function (WeightEntry $entry) use ($sorted) {
-            $from = $entry->measured_on->subDays(6);
-            $window = $sorted->filter(fn (WeightEntry $e) => $e->measured_on >= $from && $e->measured_on <= $entry->measured_on);
+        $dayNumber = fn (string $date): int => intdiv(strtotime($date.' UTC'), 86400);
+        $fromDate = $from?->toDateString();
 
-            return new WeightPoint(
-                $entry->measured_on->toDateString(),
-                (float) $entry->weight_kg,
-                round((float) $window->avg(fn (WeightEntry $e) => (float) $e->weight_kg), 2),
-            );
-        })->all());
+        $points = [];
+        $start = 0;
+        $sum = 0.0;
+
+        foreach ($rows as $i => [$date, $kg]) {
+            $day = $dayNumber($date);
+            $sum += $kg;
+
+            while ($dayNumber($rows[$start][0]) < $day - 6) {
+                $sum -= $rows[$start][1];
+                $start++;
+            }
+
+            if ($fromDate !== null && $date < $fromDate) {
+                continue;
+            }
+
+            $points[] = new WeightPoint($date, $kg, round($sum / ($i - $start + 1), 2));
+        }
+
+        return $points;
     }
 }
