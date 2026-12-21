@@ -74,9 +74,7 @@ const changeText = computed(() => {
                 </dt>
                 <dd class="text-xl font-semibold">
                     {{
-                        latest
-                            ? `${formatKg(latest.weight_kg, locale)} kg`
-                            : '–'
+                        latest ? `${formatKg(latest.weightKg, locale)} kg` : '–'
                     }}
                 </dd>
                 <dd v-if="latest" class="text-sm text-muted-foreground">

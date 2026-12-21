@@ -122,7 +122,7 @@ const changeText = computed(() => {
             <CardContent>
                 <div v-if="latestWeight" class="grid gap-3">
                     <p class="text-3xl font-semibold">
-                        {{ formatKg(latestWeight.weight_kg, locale) }}
+                        {{ formatKg(latestWeight.weightKg, locale) }}
                         <span
                             class="text-base font-normal text-muted-foreground"
                             >kg</span

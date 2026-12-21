@@ -16,23 +16,25 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { edit } from '@/routes/profile/body';
+import type { LatestWeight } from '@/types/weight';
 
+/** As serialised by App\Modules\Profile\Data\ProfileData (props are camelCase, posted form fields snake_case). */
 type BodyProfile = {
-    height_cm: number;
+    heightCm: number;
     sex: string;
-    birth_date: string;
-    activity_level: string;
+    birthDate: string;
+    activityLevel: string;
     goal: string;
-    goal_weight_kg: number | null;
-    target_kcal: number;
-    target_protein_g: number;
-    target_carbs_g: number;
-    target_fat_g: number;
+    goalWeightKg: number | null;
+    targetKcal: number;
+    targetProteinG: number;
+    targetCarbsG: number;
+    targetFatG: number;
 };
 
 const props = defineProps<{
     profile: BodyProfile | null;
-    latestWeightKg: number | null;
+    latestWeight: LatestWeight | null;
     sexes: string[];
     activityLevels: string[];
     goals: string[];
@@ -72,18 +74,19 @@ const goalLabels: Record<string, string> = {
     gain: 'Gain weight',
 };
 
+// `name` is the posted form field (snake_case); `prop` is the matching camelCase key on the profile prop.
 const targetFields = [
-    { name: 'target_kcal', label: 'Calories (kcal)' },
-    { name: 'target_protein_g', label: 'Protein (g)' },
-    { name: 'target_carbs_g', label: 'Carbs (g)' },
-    { name: 'target_fat_g', label: 'Fat (g)' },
+    { name: 'target_kcal', prop: 'targetKcal', label: 'Calories (kcal)' },
+    { name: 'target_protein_g', prop: 'targetProteinG', label: 'Protein (g)' },
+    { name: 'target_carbs_g', prop: 'targetCarbsG', label: 'Carbs (g)' },
+    { name: 'target_fat_g', prop: 'targetFatG', label: 'Fat (g)' },
 ] as const;
 
 function targetsFromProfile(profile: BodyProfile | null) {
     return Object.fromEntries(
-        targetFields.map(({ name }) => [
+        targetFields.map(({ name, prop }) => [
             name,
-            profile ? String(profile[name]) : '',
+            profile ? String(profile[prop]) : '',
         ]),
     ) as Record<string, string>;
 }
@@ -147,7 +150,7 @@ async function recalculate() {
                     name="height_cm"
                     inputmode="numeric"
                     autocomplete="off"
-                    :default-value="profile?.height_cm"
+                    :default-value="profile?.heightCm"
                     required
                 />
                 <InputError :message="errors.height_cm" />
@@ -182,7 +185,7 @@ async function recalculate() {
                     id="birth_date"
                     name="birth_date"
                     type="date"
-                    :default-value="profile?.birth_date"
+                    :default-value="profile?.birthDate"
                     required
                 />
                 <InputError :message="errors.birth_date" />
@@ -193,7 +196,7 @@ async function recalculate() {
                 <Select
                     :key="selectKey"
                     name="activity_level"
-                    :default-value="profile?.activity_level"
+                    :default-value="profile?.activityLevel"
                 >
                     <SelectTrigger id="activity_level" class="w-full">
                         <SelectValue />
@@ -241,7 +244,7 @@ async function recalculate() {
                     name="goal_weight_kg"
                     inputmode="decimal"
                     autocomplete="off"
-                    :default-value="profile?.goal_weight_kg ?? ''"
+                    :default-value="profile?.goalWeightKg ?? ''"
                 />
                 <InputError :message="errors.goal_weight_kg" />
             </div>
@@ -255,7 +258,7 @@ async function recalculate() {
                     name="current_weight_kg"
                     inputmode="decimal"
                     autocomplete="off"
-                    :placeholder="latestWeightKg?.toString()"
+                    :placeholder="latestWeight?.weightKg.toString()"
                 />
                 <InputError :message="errors.current_weight_kg" />
             </div>

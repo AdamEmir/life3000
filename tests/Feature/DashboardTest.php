@@ -42,7 +42,7 @@ it('shows targets, latest weight and the 7-day change', function () {
         ->where('targets.proteinG', 140)
         ->where('targets.carbsG', 230)
         ->where('targets.fatG', 58)
-        ->where('latestWeight', ['date' => '2026-12-21', 'weight_kg' => 79.2])
+        ->where('latestWeight', ['date' => '2026-12-21', 'weightKg' => 79.2])
         ->where('weightChange7d', -0.8));
 });
 
@@ -63,7 +63,7 @@ it('has no 7-day change without an entry old enough', function () {
     $user->weightEntries()->create(['measured_on' => '2026-12-21', 'weight_kg' => 79.0]);
 
     $this->actingAs($user)->get(route('dashboard'))
-        ->assertInertia(fn (Assert $page) => $page->where('weightChange7d', null)->where('latestWeight.weight_kg', 79));
+        ->assertInertia(fn (Assert $page) => $page->where('weightChange7d', null)->where('latestWeight.weightKg', 79));
 });
 
 it('never shows another user\'s data', function () {

@@ -20,7 +20,9 @@ const props = defineProps<{
 
 const emit = defineEmits<{ saved: [] }>();
 
-const showMore = ref(Boolean(props.entry?.body_fat_pct || props.entry?.note));
+const showMore = ref(
+    Boolean(props.entry?.bodyFatPct != null || props.entry?.note),
+);
 
 const formAttrs = props.entry
     ? WeightEntryController.update.form(props.entry.id)
@@ -47,7 +49,7 @@ const formAttrs = props.entry
                     inputmode="decimal"
                     autocomplete="off"
                     class="h-11"
-                    :default-value="entry?.weight_kg"
+                    :default-value="entry?.weightKg"
                     required
                 />
                 <InputError :message="errors.weight_kg" />
@@ -61,7 +63,7 @@ const formAttrs = props.entry
                     type="date"
                     class="h-11"
                     :max="today"
-                    :default-value="entry?.measured_on ?? today"
+                    :default-value="entry?.measuredOn ?? today"
                     required
                 />
                 <InputError :message="errors.measured_on" />
@@ -88,7 +90,7 @@ const formAttrs = props.entry
                     inputmode="decimal"
                     autocomplete="off"
                     class="h-11"
-                    :default-value="entry?.body_fat_pct ?? ''"
+                    :default-value="entry?.bodyFatPct ?? ''"
                 />
                 <InputError :message="errors.body_fat_pct" />
             </div>

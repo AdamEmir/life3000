@@ -6,17 +6,19 @@ export type WeightPoint = {
     average7d: number;
 };
 
-/** One logged entry (decimal columns arrive as strings, e.g. "72.40"). */
+/** One logged entry as serialised by App\Modules\Weight\Data\WeightEntryData. */
 export type WeightEntry = {
     id: number;
-    measured_on: string;
-    weight_kg: string;
-    body_fat_pct: string | null;
+    /** Y-m-d */
+    measuredOn: string;
+    weightKg: number;
+    bodyFatPct: number | null;
     note: string | null;
 };
 
 export type WeightRange = '1m' | '3m' | '1y' | 'all';
 
+/** Laravel's paginator envelope (its own snake_case keys); only the rows are camelCase DTOs. */
 export type Paginated<T> = {
     data: T[];
     current_page: number;
@@ -26,4 +28,5 @@ export type Paginated<T> = {
     next_page_url: string | null;
 };
 
-export type LatestWeight = { date: string; weight_kg: number };
+/** As serialised by App\Modules\Weight\Data\LatestWeight. */
+export type LatestWeight = { date: string; weightKg: number };

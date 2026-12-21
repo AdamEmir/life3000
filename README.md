@@ -68,6 +68,12 @@ npm run types:check     # vue-tsc (run `php artisan wayfinder:generate --with-fo
 npm run build
 ```
 
+## Production behind a proxy
+
+Set `TRUSTED_PROXIES` in `.env` to `*` (trust the calling proxy) or a comma separated list of IPs/CIDRs. Without it a
+reverse proxy's `X-Forwarded-Proto` is ignored, `$request->secure()` stays false and Inertia history encryption (secure
+requests only) is off. It is read through `config/trustedproxy.php`, so it survives `php artisan config:cache`.
+
 ## Translations
 
 Every user-facing string goes through `__('...')` (PHP) or `$t('...')` (Vue), with the key in both `lang/en.json` and

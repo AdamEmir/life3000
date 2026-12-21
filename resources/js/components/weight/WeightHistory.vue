@@ -37,12 +37,12 @@ const sheetOpen = computed({
 });
 
 async function remove(entry: WeightEntry) {
-    const date = formatDate(entry.measured_on, locale.value);
+    const date = formatDate(entry.measuredOn, locale.value);
 
     const ok = await confirm({
         title: trans('Delete this entry?'),
         text: trans(':weight kg on :date', {
-            weight: formatKg(entry.weight_kg, locale.value),
+            weight: formatKg(entry.weightKg, locale.value),
             date,
         }),
         confirmText: trans('Delete'),
@@ -79,16 +79,16 @@ async function remove(entry: WeightEntry) {
             >
                 <div class="min-w-0 flex-1">
                     <p class="font-medium">
-                        {{ formatKg(entry.weight_kg, locale) }} kg
+                        {{ formatKg(entry.weightKg, locale) }} kg
                         <span
-                            v-if="entry.body_fat_pct"
+                            v-if="entry.bodyFatPct !== null"
                             class="text-sm font-normal text-muted-foreground"
                         >
-                            · {{ formatKg(entry.body_fat_pct, locale) }}%
+                            · {{ formatKg(entry.bodyFatPct, locale) }}%
                         </span>
                     </p>
                     <p class="text-sm text-muted-foreground">
-                        {{ formatDate(entry.measured_on, locale) }}
+                        {{ formatDate(entry.measuredOn, locale) }}
                     </p>
                     <p
                         v-if="entry.note"
@@ -104,7 +104,7 @@ async function remove(entry: WeightEntry) {
                     class="size-11"
                     :aria-label="
                         $t('Edit entry for :date', {
-                            date: formatDate(entry.measured_on, locale),
+                            date: formatDate(entry.measuredOn, locale),
                         })
                     "
                     @click="editing = entry"
@@ -117,7 +117,7 @@ async function remove(entry: WeightEntry) {
                     class="size-11"
                     :aria-label="
                         $t('Delete entry for :date', {
-                            date: formatDate(entry.measured_on, locale),
+                            date: formatDate(entry.measuredOn, locale),
                         })
                     "
                     @click="remove(entry)"
