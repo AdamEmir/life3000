@@ -137,7 +137,7 @@ Some design rules apply across the app:
 
 ### Prerequisites
 
-- PHP 8.5 with the `pdo_pgsql` extension, and Composer 2
+- PHP 8.5 with the `pdo_pgsql` and `intl` extensions, and Composer 2
 - Node.js 26 and npm
 - PostgreSQL (developed on 18)
 - [Laravel Herd](https://herd.laravel.com) (recommended) or any local PHP server

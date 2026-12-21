@@ -3,13 +3,28 @@
 namespace App\Http\Requests\Settings;
 
 use App\Enums\Locale;
+use App\Support\TimeZoneName;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class PreferencesUpdateRequest extends FormRequest
 {
     /**
-     * Validation rules: a supported language and an IANA time zone.
+     * Store the current IANA name for a legacy zone the browser listed (Asia/Calcutta → Asia/Kolkata), so the
+     * value is valid on every server. An unknown name is left as sent and fails validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        $timezone = $this->input('timezone');
+        $canonical = is_string($timezone) ? TimeZoneName::canonical($timezone) : null;
+
+        if ($canonical !== null) {
+            $this->merge(['timezone' => $canonical]);
+        }
+    }
+
+    /**
+     * Validation rules: a supported language and a current IANA time zone.
      *
      * @return array<string, array<int, mixed>>
      */
@@ -17,7 +32,7 @@ class PreferencesUpdateRequest extends FormRequest
     {
         return [
             'locale' => ['required', Rule::enum(Locale::class)],
-            'timezone' => ['required', 'timezone:all_with_bc'],
+            'timezone' => ['required', 'timezone:all'],
         ];
     }
 }

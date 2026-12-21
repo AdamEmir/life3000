@@ -101,7 +101,7 @@ it('sends the verification email in Malay', function () {
         ->and($mail->actionText)->toBe('Sahkan Alamat E-mel');
 });
 
-it('accepts a legacy time zone name at sign-up and stores it as given', function () {
+it('accepts a legacy time zone name at sign-up and stores the current IANA name', function () {
     $this->post(route('register.store'), [
         'name' => 'Test User',
         'email' => 'legacy@example.com',
@@ -110,7 +110,7 @@ it('accepts a legacy time zone name at sign-up and stores it as given', function
         'timezone' => 'Asia/Calcutta',
     ])->assertSessionHasNoErrors();
 
-    expect(User::first()->timezone)->toBe('Asia/Calcutta');
+    expect(User::first()->timezone)->toBe('Asia/Kolkata');
 });
 
 it('does not block sign-up on an unknown time zone and uses the default', function () {
@@ -126,12 +126,20 @@ it('does not block sign-up on an unknown time zone and uses the default', functi
     expect(User::first()->timezone)->toBe('Asia/Kuala_Lumpur');
 });
 
-it('accepts a legacy time zone name in preferences', function () {
+it('accepts a legacy time zone name in preferences and stores the current IANA name', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->patch(route('preferences.update'), ['locale' => 'en', 'timezone' => 'Asia/Calcutta'])
         ->assertSessionHasNoErrors();
 
-    expect($user->fresh()->timezone)->toBe('Asia/Calcutta');
+    expect($user->fresh()->timezone)->toBe('Asia/Kolkata');
+});
+
+it('rejects an unknown time zone in preferences', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->patch(route('preferences.update'), ['locale' => 'en', 'timezone' => 'Mars/Base'])
+        ->assertSessionHasErrors('timezone');
 });
