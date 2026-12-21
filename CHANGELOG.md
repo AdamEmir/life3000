@@ -6,6 +6,14 @@ for how releases are made.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-21
+
+### Fixed
+
+- Time zones: legacy names that browsers still report (for example `Asia/Calcutta`, `Europe/Kiev`) are now stored as
+  the current IANA name (`Asia/Kolkata`, `Europe/Kyiv`) at sign-up and in Preferences. Before, servers without the
+  legacy zone aliases (such as Ubuntu 24.04) could refuse them in Preferences.
+
 ## [0.1.0] - 2026-12-21
 
 The first development release, covering milestones M1–M2.
@@ -36,5 +44,6 @@ The first development release, covering milestones M1–M2.
 - `TRUSTED_PROXIES` setting so HTTPS is detected behind a proxy.
 - The test suite refuses to run against any database whose name doesn't end in `_test`.
 
-[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.1.0...develop
+[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.1.1...develop
+[0.1.1]: https://github.com/AdamEmir/life3000/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/AdamEmir/life3000/releases/tag/v0.1.0
