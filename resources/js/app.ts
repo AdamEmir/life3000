@@ -24,6 +24,9 @@ void createInertiaApp({
         }
     },
     withApp: (app, { page }) => {
+        // WCAG 3.1.1: keep <html lang> in step with the language on first load and after every switch.
+        document.documentElement.lang = page.props.locale as string;
+
         app.use(i18nVue, {
             lang: page.props.locale,
             fallbackLang: 'en',
@@ -39,7 +42,10 @@ void createInertiaApp({
 
         // Switch language without a reload when the shared locale prop changes.
         router.on('navigate', (event) => {
-            void loadLanguageAsync(event.detail.page.props.locale as string);
+            const locale = event.detail.page.props.locale as string;
+
+            document.documentElement.lang = locale;
+            void loadLanguageAsync(locale);
         });
 
         app.directive('focus', {
