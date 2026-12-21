@@ -1,0 +1,38 @@
+/* SweetAlert2 theme: shadcn tokens, light and dark (html.dark). */
+.swal2-container {
+    z-index: 100;
+}
+
+.swal2-popup.life-swal {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    font-family: var(--font-sans);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.15);
+}
+
+.swal2-popup .life-swal-title {
+    color: var(--popover-foreground);
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.swal2-popup .life-swal-text {
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+}
+
+.swal2-popup .life-swal-actions {
+    gap: 0.5rem;
+}
+
+html.dark .swal2-container.swal2-backdrop-show,
+html.dark .swal2-container.swal2-noanimation {
+    background: rgb(0 0 0 / 0.7);
+}
+
+html.dark .swal2-popup.life-swal {
+    border-color: var(--border);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+}

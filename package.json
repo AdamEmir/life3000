@@ -21,6 +21,7 @@
         "laravel-vite-plugin": "^3.2.1",
         "laravel-vue-i18n": "^2.9.0",
         "reka-ui": "^2.12.0",
+        "sweetalert2": "^11.26.28",
         "tailwind-merge": "^3.7.3",
         "tailwindcss": "^4.3.5",
         "tw-animate-css": "^1.5.0",
