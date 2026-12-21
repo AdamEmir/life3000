@@ -1,4 +1,5 @@
-import { House, Settings } from '@lucide/vue';
+import { House, Scale, Settings } from '@lucide/vue';
+import { index as weightIndex } from '@/actions/App/Modules/Weight/Http/Controllers/WeightEntryController';
 import { dashboard } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
 import type { NavItem } from '@/types';
@@ -12,6 +13,7 @@ import type { NavItem } from '@/types';
 export function mainNavItems(): NavItem[] {
     return [
         { title: 'Today', href: dashboard(), icon: House },
+        { title: 'Weight', href: weightIndex(), icon: Scale },
         { title: 'Settings', href: editProfile(), icon: Settings },
     ];
 }
