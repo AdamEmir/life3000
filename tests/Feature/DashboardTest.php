@@ -1,27 +1,25 @@
 <?php
 
-namespace Tests\Feature;
-
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Inertia\Testing\AssertableInertia as Assert;
 
-class DashboardTest extends TestCase
-{
-    use RefreshDatabase;
+test('guests are redirected to the login page', function () {
+    $this->get(route('dashboard'))->assertRedirect(route('login'));
+});
 
-    public function test_guests_are_redirected_to_the_login_page()
-    {
-        $response = $this->get(route('dashboard'));
-        $response->assertRedirect(route('login'));
-    }
+test('authenticated users can visit the dashboard', function () {
+    $this->actingAs(User::factory()->create());
 
-    public function test_authenticated_users_can_visit_the_dashboard()
-    {
-        $user = User::factory()->create();
-        $this->actingAs($user);
+    $this->get(route('dashboard'))->assertOk();
+});
 
-        $response = $this->get(route('dashboard'));
-        $response->assertOk();
-    }
-}
+it('shows the Today page', function () {
+    $this->actingAs(User::factory()->create());
+
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->component('Dashboard'));
+
+    // The page title and breadcrumb are the translation key "Today".
+    $source = file_get_contents(resource_path('js/pages/Dashboard.vue'));
+    expect($source)->toContain("\$t('Today')");
+});
