@@ -260,6 +260,7 @@ policy.
 | Feature (`tests/Feature/<Module>`) | One test file per controller: the happy path, validation (in EN and BM where messages matter), the "other user → 404" test, and the props shape via `assertInertia` |
 | Unit (`tests/Unit/<Module>`)       | Services and enums with exact values and edge cases (window edges, month overflow, clamps, performance guard)                                                       |
 | App-wide                           | `TranslationParityTest`, `TestDatabaseGuardTest` (refuses any database not ending in `_test`), `HistoryPrivacyTest`                                                 |
+| JS (`tests/js/`)                   | `vp test` (Vitest, in Node) for the pure TS in `resources/js/lib`, mirroring its paths; DOM work (canvas, pdf.js) is kept out of the tested helpers                 |
 | Browser                            | A manual Playwright pass per milestone: 390 px and desktop, light and dark, EN and BM, reduced motion, HTTPS for the PWA                                            |
 
 Write the failing test first, then the code. CI runs every check on pushes to `main` and `develop` and on every

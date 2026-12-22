@@ -95,7 +95,21 @@ const HEIC_BRANDS = [
     'msf1',
 ];
 
-type Kind = 'image' | 'heic' | 'pdf' | 'unsupported';
+/** How a picked file is read: a browser-decodable image, a HEIC/HEIF photo, a PDF, or nothing usable. */
+export type UploadKind = 'image' | 'heic' | 'pdf' | 'unsupported';
+
+/** The size of a PDF page at scale 1, in points. */
+export interface PageSize {
+    width: number;
+    height: number;
+}
+
+/** One size tried when encoding the JPEG, with the qualities tried at that size, best first. */
+export interface JpegAttempt {
+    width: number;
+    height: number;
+    qualities: number[];
+}
 
 /**
  * Turns a picked photo or PDF into a JPEG `File` ready for upload. Rejects with an UploadError: `unsupported` for a
@@ -120,11 +134,7 @@ export async function prepareUpload(
         );
 
         try {
-            const jpeg = await encodeJpeg(
-                sheet,
-                { ...SIZING.document, maxSide: PDF_STACK_MAX_SIDE },
-                maxBytes,
-            );
+            const jpeg = await encodeJpeg(sheet, PDF_SIZING, maxBytes);
 
             // Only once the PDF was usable, so a failure never shows this note beside its error.
             if (truncated) {
@@ -143,7 +153,7 @@ export async function prepareUpload(
     try {
         return await encodeJpeg(
             bitmap,
-            SIZING[options.purpose ?? 'photo'],
+            imageSizing(options.purpose ?? 'photo'),
             maxBytes,
         );
     } finally {
@@ -152,8 +162,21 @@ export async function prepareUpload(
 }
 
 /** Reads the first bytes, since many browsers give a HEIC (and some a PDF) an empty or wrong MIME type. */
-async function detectKind(file: File): Promise<Kind> {
+async function detectKind(file: File): Promise<UploadKind> {
     const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+
+    return fileKind(head, file.type, file.name);
+}
+
+/**
+ * The kind of a file from its first bytes (`head`, at least 12 for the HEIC check), then its MIME type, then its
+ * extension: a PDF or HEIC signature wins over a missing or wrong type; SVG is refused even though it is an image.
+ */
+export function fileKind(
+    head: Uint8Array,
+    mimeType: string,
+    name: string,
+): UploadKind {
     const ascii = (start: number, end: number) =>
         String.fromCharCode(...head.subarray(start, end));
 
@@ -165,8 +188,8 @@ async function detectKind(file: File): Promise<Kind> {
         return 'heic';
     }
 
-    const type = file.type.toLowerCase();
-    const extension = file.name.toLowerCase().split('.').pop() ?? '';
+    const type = mimeType.toLowerCase();
+    const extension = name.toLowerCase().split('.').pop() ?? '';
 
     if (type === 'application/pdf' || extension === 'pdf') {
         return 'pdf';
@@ -192,7 +215,7 @@ async function detectKind(file: File): Promise<Kind> {
 }
 
 /** The browser's own decoder first (Safari reads HEIC), then, for HEIC only, the WASM decoder. */
-async function decodeImage(file: File, kind: Kind): Promise<ImageBitmap> {
+async function decodeImage(file: File, kind: UploadKind): Promise<ImageBitmap> {
     try {
         return await createImageBitmap(file, {
             imageOrientation: 'from-image',
@@ -237,20 +260,14 @@ async function renderPdf(
                 pdf.getPage(i + 1),
             ),
         );
-        const sizes = pages.map((page) => page.getViewport({ scale: 1 }));
-        const width = Math.max(...sizes.map((size) => size.width));
-        const height = sizes.reduce((sum, size) => sum + size.height, 0);
-        const scale = Math.min(
-            MAX_PDF_SCALE,
-            Math.min(
-                SIZING.document.maxSide,
-                PDF_STACK_MAX_SIDE / pages.length,
-            ) / Math.max(width, height / pages.length),
+        const size = pdfSheetSize(
+            pages.map((page) => page.getViewport({ scale: 1 })),
         );
+        const scale = size.scale;
 
         const sheet = document.createElement('canvas');
-        sheet.width = Math.max(1, Math.floor(width * scale));
-        sheet.height = Math.max(1, Math.floor(height * scale));
+        sheet.width = size.width;
+        sheet.height = size.height;
 
         const context = sheet.getContext('2d');
 
@@ -291,17 +308,84 @@ async function renderPdf(
 }
 
 /**
+ * The scale and pixel size of the sheet the given PDF pages are stacked on: as wide as the widest page and as tall as
+ * all of them. An average page gets a long side of at most SIZING.document.maxSide, the whole stack at most
+ * PDF_STACK_MAX_SIDE tall, and no page is enlarged more than MAX_PDF_SCALE.
+ */
+export function pdfSheetSize(pages: PageSize[]): {
+    scale: number;
+    width: number;
+    height: number;
+} {
+    const width = Math.max(...pages.map((page) => page.width));
+    const height = pages.reduce((sum, page) => sum + page.height, 0);
+    const scale = Math.min(
+        MAX_PDF_SCALE,
+        Math.min(SIZING.document.maxSide, PDF_STACK_MAX_SIDE / pages.length) /
+            Math.max(width, height / pages.length),
+    );
+
+    return {
+        scale,
+        width: Math.max(1, Math.floor(width * scale)),
+        height: Math.max(1, Math.floor(height * scale)),
+    };
+}
+
+/** The sizing a PDF's stacked sheet is encoded with. */
+export const PDF_SIZING = {
+    ...SIZING.document,
+    maxSide: PDF_STACK_MAX_SIDE,
+} as const;
+
+/** The sizing a photo (`photo`) or a receipt image (`document`) is encoded with. */
+export function imageSizing(purpose: 'photo' | 'document'): {
+    maxSide: number;
+    quality: number;
+} {
+    return SIZING[purpose];
+}
+
+/**
+ * The sizes and qualities encodeJpeg tries, in order, for a source of `width` × `height`: its long side at most
+ * `maxSide` (never enlarged), then SHRINK_STEP smaller each time, SHRINK_ATTEMPTS sizes in all. At each size the
+ * quality is `quality`, then each of FALLBACK_QUALITIES below it.
+ */
+export function jpegAttempts(
+    width: number,
+    height: number,
+    { maxSide, quality }: { maxSide: number; quality: number },
+): JpegAttempt[] {
+    const longSide = Math.max(width, height);
+    const qualities = [
+        quality,
+        ...FALLBACK_QUALITIES.filter((f) => f < quality),
+    ];
+    const attempts: JpegAttempt[] = [];
+    let side = Math.min(maxSide, longSide);
+
+    for (let attempt = 0; attempt < SHRINK_ATTEMPTS; attempt++) {
+        const scale = side / longSide;
+        attempts.push({
+            width: Math.max(1, Math.round(width * scale)),
+            height: Math.max(1, Math.round(height * scale)),
+            qualities,
+        });
+        side = Math.round(side * SHRINK_STEP);
+    }
+
+    return attempts;
+}
+
+/**
  * Draws the source onto a white canvas with its long side at most `maxSide` (never enlarged) and encodes a JPEG. When
  * that is over `maxBytes` it tries lower qualities, then a smaller size, and only then gives up with `too-large`.
  */
 async function encodeJpeg(
     source: ImageBitmap | HTMLCanvasElement,
-    { maxSide, quality }: { maxSide: number; quality: number },
+    sizing: { maxSide: number; quality: number },
     maxBytes: number,
 ): Promise<File> {
-    const longSide = Math.max(source.width, source.height);
-    let side = Math.min(maxSide, longSide);
-
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
 
@@ -310,19 +394,19 @@ async function encodeJpeg(
     }
 
     try {
-        for (let attempt = 0; attempt < SHRINK_ATTEMPTS; attempt++) {
-            const scale = side / longSide;
-            canvas.width = Math.max(1, Math.round(source.width * scale));
-            canvas.height = Math.max(1, Math.round(source.height * scale));
+        for (const attempt of jpegAttempts(
+            source.width,
+            source.height,
+            sizing,
+        )) {
+            canvas.width = attempt.width;
+            canvas.height = attempt.height;
 
             context.fillStyle = '#ffffff';
             context.fillRect(0, 0, canvas.width, canvas.height);
             context.drawImage(source, 0, 0, canvas.width, canvas.height);
 
-            for (const q of [
-                quality,
-                ...FALLBACK_QUALITIES.filter((f) => f < quality),
-            ]) {
+            for (const q of attempt.qualities) {
                 const blob = await toBlob(canvas, q);
 
                 if (blob.size <= maxBytes) {
@@ -331,8 +415,6 @@ async function encodeJpeg(
                     });
                 }
             }
-
-            side = Math.round(side * SHRINK_STEP);
         }
     } finally {
         canvas.width = 0;

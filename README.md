@@ -219,12 +219,20 @@ These are the settings beyond Laravel's defaults:
 php artisan test            # Pest; runs against life3000_test
 composer lint:check         # Pint
 composer types:check        # Larastan, PHPStan level 7
-npm run check               # format + lint (Vite+)
+npm run check               # format + lint (Vite+), then the JS tests
+npm run test:js             # JS tests only (vp test, built on Vitest)
+npm run test:js:watch       # JS tests, re-run on save
 npm run types:check         # vue-tsc
 npm run build               # production build
 ```
 
 `composer ci:check` runs everything above except the build.
+
+**JS tests** cover the browser-side logic in `resources/js/lib` (upload preparation, chat text, portions, nutrition
+parsing, the optimistic weight update). They live in `tests/js/`, mirroring `resources/js/` (`tests/js/lib/*.test.ts`),
+import from `vite-plus/test` (not `vitest`), and run in Node, so a module that touches `window` or `document` on import
+fails, which keeps it safe for SSR. Run one file with `npx vp test tests/js/lib/portion.test.ts`. A future component
+test that needs a DOM can add `happy-dom` and start with a `// @vitest-environment happy-dom` comment.
 
 The suite has two safety rails:
 
@@ -265,7 +273,8 @@ through Laravel's `s3` disk from M5.
   level 7 and Pint.
 - **UI** uses shadcn-vue components and SweetAlert2 for confirmations, never native `confirm()` or `alert()`. Pages
   must meet WCAG 2.2 AA in light and dark mode, at 390 px and desktop widths.
-- **Tests** are Pest feature tests for every endpoint, including an ownership test, and unit tests for calculators.
+- **Tests** are Pest feature tests for every endpoint, including an ownership test, unit tests for calculators, and
+  `vp test` (Vitest) tests for the plain TS logic in `resources/js/lib`.
 
 ## Security and privacy
 

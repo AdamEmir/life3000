@@ -104,17 +104,18 @@ export function isLowConfidence(food: FoodDraft): boolean {
 }
 
 /**
- * Kcal as typed, read the way the server reads it (App\Support\NumberInput::integer): "1,200", "1.200" and
- * "1 200" are 1200; anything that is not a whole number is null.
+ * Kcal as typed, read the way the server reads it (App\Support\NumberInput::integer, then the integer rule): "1,200",
+ * "1.200" and "1 200" are 1200; anything that is not a whole number is null, and so is a leading zero ("0,500",
+ * "007"), which the server refuses too.
  */
 export function parseKcal(text: string): number | null {
     let value = text.trim();
 
-    if (/^\d{1,3}([.,\s]\d{3})+$/u.test(value)) {
+    if (/^[1-9]\d{0,2}([.,\s]\d{3})+$/u.test(value)) {
         value = value.replace(/[.,\s]/gu, '');
     }
 
-    return /^\d+$/.test(value) ? Number(value) : null;
+    return /^(0|[1-9]\d*)$/.test(value) ? Number(value) : null;
 }
 
 /**
