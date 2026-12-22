@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\Vehicles\Http\Controllers\OdometerReadingController;
+use App\Modules\Vehicles\Http\Controllers\ReceiptScanController;
+use App\Modules\Vehicles\Http\Controllers\ServiceReceiptController;
 use App\Modules\Vehicles\Http\Controllers\ServiceRecordController;
 use App\Modules\Vehicles\Http\Controllers\ServiceTypeController;
 use App\Modules\Vehicles\Http\Controllers\VehicleController;
@@ -23,6 +25,10 @@ Route::middleware(['web', 'auth', 'verified'])->group(function () {
         Route::put('{vehicle}/records/{record}', [ServiceRecordController::class, 'update'])->name('records.update')
             ->whereNumber(['vehicle', 'record']);
         Route::delete('{vehicle}/records/{record}', [ServiceRecordController::class, 'destroy'])->name('records.destroy')
+            ->whereNumber(['vehicle', 'record']);
+
+        Route::post('{vehicle}/receipts', [ReceiptScanController::class, 'store'])->name('receipts.store')->whereNumber('vehicle');
+        Route::get('{vehicle}/records/{record}/receipt', [ServiceReceiptController::class, 'show'])->name('records.receipt')
             ->whereNumber(['vehicle', 'record']);
 
         Route::put('{vehicle}/schedules/{serviceType}', [VehicleScheduleController::class, 'update'])->name('schedules.update')

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Vehicles\Models;
 
+use App\Modules\Llm\Services\PhotoStore;
 use App\Modules\Vehicles\Enums\ServiceRecordSource;
 use Carbon\CarbonImmutable;
 use Database\Factories\ServiceRecordFactory;
@@ -27,12 +28,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ServiceRecordSource $source
  * @property-read Collection<int, ServiceRecordItem> $items
  */
-#[Fillable(['serviced_on', 'odometer_km', 'workshop', 'total_cost', 'notes', 'source'])]
+#[Fillable(['serviced_on', 'odometer_km', 'workshop', 'total_cost', 'notes', 'source', 'receipt_path'])]
 #[UseFactory(ServiceRecordFactory::class)]
 class ServiceRecord extends Model
 {
     /** @use HasFactory<ServiceRecordFactory> */
     use HasFactory;
+
+    /**
+     * Delete the receipt photo together with the record.
+     */
+    protected static function booted(): void
+    {
+        static::deleted(fn (ServiceRecord $record) => app(PhotoStore::class)->delete($record->receipt_path));
+    }
 
     /**
      * Attribute casts.

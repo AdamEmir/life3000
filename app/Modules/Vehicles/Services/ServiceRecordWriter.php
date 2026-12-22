@@ -2,11 +2,13 @@
 
 namespace App\Modules\Vehicles\Services;
 
+use App\Modules\Llm\Models\LlmDraft;
 use App\Modules\Vehicles\Data\ServiceItemInput;
 use App\Modules\Vehicles\Data\ServiceRecordInput;
 use App\Modules\Vehicles\Models\ServiceRecord;
 use App\Modules\Vehicles\Models\ServiceType;
 use App\Modules\Vehicles\Models\Vehicle;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,10 +19,14 @@ class ServiceRecordWriter
     /**
      * Create or update the record, replace its items, and add a schedule (from the type's default intervals) for
      * each item type the car does not track yet; types without any default interval are not tracked. One transaction.
+     *
+     * The source and the receipt photo are set only when creating (a new record claims its AI draft here); editing
+     * never changes them.
      */
     public function save(Vehicle $vehicle, ?ServiceRecord $record, ServiceRecordInput $input): ServiceRecord
     {
         return DB::transaction(function () use ($vehicle, $record, $input) {
+            $created = false;
             $fields = [
                 'serviced_on' => $input->servicedOn,
                 'odometer_km' => $input->odometerKm,
@@ -30,7 +36,8 @@ class ServiceRecordWriter
             ];
 
             if ($record === null) {
-                $record = $vehicle->serviceRecords()->create($fields);
+                $record = $vehicle->serviceRecords()->create($fields + ['source' => $input->source]);
+                $created = true;
             } else {
                 $record->update($fields);
                 $record->items()->delete();
@@ -44,10 +51,35 @@ class ServiceRecordWriter
                 ]);
             }
 
+            if ($created) {
+                $this->claimDraft($vehicle, $record, $input);
+            }
+
             $this->trackNewTypes($vehicle, array_map(fn (ServiceItemInput $i) => $i->serviceTypeId, $input->items));
 
             return $record;
         });
+    }
+
+    /**
+     * Take over the AI draft in one conditional UPDATE: only the save that flips consumed_at from null gets the
+     * draft's receipt photo, so two saves (even concurrent ones) can never share a photo file.
+     */
+    private function claimDraft(Vehicle $vehicle, ServiceRecord $record, ServiceRecordInput $input): void
+    {
+        if ($input->draftId === null) {
+            return;
+        }
+
+        $claimed = LlmDraft::query()
+            ->whereKey($input->draftId)
+            ->where('user_id', $vehicle->user_id)
+            ->whereNull('consumed_at')
+            ->update(['consumed_at' => CarbonImmutable::now()]);
+
+        if ($claimed === 1 && $input->receiptPath !== null) {
+            $record->update(['receipt_path' => $input->receiptPath]);
+        }
     }
 
     /**

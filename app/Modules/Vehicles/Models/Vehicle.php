@@ -3,6 +3,7 @@
 namespace App\Modules\Vehicles\Models;
 
 use App\Models\User;
+use App\Modules\Llm\Services\PhotoStore;
 use Database\Factories\VehicleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -31,6 +32,20 @@ class Vehicle extends Model
 {
     /** @use HasFactory<VehicleFactory> */
     use HasFactory;
+
+    /**
+     * The database cascade removes the records without model events, so their receipt photos go here.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (Vehicle $vehicle) {
+            $photos = app(PhotoStore::class);
+
+            foreach ($vehicle->serviceRecords()->whereNotNull('receipt_path')->pluck('receipt_path') as $path) {
+                $photos->delete($path);
+            }
+        });
+    }
 
     /**
      * Attribute casts.
