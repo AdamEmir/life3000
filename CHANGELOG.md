@@ -6,6 +6,10 @@ for how releases are made.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
+Milestone M3 (Vehicles), plus a new landing page.
+
 ### Added
 
 - Car (M3): add cars with their odometer, then log odometer readings and service visits. Each visit records the
@@ -59,6 +63,7 @@ The first development release, covering milestones M1–M2.
 - `TRUSTED_PROXIES` setting so HTTPS is detected behind a proxy.
 - The test suite refuses to run against any database whose name doesn't end in `_test`.
 
-[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.1.1...develop
+[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.2.0...develop
+[0.2.0]: https://github.com/AdamEmir/life3000/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/AdamEmir/life3000/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/AdamEmir/life3000/releases/tag/v0.1.0
