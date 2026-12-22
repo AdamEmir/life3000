@@ -17,7 +17,8 @@ class DispatchRemindersCommand extends Command
     protected $description = 'Queue the web push reminders that are due now';
 
     /**
-     * Run the dispatcher once. Always succeeds, so a missing VAPID key does not page anyone.
+     * Run the dispatcher once. Exits 0 when VAPID keys are missing (nothing to page about); an invalid
+     * reminders.sources list throws, so the scheduled run fails loudly with a non-zero exit.
      */
     public function handle(PushSetup $push, ReminderDispatcher $dispatcher): int
     {

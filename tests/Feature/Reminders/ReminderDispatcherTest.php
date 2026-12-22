@@ -102,6 +102,21 @@ it('sends one summary for several new reminders', function () {
     expect(sentLog())->toHaveCount(3);
 });
 
+it('sends a single new reminder as itself when the other was already claimed', function () {
+    SentReminder::factory()->for($this->user)->create(['type' => 'fake', 'subject' => 'a', 'due_key' => 'k1']);
+    FakeReminderSource::$due = [
+        new Reminder('a', 'k1', 'A', 'Body', '/x'),
+        new Reminder('b', 'k1', 'B', 'Body', '/x'),
+    ];
+
+    expect(dispatchReminders())->toBe(1);
+
+    Notification::assertSentToTimes($this->user, ReminderNotification::class, 1);
+    Notification::assertSentTo($this->user, ReminderNotification::class, fn (ReminderNotification $n) => $n->reminder->title === 'B'
+        && $n->reminder->subject === 'b');
+    expect(sentLog())->toHaveCount(2);
+});
+
 it('rolls the claim back when queueing fails', function () {
     Exceptions::fake();
     FakeReminderSource::$due = [
@@ -203,6 +218,45 @@ it('keeps going when one user fails', function () {
     Exceptions::assertReportedCount(1);
 });
 
+it('keeps sending other sources when one source fails', function () {
+    Exceptions::fake();
+    $broken = new class extends FakeReminderSource
+    {
+        public function type(): string
+        {
+            return 'broken';
+        }
+
+        public function due(User $user, CarbonImmutable $localNow): array
+        {
+            throw new RuntimeException('Source failed.');
+        }
+    };
+    config(['reminders.sources' => [$broken::class, FakeReminderSource::class]]);
+    $other = User::factory()->create(['timezone' => 'Asia/Kuala_Lumpur']);
+    pushDevice($other);
+    FakeReminderSource::$due = [new Reminder('a', 'k1', 'Title', 'Body', '/x')];
+
+    expect(dispatchReminders())->toBe(2)
+        ->and(sentLog())->toBe([
+            [$this->user->id, 'fake', 'a', 'k1'],
+            [$other->id, 'fake', 'a', 'k1'],
+        ]);
+    Notification::assertSentToTimes($this->user, ReminderNotification::class, 1);
+    Notification::assertSentToTimes($other, ReminderNotification::class, 1);
+    Exceptions::assertReportedCount(2);
+});
+
+it('fails once and loudly on a bad source list', function () {
+    Exceptions::fake();
+    config(['reminders.sources' => [stdClass::class]]);
+    pushDevice(User::factory()->create(['timezone' => 'Asia/Kuala_Lumpur']));
+
+    expect(fn () => dispatchReminders())->toThrow(LogicException::class)
+        ->and(fn () => $this->artisan('reminders:dispatch')->run())->toThrow(LogicException::class);
+    Exceptions::assertNothingReported();
+});
+
 it('builds reminders in the user language', function () {
     $this->user->update(['locale' => 'ms']);
     FakeReminderSource::$due = fn () => [new Reminder('a', 'k1', __('Engine oil'), 'B', '/x')];
@@ -241,11 +295,10 @@ it('runs every fifteen minutes and prunes the log', function () {
     expect($dispatch?->expression)->toBe('*/15 * * * *')
         ->and($prune?->command)->toContain('SentReminder');
 
-    $old = SentReminder::factory()->for($this->user)->create(['created_at' => now()->subDays(366)]);
+    SentReminder::factory()->for($this->user)->create(['created_at' => now()->subDays(366)]);
     $recent = SentReminder::factory()->for($this->user)->create(['created_at' => now()->subDays(10)]);
 
     $this->artisan('model:prune', ['--model' => [SentReminder::class]])->assertExitCode(0);
 
-    expect(SentReminder::query()->pluck('id')->all())->toBe([$recent->id])
-        ->and($old->id)->not->toBe($recent->id);
+    expect(SentReminder::query()->pluck('id')->all())->toBe([$recent->id]);
 });

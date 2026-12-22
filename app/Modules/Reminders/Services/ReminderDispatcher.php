@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Traits\Localizable;
+use LogicException;
 use Throwable;
 
 /**
@@ -32,7 +33,12 @@ class ReminderDispatcher
     /**
      * Queue every reminder due at this moment.
      *
+     * A failing user or source is reported and skipped; a bad reminders.sources list is not caught, so it fails the
+     * run once (the command exits non-zero) instead of once per user.
+     *
      * @return int Number of notifications queued (0 when web push is not configured)
+     *
+     * @throws LogicException when config('reminders.sources') is invalid
      */
     public function run(CarbonImmutable $now): int
     {
@@ -40,16 +46,17 @@ class ReminderDispatcher
             return 0;
         }
 
+        $sources = $this->registry->all();
         $window = ReminderWindow::fromConfig();
         $queued = 0;
 
         User::query()
             ->whereHas('pushSubscriptions')
             ->with('reminderPreferences')
-            ->chunkById(100, function (Collection $users) use ($now, $window, &$queued) {
+            ->chunkById(100, function (Collection $users) use ($sources, $now, $window, &$queued) {
                 foreach ($users as $user) {
                     try {
-                        $this->runFor($user, $now, $window, $queued);
+                        $this->runFor($user, $sources, $now, $window, $queued);
                     } catch (Throwable $e) {
                         report($e);
                     }
@@ -60,28 +67,34 @@ class ReminderDispatcher
     }
 
     /**
-     * Queue the user's due reminders, in the user's time zone and language.
+     * Queue the user's due reminders, in the user's time zone and language. Each source is isolated: one that throws
+     * (its transaction already rolled back) is reported and the next source still runs.
      *
+     * @param  list<ReminderSource>  $sources
      * @param  int  $queued  Running count of queued notifications, increased in place
      */
-    private function runFor(User $user, CarbonImmutable $now, ReminderWindow $window, int &$queued): void
+    private function runFor(User $user, array $sources, CarbonImmutable $now, ReminderWindow $window, int &$queued): void
     {
         $local = $now->setTimezone($user->timezone);
 
-        $this->withLocale($user->preferredLocale() ?? config('app.locale'), function () use ($user, $local, $window, &$queued) {
+        $this->withLocale($user->preferredLocale() ?? config('app.locale'), function () use ($user, $sources, $local, $window, &$queued) {
             $choices = $this->preferences->resolve($user);
 
-            foreach ($this->registry->all() as $source) {
+            foreach ($sources as $source) {
                 $choice = $choices[$source->type()];
 
                 if (! $choice->enabled || ! $window->isOpen($source->kind(), $local, $choice->time)) {
                     continue;
                 }
 
-                $due = $source->due($user, $local);
+                try {
+                    $due = $source->due($user, $local);
 
-                if ($due !== [] && $this->send($user, $source, $due)) {
-                    $queued++;
+                    if ($due !== [] && $this->send($user, $source, $due)) {
+                        $queued++;
+                    }
+                } catch (Throwable $e) {
+                    report($e);
                 }
             }
         });

@@ -42,41 +42,65 @@ class FakeReminderSource implements ReminderSource
         self::$failSummary = false;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public function type(): string
     {
         return 'fake';
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public function kind(): ReminderKind
     {
         return self::$kind;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public function label(): string
     {
         return __('Engine oil');
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public function description(): string
     {
         return 'A test reminder';
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public function defaultEnabled(): bool
     {
         return self::$defaultEnabled;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public function defaultTime(): ?string
     {
         return self::$defaultTime;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public function due(User $user, CarbonImmutable $localNow): array
     {
         return self::$due instanceof Closure ? (self::$due)() : self::$due;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public function summary(array $reminders): Reminder
     {
         if (self::$failSummary) {
