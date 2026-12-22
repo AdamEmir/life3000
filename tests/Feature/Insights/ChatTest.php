@@ -252,23 +252,31 @@ it('stores a failed answer and retries it', function () {
     expect($theirs->fresh()->status)->toBe(GenerationStatus::Failed);
 });
 
-it('limits answer retries and refuses one while another answer is pending', function () {
+it('refuses a retry while another answer is pending without counting it, and limits retries', function () {
     Queue::fake();
+    config(['llm.limits.chat' => 1]);
     $failed = ChatMessage::factory()->for($this->user)->failed()->create();
-    ChatMessage::factory()->for($this->user)->pending()->create();
+    $pending = ChatMessage::factory()->for($this->user)->pending()->create();
 
     $this->actingAs($this->user)->post(route('insights.chat.retry', $failed))
         ->assertSessionHasErrors(['answer' => 'Wait for the answer to your last message.']);
     expect($failed->fresh()->status)->toBe(GenerationStatus::Failed);
 
-    // The refused retry above already counted against the limit.
-    ChatMessage::query()->where('status', GenerationStatus::Pending->value)->delete();
-    config(['llm.limits.chat' => 1]);
+    // The refused retry did not count: the hour's only retry is still there.
+    $pending->delete();
 
-    $this->post(route('insights.chat.retry', $failed))->assertSessionHasErrors('answer');
+    $this->post(route('insights.chat.retry', $failed))->assertSessionHasNoErrors();
+    expect($failed->fresh()->status)->toBe(GenerationStatus::Pending);
+    Queue::assertPushed(AnswerChatJob::class, 1);
+
+    // Now it is used up.
+    $failed->delete();
+    $another = ChatMessage::factory()->for($this->user)->failed()->create();
+
+    $this->post(route('insights.chat.retry', $another))->assertSessionHasErrors('answer');
     expect(session('errors')->first('answer'))->toContain('Try again in')
-        ->and($failed->fresh()->status)->toBe(GenerationStatus::Failed);
-    Queue::assertNothingPushed();
+        ->and($another->fresh()->status)->toBe(GenerationStatus::Failed);
+    Queue::assertPushed(AnswerChatJob::class, 1);
 });
 
 it('drops a late answer after cancel', function () {

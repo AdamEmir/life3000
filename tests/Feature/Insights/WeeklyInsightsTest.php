@@ -70,6 +70,25 @@ it('skips a week with fewer than three logged days', function () {
     Queue::assertNothingPushed();
 });
 
+it('tells a week not written yet from a week with too few logged days on Today', function () {
+    Queue::fake();
+    $mondayEarly = klMoment('2026-12-21 03:00')->utc();
+
+    expect($this->insights->teaser($this->user, $mondayEarly)?->status)->toBe('too_few_days');
+
+    weekOfLogs($this->user, '2026-12-14');
+
+    expect($this->insights->teaser($this->user, $mondayEarly))
+        ->status->toBe('upcoming')
+        ->headline->toBeNull()
+        ->periodStart->toBe('2026-12-14')
+        ->and($this->insights->teaser($this->user, CarbonImmutable::now())?->status)->toBe('upcoming');
+
+    $this->insights->claim($this->user, $this->week);
+
+    expect($this->insights->teaser($this->user, CarbonImmutable::now())?->status)->toBe('pending');
+});
+
 it('rolls the claim back when queueing fails', function () {
     Exceptions::fake();
     weekOfLogs($this->user, '2026-12-14');

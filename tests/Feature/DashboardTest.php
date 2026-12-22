@@ -30,7 +30,7 @@ it('has no targets or weight for a new user', function () {
         ->where('day.targets', null)
         ->where('latestWeight', null)
         ->where('weightChange7d', null)
-        ->where('insight.status', 'none')
+        ->where('insight.status', 'too_few_days')
         ->where('insight.headline', null));
 });
 

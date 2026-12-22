@@ -79,6 +79,8 @@ class ChatThread
     /**
      * Ask the model again for a failed answer; any other message is returned unchanged and nothing is queued.
      *
+     * A retry refused because another answer is pending does not count against the chat limit.
+     *
      * @throws ChatBusy When another answer is pending (the answer stays failed)
      * @throws LlmRateLimited When the chat limit is used up (the answer stays failed)
      */
@@ -89,6 +91,11 @@ class ChatThread
         }
 
         $this->refresh($answer->user, CarbonImmutable::now());
+
+        if ($answer->user->chatMessages()->where('status', GenerationStatus::Pending->value)->exists()) {
+            throw new ChatBusy;
+        }
+
         $this->limiter->hit($answer->user, LlmTask::Chat);
 
         try {

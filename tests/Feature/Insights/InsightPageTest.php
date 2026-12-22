@@ -189,7 +189,15 @@ it('shows the weekly insight on Today', function () {
     $insight->delete();
 
     $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('insight', [
-        'status' => 'none',
+        'status' => 'too_few_days',
+        'headline' => null,
+        'periodStart' => '2026-12-14',
+    ]));
+
+    weekOfLogs($this->user, '2026-12-14');
+
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('insight', [
+        'status' => 'upcoming',
         'headline' => null,
         'periodStart' => '2026-12-14',
     ]));

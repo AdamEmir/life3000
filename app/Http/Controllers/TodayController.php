@@ -23,9 +23,9 @@ class TodayController extends Controller
      * (today's, breakfast to snack), latestWeight (null without entries) and
      * weightChange7d: latest weight minus the newest entry dated at least 7 days before the latest entry's date
      * (null when no such entry exists); nextService: the most urgent car service with history (null without one) and
-     * hasVehicles; insight: the card of this week's insight (InsightTeaserData: status none, pending, ready or failed,
-     * the headline when ready and the week's Monday; null without an AI provider). Everything is read through the
-     * signed-in user's relations.
+     * hasVehicles; insight: the card of this week's insight (InsightTeaserData: status upcoming, too_few_days, pending,
+     * ready or failed, the headline when ready and the week's Monday; null without an AI provider). Everything is read
+     * through the signed-in user's relations.
      */
     public function __invoke(Request $request, UpcomingServices $upcoming, FoodDiary $diary, WeeklyInsights $insights): Response
     {

@@ -224,8 +224,11 @@ class WeeklyInsights
     }
 
     /**
-     * The insight card of the Today page for this week's insight: none, pending, ready (with the headline) or failed;
-     * null without an AI provider.
+     * The insight card of the Today page for this week's insight, null without an AI provider.
+     *
+     * Status: pending, ready (with the headline) or failed when the week has an insight; without one, too_few_days
+     * when the week has fewer than insights.min_logged_days logged days (it will never get one), else upcoming (it is
+     * not written yet: before Monday's insights.generate_from or the next hourly run).
      */
     public function teaser(User $user, CarbonImmutable $now): ?InsightTeaserData
     {
@@ -234,12 +237,23 @@ class WeeklyInsights
         }
 
         $week = $this->thisWeek($user, $now);
+        $insight = $week->insight;
 
         return new InsightTeaserData(
-            $week->insight === null ? 'none' : $week->insight->status,
-            $week->insight?->headline,
+            $insight === null ? $this->unwrittenStatus($user, CarbonImmutable::parse($week->periodStart)) : $insight->status,
+            $insight?->headline,
             $week->periodStart,
         );
+    }
+
+    /**
+     * Why a week has no insight: too_few_days when it has too few logged days to get one, else upcoming.
+     */
+    private function unwrittenStatus(User $user, CarbonImmutable $weekStart): string
+    {
+        $logged = $this->context->loggedDays($user, $weekStart, $weekStart->addDays(6));
+
+        return $logged < (int) config('insights.min_logged_days') ? 'too_few_days' : 'upcoming';
     }
 
     /**
