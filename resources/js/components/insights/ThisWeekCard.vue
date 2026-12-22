@@ -147,7 +147,8 @@ function retry() {
                     <p>
                         {{
                             $t(
-                                'Log on at least 3 days in a week to get an insight.',
+                                'Log on at least :count days in a week to get an insight.',
+                                { count: String(thisWeek.minLoggedDays) },
                             )
                         }}
                     </p>

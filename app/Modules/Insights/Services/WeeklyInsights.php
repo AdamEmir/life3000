@@ -204,6 +204,7 @@ class WeeklyInsights
             $week->addDays(6)->toDateString(),
             $insight === null ? null : InsightData::fromInsight($insight),
             $insight === null ? $this->unwritten($user, $week) : null,
+            (int) config('insights.min_logged_days'),
         );
     }
 
@@ -246,7 +247,12 @@ class WeeklyInsights
             ? ($week->status ?? UnwrittenWeek::Upcoming)->value
             : $insight->status;
 
-        return new InsightTeaserData(InsightTeaserStatus::from($status), $insight?->headline, $week->periodStart);
+        return new InsightTeaserData(
+            InsightTeaserStatus::from($status),
+            $insight?->headline,
+            $week->periodStart,
+            $week->minLoggedDays,
+        );
     }
 
     /**

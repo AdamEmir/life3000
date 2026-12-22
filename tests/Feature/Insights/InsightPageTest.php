@@ -70,6 +70,20 @@ it('shows an empty week', function () {
             ->where('chat', []));
 });
 
+it('sends the fewest logged days a week needs, from the config', function () {
+    config(['insights.min_logged_days' => 4]);
+
+    $this->actingAs($this->user)->get(route('insights.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('thisWeek.status', 'too_few_days')
+            ->where('thisWeek.minLoggedDays', 4));
+
+    $this->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('insight.status', 'too_few_days')
+            ->where('insight.minLoggedDays', 4));
+});
+
 it('tells a week not written yet from a week with too few logged days', function () {
     weekOfLogs($this->user, '2026-12-14');
 
@@ -201,6 +215,7 @@ it('shows the weekly insight on Today', function () {
             'status' => 'ready',
             'headline' => 'Protein was short on most days.',
             'periodStart' => '2026-12-14',
+            'minLoggedDays' => 3,
         ]));
 
     $insight->delete();
@@ -209,6 +224,7 @@ it('shows the weekly insight on Today', function () {
         'status' => 'too_few_days',
         'headline' => null,
         'periodStart' => '2026-12-14',
+        'minLoggedDays' => 3,
     ]));
 
     weekOfLogs($this->user, '2026-12-14');
@@ -217,6 +233,7 @@ it('shows the weekly insight on Today', function () {
         'status' => 'upcoming',
         'headline' => null,
         'periodStart' => '2026-12-14',
+        'minLoggedDays' => 3,
     ]));
 
     insightOfWeek($this->user, '2026-12-14')->create(['updated_at' => now()->subSeconds(601)]);

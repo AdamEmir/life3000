@@ -21,8 +21,8 @@ export type Insight = {
 };
 
 /**
- * Why a week has no insight (App\Modules\Insights\Enums\UnwrittenWeek): not written yet, or fewer than 3 logged
- * days, so none is coming.
+ * Why a week has no insight (App\Modules\Insights\Enums\UnwrittenWeek): not written yet, or fewer logged days than
+ * `minLoggedDays`, so none is coming.
  */
 export type UnwrittenWeek = 'upcoming' | 'too_few_days';
 
@@ -35,6 +35,8 @@ export type ThisWeek = {
     periodEnd: string;
     insight: Insight | null;
     status: UnwrittenWeek | null;
+    /** The fewest logged days a week needs for an insight (insights.min_logged_days). */
+    minLoggedDays: number;
 };
 
 /**
@@ -56,4 +58,6 @@ export type InsightTeaser = {
     status: UnwrittenWeek | GenerationStatus;
     headline: string | null;
     periodStart: string;
+    /** The fewest logged days a week needs for an insight (insights.min_logged_days). */
+    minLoggedDays: number;
 };

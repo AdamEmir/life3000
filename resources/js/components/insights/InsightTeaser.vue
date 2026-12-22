@@ -46,7 +46,8 @@ defineProps<{ insight: InsightTeaser }>();
                     }}</template>
                     <template v-else>{{
                         $t(
-                            'Your weekly insight arrives on Monday morning. Log on at least 3 days in a week to get one.',
+                            'Your weekly insight arrives on Monday morning. Log on at least :count days in a week to get one.',
+                            { count: String(insight.minLoggedDays) },
                         )
                     }}</template>
                 </p>

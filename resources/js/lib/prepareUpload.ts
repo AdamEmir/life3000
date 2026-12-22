@@ -35,7 +35,7 @@ export interface PrepareUploadOptions {
     purpose?: 'photo' | 'document';
     /** The most bytes the JPEG may have: the server's limit, 5 MB. */
     maxBytes?: number;
-    /** The most PDF pages that are read. */
+    /** The most PDF pages that are read; MAX_PDF_PAGES by default. */
     maxPages?: number;
     /** Told when the file was used only in part, e.g. a PDF with more than `maxPages` pages. */
     onNotice?: (reason: 'too-many-pages') => void;
@@ -43,6 +43,9 @@ export interface PrepareUploadOptions {
 
 /** The server's upload limit (`max:5120` kilobytes). */
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+/** The most PDF pages read by default; the `too-many-pages` notice names this number. */
+export const MAX_PDF_PAGES = 3;
 
 const SIZING = {
     photo: { maxSide: 1024, quality: 0.82 },
@@ -130,7 +133,7 @@ export async function prepareUpload(
     if (kind === 'pdf') {
         const { sheet, truncated } = await renderPdf(
             file,
-            options.maxPages ?? 3,
+            options.maxPages ?? MAX_PDF_PAGES,
         );
 
         try {

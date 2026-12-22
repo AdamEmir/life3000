@@ -3,6 +3,7 @@ import {
     fileKind,
     imageSizing,
     jpegAttempts,
+    MAX_PDF_PAGES,
     PDF_SIZING,
     pdfSheetSize,
     prepareUpload,
@@ -113,6 +114,10 @@ describe('prepareUpload', () => {
         expect(error).toBeInstanceOf(UploadError);
         expect((error as UploadError).reason).toBe('unsupported');
         expect((error as UploadError).name).toBe('UploadError');
+    });
+
+    it('reads at most 3 PDF pages by default, a number the page-limit notice can show', () => {
+        expect(MAX_PDF_PAGES).toBe(3);
     });
 });
 

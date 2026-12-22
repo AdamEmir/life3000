@@ -4,7 +4,7 @@ import { trans } from 'laravel-vue-i18n';
 import { ref } from 'vue';
 import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
-import { prepareUpload, UploadError } from '@/lib/prepareUpload';
+import { MAX_PDF_PAGES, prepareUpload, UploadError } from '@/lib/prepareUpload';
 import type { UploadReason } from '@/lib/prepareUpload';
 
 /**
@@ -40,7 +40,9 @@ function message(reason: UploadReason): string {
         case 'too-large':
             return trans('This file is too large. Try a smaller photo or PDF.');
         case 'too-many-pages':
-            return trans('Only the first 3 pages were read.');
+            return trans('Only the first :count pages were read.', {
+                count: String(MAX_PDF_PAGES),
+            });
         default:
             return trans("This file can't be read. Try another photo or PDF.");
     }

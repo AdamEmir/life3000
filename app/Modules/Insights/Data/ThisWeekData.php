@@ -15,11 +15,13 @@ final readonly class ThisWeekData
      * @param  InsightData|null  $insight  null when the week has no insight (yet, or too few logs)
      * @param  UnwrittenWeek|null  $status  why the week has no insight (upcoming or too_few_days, sent as its value);
      *                                      null when it has one
+     * @param  int  $minLoggedDays  the fewest logged days a week needs for an insight (insights.min_logged_days)
      */
     public function __construct(
         public string $periodStart,
         public string $periodEnd,
         public ?InsightData $insight,
         public ?UnwrittenWeek $status,
+        public int $minLoggedDays,
     ) {}
 }
