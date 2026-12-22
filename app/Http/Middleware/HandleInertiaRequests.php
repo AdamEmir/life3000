@@ -9,6 +9,10 @@ use Inertia\Inertia;
 use Inertia\Middleware;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Inertia's request middleware: sets the root view, encrypts history on secure requests and shares the
+ * app name, locale, signed-in user and sidebar state with every page.
+ */
 class HandleInertiaRequests extends Middleware
 {
     /**

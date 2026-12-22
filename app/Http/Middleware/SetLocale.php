@@ -9,12 +9,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Sets the app locale for the request from the user's saved language or the guest's locale cookie.
+ */
 class SetLocale
 {
     /**
      * Use the signed-in user's language, else the locale cookie (guests), else the app default.
      *
      * Only known Locale values are accepted, so a tampered cookie cannot pick an arbitrary lang file.
+     *
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {

@@ -7,6 +7,11 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 
+/**
+ * Shared name and email rules for registration and the profile settings form.
+ *
+ * The email must be unique across users; pass the user's id to ignore their own row when they edit it.
+ */
 trait ProfileValidationRules
 {
     /**

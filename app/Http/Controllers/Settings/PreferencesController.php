@@ -9,6 +9,9 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Settings page for the user's display language and time zone.
+ */
 class PreferencesController extends Controller
 {
     /**

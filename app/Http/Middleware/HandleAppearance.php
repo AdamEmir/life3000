@@ -7,10 +7,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Shares the appearance cookie (light, dark or system; default system) with the Blade root view,
+ * so the first server-rendered paint uses the right theme.
+ */
 class HandleAppearance
 {
     /**
-     * Handle an incoming request.
+     * Share the appearance cookie with views as $appearance, defaulting to system.
      *
      * @param  Closure(Request): (Response)  $next
      */
