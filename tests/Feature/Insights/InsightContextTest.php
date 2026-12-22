@@ -152,6 +152,24 @@ it('builds the chat summary', function () {
         ->and($json['latest_weight'])->toBe(['date' => '2026-12-22', 'kg' => 80]);
 });
 
+it('starts the chat weeks on Monday whatever the locale', function () {
+    $locale = CarbonImmutable::getLocale();
+    CarbonImmutable::setLocale('en_US'); // Its weeks start on Sunday.
+
+    try {
+        weigh($this->user, '2026-10-04', 83.0); // A Sunday: in a Sunday-start locale the first week would hold it.
+        weigh($this->user, '2026-12-20', 81.0); // Sunday, the last day of the week of the 14th.
+        weigh($this->user, '2026-12-21', 79.0); // Monday, the first day of this week.
+
+        $s = app(InsightContext::class)->forChat($this->user, CarbonImmutable::parse('2026-12-22'));
+    } finally {
+        CarbonImmutable::setLocale($locale);
+    }
+
+    expect(array_column($s->weightWeeklyAvg, 'weekStart'))->toBe(['2026-12-14', '2026-12-21'])
+        ->and(array_column($s->weightWeeklyAvg, 'avgKg'))->toBe([81.0, 79.0]);
+});
+
 it('keeps the summaries small', function () {
     $start = CarbonImmutable::parse('2023-12-22');
     foreach (range(0, 1095) as $i) {

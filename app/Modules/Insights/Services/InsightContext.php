@@ -18,6 +18,7 @@ use App\Modules\Nutrition\Services\FoodDiary;
 use App\Modules\Profile\Data\DailyTargets;
 use App\Modules\Vehicles\Services\UpcomingServices;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -132,10 +133,10 @@ class InsightContext
             $eaten[] = SummaryFoodDay::fromTotals((string) $date, $totals);
         }
 
-        $firstWeek = $today->startOfWeek()->subWeeks(11);
+        $firstWeek = $today->startOfWeek(CarbonInterface::MONDAY)->subWeeks(11);
         $weeks = [];
         foreach ($this->weightByDate($user, $firstWeek, $today) as $date => $kg) {
-            $weeks[CarbonImmutable::parse($date)->startOfWeek()->toDateString()][] = $kg;
+            $weeks[CarbonImmutable::parse($date)->startOfWeek(CarbonInterface::MONDAY)->toDateString()][] = $kg;
         }
         $weekly = [];
         foreach ($weeks as $weekStart => $values) {
