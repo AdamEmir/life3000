@@ -37,7 +37,7 @@ const icon = computed(() => {
     <Button
         type="submit"
         :variant="variant"
-        :class="props.class"
+        :class="['rounded-xl', props.class]"
         :disabled="disabled || state === 'saving'"
         :aria-busy="state === 'saving' ? 'true' : undefined"
         :data-state="state"

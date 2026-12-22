@@ -321,7 +321,7 @@ function submit() {
                         <input
                             v-model="picks[type.id]!.checked"
                             type="checkbox"
-                            class="size-5 accent-primary"
+                            class="size-5 accent-primary dark:accent-ring"
                             :data-service-type="type.id"
                             :aria-invalid="
                                 itemError(type.id, 'service_type_id')

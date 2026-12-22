@@ -142,7 +142,7 @@ onMounted(() => {
         />
 
         <ThumbZoneAction>
-            <Button class="h-12 w-full text-base" @click="logFood()">
+            <Button class="h-12 w-full rounded-xl text-base" @click="logFood()">
                 {{ $t('Log food') }}
             </Button>
         </ThumbZoneAction>

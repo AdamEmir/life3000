@@ -36,7 +36,7 @@ defineExpose({
             @click="showPassword = !showPassword"
             :class="
                 cn(
-                    'absolute inset-y-0 right-0 flex items-center justify-center rounded-r-md px-3 text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none max-md:min-w-11 pointer-coarse:min-w-11',
+                    'absolute inset-y-0 right-0 flex items-center justify-center rounded-r-lg px-3 text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none max-md:min-w-11 pointer-coarse:min-w-11',
                 )
             "
             :aria-label="

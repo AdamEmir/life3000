@@ -55,9 +55,26 @@ const macros = computed(() => {
     const { eaten, targets } = props.day;
 
     return [
-        { label: 'Protein', eaten: eaten.proteinG, target: targets?.proteinG },
-        { label: 'Carbs', eaten: eaten.carbsG, target: targets?.carbsG },
-        { label: 'Fat', eaten: eaten.fatG, target: targets?.fatG },
+        // Each macro has its own bar colour (theme tokens, >= 3:1 on the track and the card); the label beside
+        // it still names it, so colour is never the only cue.
+        {
+            label: 'Protein',
+            eaten: eaten.proteinG,
+            target: targets?.proteinG,
+            color: 'bg-macro-protein',
+        },
+        {
+            label: 'Carbs',
+            eaten: eaten.carbsG,
+            target: targets?.carbsG,
+            color: 'bg-macro-carbs',
+        },
+        {
+            label: 'Fat',
+            eaten: eaten.fatG,
+            target: targets?.fatG,
+            color: 'bg-macro-fat',
+        },
     ].map((macro) => ({
         ...macro,
         width:
@@ -105,7 +122,7 @@ const macros = computed(() => {
                     'motion-safe:transition-[stroke-dasharray] motion-safe:duration-500',
                     over
                         ? 'stroke-red-600 dark:stroke-red-500'
-                        : 'stroke-primary',
+                        : 'stroke-progress',
                 ]"
             />
             <text
@@ -164,8 +181,12 @@ const macros = computed(() => {
                         class="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
                     >
                         <div
-                            class="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-500"
+                            :class="[
+                                'h-full rounded-full motion-safe:transition-[width] motion-safe:duration-500',
+                                macro.color,
+                            ]"
                             :style="{ width: `${macro.width}%` }"
+                            data-macro-bar
                         />
                     </div>
                 </li>
@@ -187,11 +208,15 @@ const macros = computed(() => {
             <li
                 v-for="macro in macros"
                 :key="macro.label"
-                class="rounded-lg border p-2"
+                class="rounded-xl border p-2"
             >
-                <span class="block text-sm text-muted-foreground">{{
-                    $t(macro.label)
-                }}</span>
+                <span
+                    class="flex items-center gap-1.5 text-sm text-muted-foreground"
+                    ><span
+                        aria-hidden="true"
+                        :class="['size-2 shrink-0 rounded-full', macro.color]"
+                    />{{ $t(macro.label) }}</span
+                >
                 <span class="font-semibold tabular-nums"
                     >{{ formatGrams(macro.eaten, locale) }} g</span
                 >

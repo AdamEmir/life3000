@@ -96,7 +96,7 @@ function sendTest() {
             {{ $t('No devices yet.') }}
         </p>
 
-        <ul v-else class="divide-y rounded-xl border">
+        <ul v-else class="divide-y rounded-2xl border bg-card">
             <li
                 v-for="device in devices"
                 :key="device.id"

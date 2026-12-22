@@ -17,9 +17,13 @@
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
-    --radius-lg: var(--radius);
-    --radius-md: calc(var(--radius) - 2px);
+    /* --radius (14 px) drives the scale: sm 10, md 12, lg 14, xl 18, 2xl 22 px. xl and 2xl follow it so the
+       steps stay in order (Tailwind's own xl, 12 px, would be smaller than lg). */
     --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+    --radius-2xl: calc(var(--radius) + 8px);
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -32,6 +36,7 @@
 
     --color-primary: var(--primary);
     --color-primary-foreground: var(--primary-foreground);
+    --color-primary-hover: var(--primary-hover);
 
     --color-secondary: var(--secondary);
     --color-secondary-foreground: var(--secondary-foreground);
@@ -55,6 +60,28 @@
     --color-chart-4: var(--chart-4);
     --color-chart-5: var(--chart-5);
 
+    /* Text links: navy in light, periwinkle in dark (the slate dark primary is too faint as text). */
+    --color-link: var(--link);
+
+    /* Fill of progress marks (kcal ring, bars, setup emphasis): navy in light, pale pink in dark. */
+    --color-progress: var(--progress);
+
+    /* One colour per macro on the bars; the labels say which is which, colour is never the only cue. */
+    --color-macro-protein: var(--macro-protein);
+    --color-macro-carbs: var(--macro-carbs);
+    --color-macro-fat: var(--macro-fat);
+
+    /* Welcome page brand: the call to action, its accent marks and the hero's trend line. */
+    --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
+    --color-brand-hover: var(--brand-hover);
+    --color-brand-accent: var(--brand-accent);
+    --color-brand-line: var(--brand-line);
+
+    /* App chrome (top header, phone bottom bar). */
+    --color-chrome: var(--chrome);
+    --color-tab-indicator: var(--tab-indicator);
+
     --color-sidebar: var(--sidebar);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar-primary: var(--sidebar-primary);
@@ -66,74 +93,100 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --radius: 0.875rem;
+    --background: #f8f3f7;
+    --foreground: #0e1f2f;
+    --card: #ffffff;
+    --card-foreground: #0e1f2f;
+    --popover: #ffffff;
+    --popover-foreground: #0e1f2f;
+    --primary: #0e1b48;
+    --primary-foreground: #ffffff;
+    --primary-hover: #1c2b5c;
+    --secondary: #e2cad8;
+    --secondary-foreground: #0e1b48;
+    --muted: #f5eef3;
+    --muted-foreground: #4a6178;
+    --accent: #f5eef3;
+    --accent-foreground: #0e1b48;
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --border: #e7dce4;
+    --input: #e7dce4;
+    --ring: #5b7db1;
+    --chart-1: #0e1b48;
+    --chart-2: #9a6590;
+    --chart-3: #5b7db1;
+    --chart-4: #27425d;
+    --chart-5: #c18db4;
+    --link: #0e1b48;
+    --progress: #0e1b48;
+    --macro-protein: #0e1b48;
+    --macro-carbs: #9a6590;
+    --macro-fat: #5b7db1;
+    --brand: #0e1b48;
+    --brand-foreground: #ffffff;
+    --brand-hover: #1c2b5c;
+    --brand-accent: #9a6590;
+    --brand-line: #e2cad8;
+    --chrome: #f3eaf0;
+    --tab-indicator: #c18db4;
+    --sidebar: #f3eaf0;
+    --sidebar-foreground: #0e1f2f;
+    --sidebar-primary: #0e1b48;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e9dae4;
+    --sidebar-accent-foreground: #0e1b48;
+    --sidebar-border: #e7dce4;
+    --sidebar-ring: #5b7db1;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --background: #0e1f2f;
+    --foreground: #f3edf2;
+    --card: #14293c;
+    --card-foreground: #f3edf2;
+    --popover: #14293c;
+    --popover-foreground: #f3edf2;
+    --primary: #27425d;
+    --primary-foreground: #f3edf2;
+    --primary-hover: #31506f;
+    --secondary: #1b3348;
+    --secondary-foreground: #f3edf2;
+    --muted: #1b3348;
+    --muted-foreground: #b3c2d6;
+    --accent: #1b3348;
+    --accent-foreground: #f3edf2;
     --destructive: oklch(0.396 0.141 25.723);
     --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --border: #27425d;
+    --input: #3a5a7a;
+    --ring: #87a7d0;
+    --chart-1: #e2cad8;
+    --chart-2: #87a7d0;
+    --chart-3: #c18db4;
+    --chart-4: #b3c2d6;
+    --chart-5: #5b7db1;
+    --link: #87a7d0;
+    --progress: #e2cad8;
+    --macro-protein: #e2cad8;
+    --macro-carbs: #c18db4;
+    --macro-fat: #87a7d0;
+    --brand: #e2cad8;
+    --brand-foreground: #0e1b48;
+    --brand-hover: #eedfe8;
+    --brand-accent: #c18db4;
+    --brand-line: #5f516b;
+    --chrome: #0e1b48;
+    --tab-indicator: #c18db4;
+    --sidebar: #0e1b48;
+    --sidebar-foreground: #f3edf2;
+    --sidebar-primary: #27425d;
+    --sidebar-primary-foreground: #f3edf2;
+    --sidebar-accent: #1c2b5c;
+    --sidebar-accent-foreground: #f3edf2;
+    --sidebar-border: #1c2b5c;
+    --sidebar-ring: #87a7d0;
 }
 
 @layer base {

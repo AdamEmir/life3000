@@ -194,7 +194,9 @@ const summary = computed(() => {
 const chartData = computed<ChartData<'line'>>(() => {
     // Read every render of the colours when the theme flips.
     void themeTick.value;
-    const primary = cssColor('--primary');
+    // The trend line is a data mark, not a button: navy in light, pale pink in dark (--primary is a muted slate
+    // in dark, too faint on the page).
+    const primary = cssColor('--progress');
     const muted = cssColor('--muted-foreground');
     const goal = cssColor('--chart-2');
 

@@ -227,6 +227,7 @@ async function deleteReading(reading: OdometerReading) {
                         v-if="aiAvailable"
                         id="scan-receipt"
                         :label="trans('Scan receipt')"
+                        purpose="document"
                         :aria-describedby="
                             scanError ? 'scan-receipt-error' : undefined
                         "
@@ -253,7 +254,7 @@ async function deleteReading(reading: OdometerReading) {
             />
         </section>
 
-        <details v-if="readings.length > 0" class="rounded-xl border">
+        <details v-if="readings.length > 0" class="rounded-2xl border bg-card">
             <summary
                 class="flex min-h-11 cursor-pointer items-center px-3 font-medium"
             >
@@ -294,16 +295,19 @@ async function deleteReading(reading: OdometerReading) {
                     v-if="aiAvailable"
                     id="scan-receipt-mobile"
                     :label="trans('Scan receipt')"
-                    class="h-12 bg-background text-base"
+                    purpose="document"
+                    class="h-12 rounded-xl bg-background text-base"
                     :aria-describedby="
                         scanError ? 'scan-receipt-error' : undefined
                     "
                     @picked="scanReceipt"
                     @error="(reason) => (scanError = reason)"
                 />
-                <Button class="h-12 flex-1 text-base" @click="logService()">{{
-                    $t('Log service')
-                }}</Button>
+                <Button
+                    class="h-12 flex-1 rounded-xl text-base"
+                    @click="logService()"
+                    >{{ $t('Log service') }}</Button
+                >
             </div>
         </ThumbZoneAction>
 

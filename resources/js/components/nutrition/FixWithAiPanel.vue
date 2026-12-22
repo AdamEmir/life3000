@@ -126,7 +126,7 @@ watch(phase, (now) => {
                     :placeholder="trans('e.g. no egg, half the rice')"
                     :aria-invalid="error ? 'true' : undefined"
                     :aria-describedby="describedBy"
-                    class="min-h-11 w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:aria-invalid:ring-destructive/40"
+                    class="min-h-11 w-full resize-y rounded-lg border border-input bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:aria-invalid:ring-destructive/40"
                 />
                 <div id="meal-fix-text-error" aria-live="polite">
                     <InputError :message="error" />

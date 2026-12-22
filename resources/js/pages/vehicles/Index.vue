@@ -59,7 +59,7 @@ const adding = ref(false);
                 <Link
                     :href="VehicleController.show(vehicle.id)"
                     prefetch
-                    class="flex items-center gap-3 rounded-xl border bg-card p-4 outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    class="flex items-center gap-3 rounded-2xl border bg-card p-4 outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     :data-vehicle-id="vehicle.id"
                 >
                     <div class="min-w-0 flex-1 space-y-1">
@@ -95,7 +95,10 @@ const adding = ref(false);
         </ul>
 
         <ThumbZoneAction :visible="vehicles.length > 0">
-            <Button class="h-12 w-full text-base" @click="adding = true">
+            <Button
+                class="h-12 w-full rounded-xl text-base"
+                @click="adding = true"
+            >
                 {{ $t('Add car') }}
             </Button>
         </ThumbZoneAction>

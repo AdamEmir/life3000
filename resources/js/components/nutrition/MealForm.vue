@@ -419,7 +419,7 @@ async function destroy() {
                 <label
                     v-for="type in MEAL_TYPES"
                     :key="type"
-                    class="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border px-2 text-center text-sm font-medium has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+                    class="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 text-center text-sm font-medium has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50 dark:has-checked:border-ring"
                 >
                     <input
                         v-model="form.meal_type"
@@ -556,7 +556,7 @@ async function destroy() {
                 <label
                     v-for="factor in PORTION_FACTORS"
                     :key="factor"
-                    class="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border px-2 text-center text-sm font-medium tabular-nums has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+                    class="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 text-center text-sm font-medium tabular-nums has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50 dark:has-checked:border-ring"
                 >
                     <input
                         type="radio"

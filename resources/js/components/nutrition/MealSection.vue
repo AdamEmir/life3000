@@ -27,7 +27,7 @@ const names = (meal: Meal) => meal.items.map((item) => item.name).join(', ');
 <template>
     <section
         :aria-labelledby="titleId"
-        class="overflow-hidden rounded-xl border"
+        class="overflow-hidden rounded-2xl border bg-card"
         :data-meal-section="type"
     >
         <div class="flex items-center gap-2 py-1 pr-1 pl-3">

@@ -96,7 +96,9 @@ const mealLine = (meal: Meal) =>
              which would read as focus). -->
         <div class="motion-stagger flex flex-col gap-4" data-motion="stagger">
             <Card
-                :class="day.targets ? undefined : 'border-l-4 border-l-primary'"
+                :class="
+                    day.targets ? undefined : 'border-l-4 border-l-progress'
+                "
                 :data-emphasis="day.targets ? undefined : 'setup'"
                 data-card="food"
                 style="--stagger-index: 0"
@@ -234,7 +236,7 @@ const mealLine = (meal: Meal) =>
         </div>
 
         <ThumbZoneAction>
-            <Button as-child class="h-12 w-full text-base">
+            <Button as-child class="h-12 w-full rounded-xl text-base">
                 <Link :href="logFoodHref" prefetch>{{ $t('Log food') }}</Link>
             </Button>
         </ThumbZoneAction>
