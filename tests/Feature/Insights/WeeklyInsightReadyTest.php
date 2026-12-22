@@ -43,12 +43,25 @@ it('announces a ready insight', function () {
     $insight = readyInsight($this->user, '2026-12-14', now()->subDay());
 
     expect(dueInsights($this->user))->toEqual([
-        new Reminder("insight:{$insight->id}", '2026-12-14', 'Your weekly insight is ready', 'Protein was short', '/insights'),
+        new Reminder("insight:{$insight->id}", '2026-12-14', 'Your weekly insight is ready', "Tap to read this week's summary.", '/insights'),
     ]);
 
     $insight->forceFill(['updated_at' => now()->subHours(71)])->save();
 
     expect(dueInsights($this->user))->toHaveCount(1);
+});
+
+it('keeps the model text off the lock screen', function () {
+    fakeVapid();
+    Notification::fake();
+    pushDevice($this->user);
+    readyInsight($this->user, '2026-12-14', now()->subHour(), 'SECRET-HEADLINE');
+
+    expect(app(ReminderDispatcher::class)->run(CarbonImmutable::now()))->toBe(1);
+
+    Notification::assertSentTo($this->user, ReminderNotification::class, fn (ReminderNotification $n) => $n->reminder->title === 'Your weekly insight is ready'
+        && $n->reminder->body === "Tap to read this week's summary."
+        && ! str_contains($n->reminder->title.$n->reminder->body, 'SECRET-HEADLINE'));
 });
 
 it('lists the newest first and sums several up as the newest', function () {
@@ -91,7 +104,7 @@ it('pushes once through the dispatcher', function () {
     Notification::assertSentToTimes($this->user, ReminderNotification::class, 1);
     Notification::assertSentTo($this->user, ReminderNotification::class, fn (ReminderNotification $n) => $n->type === 'weekly_insight'
         && $n->reminder->subject === "insight:{$insight->id}"
-        && $n->reminder->body === 'Protein was short');
+        && $n->reminder->body === "Tap to read this week's summary.");
 
     expect(app(ReminderDispatcher::class)->run(CarbonImmutable::now()))->toBe(0);
     Notification::assertSentToTimes($this->user, ReminderNotification::class, 1);

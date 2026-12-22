@@ -99,13 +99,16 @@ class Insight extends Model
     }
 
     /**
-     * Insights older than insights.keep_weeks weeks, removed by the daily model:prune.
+     * Finished insights older than insights.keep_weeks weeks, removed by the daily model:prune. A pending row is never
+     * pruned, so its job always finds it.
      *
      * @return Builder<static>
      */
     public function prunable(): Builder
     {
-        return static::query()->where('created_at', '<', CarbonImmutable::now()->subWeeks((int) config('insights.keep_weeks')));
+        return static::query()
+            ->where('created_at', '<', CarbonImmutable::now()->subWeeks((int) config('insights.keep_weeks')))
+            ->where('status', '!=', GenerationStatus::Pending->value);
     }
 
     /**

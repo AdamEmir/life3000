@@ -124,7 +124,7 @@ it('does nothing without a provider', function () {
         ->and($this->fake->calls())->toBe([]);
 });
 
-it('runs hourly and prunes after a year', function () {
+it('runs hourly and prunes finished insights after a year', function () {
     $events = collect(app(Schedule::class)->events());
     $generate = $events->first(fn (Event $event) => str_contains((string) $event->command, 'insights:generate'));
     $prune = $events->first(fn (Event $event) => str_contains((string) $event->command, 'model:prune'));
@@ -143,7 +143,11 @@ it('runs hourly and prunes after a year', function () {
         'period_start' => '2025-12-29', 'period_end' => '2026-01-04', 'created_at' => now()->subWeeks(51),
     ]);
 
+    $stuck = Insight::factory()->for($this->user)->create([
+        'period_start' => '2025-12-08', 'period_end' => '2025-12-14', 'created_at' => now()->subWeeks(53),
+    ]);
+
     $this->artisan('model:prune', ['--model' => [Insight::class]])->assertExitCode(0);
 
-    expect(Insight::query()->pluck('id')->all())->toBe([$recent->id]);
+    expect(Insight::query()->orderBy('id')->pluck('id')->all())->toBe([$recent->id, $stuck->id]);
 });

@@ -12,7 +12,8 @@ use Carbon\CarbonImmutable;
 
 /**
  * Announces a weekly insight once it is ready, while it is fresh (ready within insights.push_within_days days).
- * The due key is the week, so each insight is pushed once.
+ * The due key is the week, so each insight is pushed once. The push carries fixed copy only, never model text: a lock
+ * screen is readable by anyone nearby.
  */
 class WeeklyInsightReady implements ReminderSource
 {
@@ -85,7 +86,7 @@ class WeeklyInsightReady implements ReminderSource
             "insight:{$insight->id}",
             $insight->period_start->toDateString(),
             __('Your weekly insight is ready'),
-            (string) ($insight->body['headline'] ?? ''),
+            __("Tap to read this week's summary."),
             route('insights.index', absolute: false),
         ))->all());
     }
