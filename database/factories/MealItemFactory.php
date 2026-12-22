@@ -28,6 +28,7 @@ class MealItemFactory extends Factory
             'carbs_g' => fake()->randomFloat(1, 0, 100),
             'fat_g' => fake()->randomFloat(1, 0, 50),
             'ai_confidence' => null,
+            'ai_reasoning' => null,
         ];
     }
 }

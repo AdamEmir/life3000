@@ -94,6 +94,7 @@ class MealWriter
                 'carbs_g' => $item->carbsG,
                 'fat_g' => $item->fatG,
                 'ai_confidence' => $item->aiConfidence,
+                'ai_reasoning' => $item->aiReasoning?->toArray(),
             ]);
         }
     }

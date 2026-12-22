@@ -2,6 +2,8 @@
 
 namespace App\Modules\Nutrition\Data;
 
+use App\Modules\Llm\Data\FoodReasoning;
+
 /**
  * One validated food of a submitted meal; kcal and macros are totals for the quantity eaten.
  */
@@ -16,6 +18,7 @@ final readonly class MealItemInput
      * @param  string  $carbsG  Grams as a decimal string ("0" when left blank)
      * @param  string  $fatG  Grams as a decimal string ("0" when left blank)
      * @param  string|null  $aiConfidence  The model's confidence from 0 to 1 as a decimal string; null for manual foods
+     * @param  FoodReasoning|null  $aiReasoning  The portion and per-number notes to keep with the food
      */
     public function __construct(
         public string $name,
@@ -26,5 +29,6 @@ final readonly class MealItemInput
         public string $carbsG,
         public string $fatG,
         public ?string $aiConfidence = null,
+        public ?FoodReasoning $aiReasoning = null,
     ) {}
 }

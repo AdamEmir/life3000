@@ -2,6 +2,7 @@
 
 namespace App\Modules\Nutrition\Http\Requests;
 
+use App\Modules\Llm\Data\FoodReasoning;
 use App\Modules\Llm\Enums\LlmDraftStatus;
 use App\Modules\Llm\Enums\LlmTask;
 use App\Modules\Llm\Models\LlmDraft;
@@ -104,6 +105,13 @@ class SaveMealRequest extends FormRequest
             'foods.*.carbs_g' => ['nullable', 'numeric', 'between:0,1000'],
             'foods.*.fat_g' => ['nullable', 'numeric', 'between:0,1000'],
             'foods.*.ai_confidence' => ['nullable', 'numeric', 'between:0,1'],
+            'foods.*.ai_reasoning' => ['nullable', 'array:portion,kcal,protein,carbs,fat,scale'],
+            'foods.*.ai_reasoning.portion' => ['nullable', 'string', 'max:120'],
+            'foods.*.ai_reasoning.kcal' => ['nullable', 'string', 'max:200'],
+            'foods.*.ai_reasoning.protein' => ['nullable', 'string', 'max:200'],
+            'foods.*.ai_reasoning.carbs' => ['nullable', 'string', 'max:200'],
+            'foods.*.ai_reasoning.fat' => ['nullable', 'string', 'max:200'],
+            'foods.*.ai_reasoning.scale' => ['nullable', 'numeric', 'between:0.01,100'],
         ];
     }
 
@@ -153,6 +161,7 @@ class SaveMealRequest extends FormRequest
                 self::grams($food['carbs_g'] ?? null),
                 self::grams($food['fat_g'] ?? null),
                 $keepConfidence && ($food['ai_confidence'] ?? '') !== '' ? (string) $food['ai_confidence'] : null,
+                FoodReasoning::fromArray($food['ai_reasoning'] ?? null),
             );
         }
 
