@@ -5,6 +5,7 @@ namespace App\Modules\Llm;
 use App\Modules\Llm\Clients\FakeLlmClient;
 use App\Modules\Llm\Clients\LlmClient;
 use App\Modules\Llm\Clients\OpenAiCompatibleClient;
+use App\Modules\Llm\Console\LlmSmokeCommand;
 use App\Modules\Llm\Enums\LlmFailure;
 use App\Modules\Llm\Exceptions\LlmException;
 use Illuminate\Support\ServiceProvider;
@@ -29,5 +30,15 @@ class LlmServiceProvider extends ServiceProvider
             'fake' => new FakeLlmClient,
             default => throw LlmException::of(LlmFailure::Unavailable),
         });
+    }
+
+    /**
+     * Register the smoke command when running in console.
+     */
+    public function boot(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->commands([LlmSmokeCommand::class]);
+        }
     }
 }

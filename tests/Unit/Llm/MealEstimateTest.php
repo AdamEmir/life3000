@@ -1,0 +1,42 @@
+<?php
+
+use App\Modules\Llm\Data\MealEstimate;
+
+function mealFoods(array $json): array
+{
+    return MealEstimate::fromModelJson($json)->toArray()['foods'];
+}
+
+it('reads and clamps the foods', function () {
+    $foods = mealFoods(json_decode('{"foods":[
+      {"name":"  Roti   canai ","quantity":2,"unit":"piece","kcal":620,"protein_g":12,"carbs_g":80,"fat_g":26,"confidence":0.8},
+      {"name":"Teh tarik","quantity":"1","unit":"cup","kcal":"180","protein_g":"4,5","carbs_g":30,"fat_g":5,"confidence":1.4},
+      {"name":"","kcal":100},
+      {"name":"Mystery","kcal":-50,"protein_g":5000,"quantity":0,"unit":"a very long unit name over twenty"}]}', true));
+
+    expect($foods)->toHaveCount(3)
+        ->and($foods[0])->toBe(['name' => 'Roti canai', 'quantity' => 2.0, 'unit' => 'piece', 'kcal' => 620, 'proteinG' => 12.0, 'carbsG' => 80.0, 'fatG' => 26.0, 'confidence' => 0.8])
+        ->and($foods[1])->toBe(['name' => 'Teh tarik', 'quantity' => 1.0, 'unit' => 'cup', 'kcal' => 180, 'proteinG' => 4.5, 'carbsG' => 30.0, 'fatG' => 5.0, 'confidence' => 1.0])
+        ->and($foods[2])->toBe(['name' => 'Mystery', 'quantity' => 1.0, 'unit' => 'a very long unit nam', 'kcal' => 0, 'proteinG' => 1000.0, 'carbsG' => 0.0, 'fatG' => 0.0, 'confidence' => null]);
+});
+
+it('reads numbers written as text', function () {
+    $kcal = fn (mixed $v): int => mealFoods(['foods' => [['name' => 'x', 'kcal' => $v]]])[0]['kcal'];
+
+    expect($kcal('620 kcal'))->toBe(620)
+        ->and($kcal('1,200'))->toBe(1200)
+        ->and($kcal(620.6))->toBe(621)
+        ->and($kcal('lots'))->toBe(0)
+        ->and(mealFoods(['foods' => [['name' => 'x', 'protein_g' => '4,5']]])[0]['proteinG'])->toBe(4.5);
+});
+
+it('keeps at most 30 foods', function () {
+    $entries = array_map(fn (int $i): array => ['name' => "Food {$i}", 'kcal' => 10], range(1, 35));
+
+    expect(mealFoods(['foods' => $entries]))->toHaveCount(30);
+});
+
+it('has no foods for an answer without a food list', function () {
+    expect(mealFoods(['answer' => 'x']))->toBe([])
+        ->and(mealFoods(['foods' => 'x']))->toBe([]);
+});
