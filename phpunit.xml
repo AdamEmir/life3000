@@ -32,5 +32,15 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="OLLAMA_BASE_URL" value=""/>
+        <env name="OLLAMA_USERNAME" value=""/>
+        <env name="OLLAMA_PASSWORD" value=""/>
+        <env name="OLLAMA_MODEL" value=""/>
+        <env name="OLLAMA_TIMEOUT_MS" value=""/>
+        <env name="LLM_DRIVER" value=""/>
+        <env name="LLM_FAKE_DELAY_MS" value="0"/>
+        <env name="LLM_MODEL_MEAL_TEXT" value=""/>
+        <env name="LLM_MODEL_MEAL_PHOTO" value=""/>
+        <env name="LLM_MODEL_SERVICE_RECEIPT" value=""/>
     </php>
 </phpunit>

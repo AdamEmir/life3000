@@ -406,5 +406,11 @@
     "or, enter the code manually": "atau, masukkan kod secara manual",
     "{1} :count day late|[2,*] :count days late": "{1} lewat :count hari|[2,*] lewat :count hari",
     "{1} Every :count month|[2,*] Every :count months": "{1} Setiap :count bulan|[2,*] Setiap :count bulan",
-    "{1} Every :km or :count month|[2,*] Every :km or :count months": "{1} Setiap :km atau :count bulan|[2,*] Setiap :km atau :count bulan"
+    "{1} Every :km or :count month|[2,*] Every :km or :count months": "{1} Setiap :km atau :count bulan|[2,*] Setiap :km atau :count bulan",
+    "The estimate took too long. Try again.": "The estimate took too long. Try again.",
+    "The AI gave an answer we couldn't read. Try again.": "The AI gave an answer we couldn't read. Try again.",
+    "No food found in that. Try describing it differently.": "No food found in that. Try describing it differently.",
+    "No food found in this photo. Try another one.": "No food found in this photo. Try another one.",
+    "No service found on this receipt. Try a clearer photo.": "No service found on this receipt. Try a clearer photo.",
+    "The AI service isn't available right now. Try again later, or enter it yourself.": "The AI service isn't available right now. Try again later, or enter it yourself."
 }

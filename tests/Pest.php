@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Llm\Clients\FakeLlmClient;
+use App\Modules\Llm\Clients\LlmClient;
 use App\Modules\Nutrition\Enums\MealType;
 use App\Modules\Nutrition\Models\Meal;
 use App\Modules\Vehicles\Models\ServiceType;
@@ -108,4 +110,15 @@ function logMeal(User $user, string $on, MealType $type, array $foods): Meal
     }
 
     return $meal;
+}
+
+/**
+ * Replace the LLM client with a fresh fake (queue answers with respondWith() / failWith()) and return it.
+ */
+function fakeLlm(): FakeLlmClient
+{
+    $fake = new FakeLlmClient;
+    app()->instance(LlmClient::class, $fake);
+
+    return $fake;
 }
