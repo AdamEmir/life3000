@@ -54,6 +54,7 @@ const hasDevices = computed(() => props.devices.length > 0);
     <DeviceList
         :devices="devices"
         :this-device-id="thisDeviceId"
+        :busy="busy"
         @remove-this-device="turnOff"
     />
 

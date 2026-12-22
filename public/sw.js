@@ -75,13 +75,27 @@ self.addEventListener('fetch', (event) => {
 // nothing is penalised by the browser.
 const DEFAULT_URL = '/dashboard';
 
-/** A same-origin path only ("/vehicles/5"); anything else opens the dashboard. */
+/**
+ * A same-origin path only ("/vehicles/5"); anything else opens the dashboard. The link is resolved first and its
+ * origin compared, because the URL parser reads a backslash as "/" and drops tabs and newlines: "/\evil.com" and
+ * "/<tab>/evil.com" both start with one slash yet lead to another host.
+ */
 function safePath(url) {
-    return typeof url === 'string' &&
-        url.startsWith('/') &&
-        !url.startsWith('//')
-        ? url
-        : DEFAULT_URL;
+    try {
+        const resolved = new URL(url, self.location.origin);
+
+        if (
+            typeof url === 'string' &&
+            url.startsWith('/') &&
+            resolved.origin === self.location.origin
+        ) {
+            return resolved.pathname + resolved.search + resolved.hash;
+        }
+    } catch {
+        // Not a URL at all.
+    }
+
+    return DEFAULT_URL;
 }
 
 self.addEventListener('push', (event) => {

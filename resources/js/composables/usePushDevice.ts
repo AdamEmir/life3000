@@ -25,10 +25,13 @@ export type PushDeviceState =
 /** How long turning on waits for the service worker to be active. */
 const WORKER_LIMIT_MS = 10_000;
 
+/** The wait for something the browser never finished (here: an active service worker). */
+class TimedOut extends Error {}
+
 function withLimit<T>(promise: Promise<T>, ms: number): Promise<T> {
     return new Promise<T>((resolve, reject) => {
         const timer = window.setTimeout(
-            () => reject(new Error('Timed out')),
+            () => reject(new TimedOut('Timed out')),
             ms,
         );
 
@@ -176,10 +179,21 @@ export function usePushDevice(push: PushSettings, devices: Ref<PushDevice[]>) {
                     },
                 },
             );
-        } catch {
-            error.value = trans(
-                "Couldn't turn on notifications on this device. Try again.",
-            );
+        } catch (thrown) {
+            // No worker at all after the wait (it was never registered on this page load): a reload registers it.
+            const noWorker =
+                thrown instanceof TimedOut &&
+                !(await navigator.serviceWorker
+                    .getRegistration()
+                    .catch(() => undefined));
+
+            error.value = noWorker
+                ? trans(
+                      "Notifications can't start on this page yet. Reload the page and try again.",
+                  )
+                : trans(
+                      "Couldn't turn on notifications on this device. Try again.",
+                  );
             busy.value = false;
         }
     }

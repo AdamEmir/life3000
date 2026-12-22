@@ -21,6 +21,8 @@ import type { PushDevice } from '@/types/reminders';
 const props = defineProps<{
     devices: PushDevice[];
     thisDeviceId: number | null;
+    /** This device is being turned on or off; its Remove waits until that is done. */
+    busy: boolean;
 }>();
 
 const emit = defineEmits<{ removeThisDevice: [] }>();
@@ -121,6 +123,7 @@ function sendTest() {
                 <Button
                     type="button"
                     variant="ghost"
+                    :disabled="busy && device.id === thisDeviceId"
                     :aria-label="$t('Remove :device', { device: device.label })"
                     @click="remove(device)"
                 >

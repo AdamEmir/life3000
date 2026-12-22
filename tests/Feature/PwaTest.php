@@ -57,6 +57,12 @@ it('shows pushes and opens their page', function () {
         ->toContain("request.headers.get('X-Inertia')")
         ->toContain("'/build/assets/'")
         ->toContain("request.method !== 'GET'");
+
+    // Notification links are resolved first and must still be on this origin: "/\\evil.com", "/\t/evil.com" and
+    // "/\n/evil.com" all start with one slash yet resolve to another host.
+    expect(preg_match('/function safePath\(url\) \{(.*?)\n\}/s', $sw, $match))->toBe(1)
+        ->and($match[1])->toContain('new URL(url, self.location.origin)')
+        ->toContain('.origin === self.location.origin');
 });
 
 it('ships a monochrome notification badge', function () {
@@ -65,4 +71,12 @@ it('ships a monochrome notification badge', function () {
     expect($size)->not->toBeFalse()
         ->and([$size[0], $size[1]])->toBe([96, 96])
         ->and($size['mime'])->toBe('image/png');
+
+    // Android paints the badge from its alpha only: transparent around the bell, opaque white on it.
+    $image = imagecreatefrompng(public_path('icons/badge-96.png'));
+    $corner = imagecolorsforindex($image, imagecolorat($image, 0, 0));
+    $glyph = imagecolorsforindex($image, imagecolorat($image, 48, 66)); // the bell's bottom edge
+
+    expect($corner['alpha'])->toBe(127)
+        ->and($glyph)->toMatchArray(['red' => 255, 'green' => 255, 'blue' => 255, 'alpha' => 0]);
 });

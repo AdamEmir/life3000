@@ -56,6 +56,7 @@ watch(
             :data-state="state"
         >
             <template v-if="message">{{ $t(message) }}</template>
+            <span v-else class="sr-only">{{ $t('Checking…') }}</span>
         </p>
 
         <Button
