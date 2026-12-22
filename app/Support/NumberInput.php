@@ -12,14 +12,14 @@ final class NumberInput
     /**
      * Trim a whole number and drop its separators when it is grouped in thousands ("45,000", "45.000", "45 000").
      *
-     * Only a strict grouping (1–3 digits, then groups of exactly 3) is rewritten, so "45.5" stays as typed and is
+     * Only a strict grouping (1–3 digits, not starting with 0, then groups of exactly 3) is rewritten, so "45.5" stays as typed and is
      * refused by the integer rule instead of silently becoming 455.
      */
     public static function integer(string $value): string
     {
         $value = trim($value);
 
-        if (preg_match('/^\d{1,3}([.,\s]\d{3})+$/u', $value) === 1) {
+        if (preg_match('/^[1-9]\d{0,2}([.,\s]\d{3})+$/u', $value) === 1) {
             return (string) preg_replace('/[.,\s]/u', '', $value);
         }
 
@@ -36,7 +36,7 @@ final class NumberInput
     {
         $value = trim($value);
 
-        if (preg_match('/^\d{1,3}(,\d{3})+(\.\d+)?$/', $value) === 1) {
+        if (preg_match('/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/', $value) === 1) {
             return str_replace(',', '', $value);
         }
 
