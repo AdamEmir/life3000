@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Nutrition\Enums\MealType;
+use App\Modules\Nutrition\Models\Meal;
 use App\Modules\Vehicles\Models\ServiceType;
 use App\Modules\Vehicles\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -79,4 +81,31 @@ function carWithOil(User $user, string $readOn, int $km, ?array $lastOil = null,
     }
 
     return $vehicle;
+}
+
+/**
+ * A meal of the user on a day, with foods as [name, kcal, protein, carbs, fat] (macros default to 0, quantity 1).
+ *
+ * @param  list<array{0: string, 1: int, 2?: float, 3?: float, 4?: float}>  $foods
+ */
+function logMeal(User $user, string $on, MealType $type, array $foods): Meal
+{
+    $meal = $user->meals()->create([
+        'eaten_on' => $on,
+        'meal_type' => $type,
+        'client_key' => fake()->uuid(),
+    ]);
+
+    foreach ($foods as $food) {
+        $meal->items()->create([
+            'name' => $food[0],
+            'quantity' => 1,
+            'kcal' => $food[1],
+            'protein_g' => $food[2] ?? 0,
+            'carbs_g' => $food[3] ?? 0,
+            'fat_g' => $food[4] ?? 0,
+        ]);
+    }
+
+    return $meal;
 }
