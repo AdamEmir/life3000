@@ -14,6 +14,10 @@ Milestone M5 (AI logging).
   edit them, then Save; a food the AI was unsure about says "Check this". The meal keeps its photo.
 - Car: "Scan receipt" reads a workshop receipt photo into the service form (date, km, workshop, total, the services
   and their costs, other lines in the notes). The saved record has a "View receipt" link.
+- Food: "Fix with AI" redoes the rows from a typed correction ("no egg, half the rice"), on a new meal or when editing.
+  A row with numbers but no name gets a name from the AI.
+- Food: a portion control (½×, 1×, 1½×, 2×) scales a meal's amounts, and AI-estimated foods have "Why these numbers"
+  notes that are saved with the meal.
 - Estimates run in the background with a waiting state, Cancel and Try again, and are limited per user per hour.
   Photos are private to their owner and deleted with the meal, record, car or account.
 - [AI logging](docs/features/llm.md) documents the flow, settings and limits.

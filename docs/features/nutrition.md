@@ -9,6 +9,8 @@ Log what you eat and see the day against your targets. Module: `app/Modules/Nutr
 - **Log a meal:** "Log food" opens a sheet with the meal type (suggested from the user's local time), the day, and one
   or more foods. Each food has a name, quantity, unit, kcal and optional protein, carbs and fat. kcal is read as people
   type it (`1,200`, `1.200`, `1 200` are 1200); a bad value is shown beside its own row. Each Save is one meal.
+- **Portion:** under the foods, a "Portion" control (½×, 1×, 1½×, 2×) scales every filled row's quantity, kcal and
+  macros at once (see "The portion multiplier"). Blank rows are skipped.
 - **My foods:** foods you eat often. Save one from its row in the meal sheet, or add, edit and remove them in the
   "My foods" sheet. Chips in the meal sheet add a serving of a saved food as a new row, ready to adjust. Removing a
   saved food never changes meals already logged: a meal keeps its own copy.
@@ -30,6 +32,21 @@ Log what you eat and see the day against your targets. Module: `app/Modules/Nutr
 - Units are metric: kcal as an integer, grams as `decimal(5,1)`, quantity as `decimal(8,2)`.
 - Ranges: kcal 0-5,000 per food; each macro 0-1,000 g; quantity 0.01-10,000; 1-30 foods per meal; name up to 120
   characters; unit up to 20; notes up to 500; the day from 2000-01-01 to the user's today.
+
+## The portion multiplier
+
+A client-side control in the meal form (`lib/portion.ts`); nothing about it is sent to the server except the numbers.
+
+- **Base snapshot.** The form keeps each row's numbers as the 1× base and works every factor out from it, never from an
+  already scaled row, so 2× then ½× is exact. Choosing 1× restores the base exactly (including `1,200` as typed).
+  Blank rows (no name and no numbers) are skipped, so an empty row's default quantity is never scaled.
+- **Rebase on a hand edit.** Typing a number in a row makes its current values the new base and the control
+  goes back to 1×; at 1½× with kcal 500, typing 450 shows 1× and 2× then gives 900.
+- **Rounding.** kcal to a whole number, grams to 1 decimal, quantity to 2 decimals (at least 0.01). A blank or
+  unreadable value stays as it is.
+- **No clamping.** The result may leave the usual ranges; the server's rules judge it on Save.
+- **Only the totals are saved,** not the factor: a meal saved at 1½× reopens at 1×. A row's AI notes record the scale
+  ("Scaled ×1.5") and the scale is multiplied along with the numbers.
 
 ## The totals rule
 
@@ -72,11 +89,11 @@ day through the user's own `meals()` relation and is used by both the Food page 
 
 ## Data
 
-| Table         | Notes                                                                                                                            |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `meals`       | `user_id` (cascade), `eaten_on`, `meal_type`, `source`, notes, `client_key` (unique per user), `photo_path` (M5)                 |
-| `meal_items`  | `meal_id` (cascade), name, quantity, unit, kcal, `protein_g`, `carbs_g`, `fat_g` (totals for the quantity), `ai_confidence` (M5) |
-| `saved_foods` | `user_id` (cascade), name, `serving_quantity`, `serving_unit`, kcal, `protein_g`, `carbs_g`, `fat_g` (per serving)               |
+| Table         | Notes                                                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `meals`       | `user_id` (cascade), `eaten_on`, `meal_type`, `source`, notes, `client_key` (unique per user), `photo_path` (M5)                                 |
+| `meal_items`  | `meal_id` (cascade), name, quantity, unit, kcal, `protein_g`, `carbs_g`, `fat_g` (totals for the quantity), `ai_confidence`, `ai_reasoning` (M5) |
+| `saved_foods` | `user_id` (cascade), name, `serving_quantity`, `serving_unit`, kcal, `protein_g`, `carbs_g`, `fat_g` (per serving)                               |
 
 ## Routes
 
@@ -113,7 +130,15 @@ food below 0.6 confidence. The numbers are editable and nothing is saved before 
   form falls back to the foods as typed. `draft_id` is refused when editing.
 - **Photos:** `GET /food/meals/{meal}/photo` (`food.meals.photo`) serves the meal's photo to its owner only,
   private and never cached; the edit sheet shows it. It is deleted with the meal.
-- **Routes:** `POST food.estimates.text` and `food.estimates.photo` start an estimate (404 without a
-  provider; 422 over the hourly limit).
+- **AI notes:** `meal_items.ai_reasoning` (nullable JSON) holds the notes behind a food: `portion` (up to 120
+  characters), `kcal`, `protein`, `carbs` and `fat` (up to 200 each) and `scale` (a number 0.01-100). Any other key is
+  refused. The form shows them under "Why these numbers" and drops them when the row's name or numbers are edited.
+- **Fix with AI:** the rows and a typed correction go to `POST food.estimates.refine`; the fixed rows replace the
+  form's rows under the banner "AI fix: …". On a new meal the fix's draft is the meal's draft only when the form has
+  none: a photo estimate keeps its own draft, so the meal stays `photo_ai` and keeps its photo; a manual or text meal
+  fixed this way saves as `text_ai` (a fix has no photo). When editing a saved meal no `draft_id` is sent (it is
+  refused on edit), so the source and photo never change and the fixed rows are saved like typed ones.
+- **Routes:** `POST food.estimates.text`, `food.estimates.photo` and `food.estimates.refine` start an estimate or a fix
+  (404 without a provider; 422 over the hourly limit, which a fix shares with text).
 
 ![Food page on a phone: the day's ring, meals and macro bars](../screenshots/food-mobile.png)
