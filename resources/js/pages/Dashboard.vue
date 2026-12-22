@@ -6,6 +6,7 @@ import { edit as editBody } from '@/actions/App/Modules/Profile/Http/Controllers
 import VehicleController from '@/actions/App/Modules/Vehicles/Http/Controllers/VehicleController';
 import { index as weightIndex } from '@/actions/App/Modules/Weight/Http/Controllers/WeightEntryController';
 import { index as foodIndex } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodDayController';
+import InsightTeaser from '@/components/insights/InsightTeaser.vue';
 import NutritionSummary from '@/components/nutrition/NutritionSummary.vue';
 import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
 import ServiceStatusBadge from '@/components/vehicles/ServiceStatusBadge.vue';
@@ -17,6 +18,7 @@ import { formatDate, formatKg } from '@/lib/format';
 import { formatKcal, MEAL_TYPE_LABELS } from '@/lib/nutrition';
 import { dueText } from '@/lib/vehicles';
 import { dashboard } from '@/routes';
+import type { InsightTeaser as InsightTeaserData } from '@/types/insights';
 import type { DayProgress, Meal } from '@/types/nutrition';
 import type { NextVehicleService } from '@/types/vehicles';
 import type { LatestWeight } from '@/types/weight';
@@ -28,6 +30,8 @@ const props = defineProps<{
     weightChange7d: number | null;
     nextService: NextVehicleService | null;
     hasVehicles: boolean;
+    /** The weekly insight card; null without an AI provider (the card is hidden). */
+    insight: InsightTeaserData | null;
 }>();
 
 // Past midnight "today" moves: fetch the props again when the app is resumed.
@@ -233,6 +237,12 @@ const mealLine = (meal: Meal) =>
                     </div>
                 </CardContent>
             </Card>
+
+            <InsightTeaser
+                v-if="insight"
+                :insight="insight"
+                style="--stagger-index: 3"
+            />
         </div>
 
         <ThumbZoneAction>

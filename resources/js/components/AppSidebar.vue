@@ -12,7 +12,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { mainNavItems } from '@/lib/navigation';
+import { sidebarNavItems } from '@/lib/navigation';
 import { dashboard } from '@/routes';
 </script>
 
@@ -31,7 +31,7 @@ import { dashboard } from '@/routes';
         </SidebarHeader>
 
         <SidebarContent>
-            <NavMain :items="mainNavItems()" />
+            <NavMain :items="sidebarNavItems()" />
         </SidebarContent>
 
         <SidebarFooter>
