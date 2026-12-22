@@ -109,7 +109,7 @@ food below 0.6 confidence. The numbers are editable and nothing is saved before 
 
 - **Save** posts `draft_id` beside the usual fields. `MealWriter::create` claims the draft inside its transaction; the
   meal gets `source = text_ai` or `photo_ai`, and for a photo estimate the draft's photo becomes `meals.photo_path`.
-  Each food keeps its `ai_confidence`. An expired draft, or one another meal has taken, is a 422 on `draft_id` and the
+  Each food keeps its `ai_confidence`. An expired (pruned) or not-ready draft is a 422 on `draft_id` and the
   form falls back to the foods as typed. `draft_id` is refused when editing.
 - **Photos:** `GET /food/meals/{meal}/photo` (`food.meals.photo`) serves the meal's photo to its owner only,
   private and never cached; the edit sheet shows it. It is deleted with the meal.

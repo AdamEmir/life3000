@@ -203,7 +203,7 @@ function submit() {
             emit('saved');
         },
         onError: (refused) => {
-            // The read expired (or was taken by another record): the next Save sends the fields as typed.
+            // The read is gone or not ready (expired, pruned): the next Save sends the fields as typed.
             if (refused.draft_id) {
                 draftId.value = null;
             }

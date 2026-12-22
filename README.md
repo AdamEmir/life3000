@@ -49,9 +49,9 @@ Life3000 helps people keep track of the recurring parts of their life without sp
 trending, what they eat against a daily target, and when the car is next due for a service. It is built for phones
 first and installs to the home screen as a Progressive Web App, while the same app works on a desktop browser.
 
-Later milestones add an LLM assistant that removes typing: describe or photograph a meal to get its calories and
-macros, scan a workshop receipt to create a service record, and ask questions about your own history. AI output is
-always shown as an editable draft and never saved without the user's confirmation.
+AI logging (M5) removes typing: describe or photograph a meal to get its calories and macros, or scan a workshop
+receipt to create a service record. AI output is always shown as an editable draft and never saved without the
+user's confirmation. Reminders (M6) and insights with a chat over your own history (M7) are still to come.
 
 ## Features
 

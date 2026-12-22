@@ -226,7 +226,7 @@ function submit() {
                     showNotes.value = true;
                 }
 
-                // The estimate expired (or was taken by another meal): the next Save sends the foods as typed.
+                // The estimate is gone or not ready (expired, pruned): the next Save sends the foods as typed.
                 if (refused.draft_id) {
                     draftId.value = null;
                 }

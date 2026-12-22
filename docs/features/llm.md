@@ -31,8 +31,9 @@ Pages and components: `resources/js/components/llm/`, `components/nutrition/AiMe
 4. **Review.** A ready draft fills the form; the banner takes the focus. The user edits and presses Save.
 5. **Save.** The form posts `draft_id` with the usual fields. The save claims the draft **atomically inside its
    transaction** (see deviations): only the save that claims it keeps the photo and records the `source`
-   (`text_ai`, `photo_ai`, `receipt_ai`). A draft that is not the user's, not ready or for another task is a 422 on
-   `draft_id`; the form then drops its draft id and the next Save sends the fields as typed.
+   (`text_ai`, `photo_ai`, `receipt_ai`). A draft that is not the user's, not ready, for another task or already pruned
+   is a 422 on `draft_id`; the form then drops its draft id and the next Save sends the fields as typed. A draft that
+   was already claimed still passes that check: the second save gets the AI source but not the photo.
 
 Cancel (`DELETE llm.drafts.destroy`) and Try again (`POST llm.drafts.retry`, which counts against the limit) work on the
 user's own drafts only; another user's draft is a 404. Closing the sheet cancels an estimate still running. Drafts older
@@ -115,8 +116,9 @@ and an unsaved draft. There is no separate "remove photo".
 Decisions made while building, which differ from the plan:
 
 9. **A draft is claimed atomically inside the save transaction** (`UPDATE llm_drafts SET consumed_at … WHERE consumed_at
-   IS NULL`). Only the save that claims it gets the photo and the AI source; there is no post-commit "mark consumed",
-   so two saves of one draft cannot share a photo.
+   IS NULL`). Only the save that claims it gets the photo (the claim decides the photo, not the source: a later save of the same
+   draft is still saved with the AI source, without a photo); there is no post-commit "mark consumed", so two saves
+   of one draft cannot share a photo.
 10. **The database session runs in UTC** (`config/database.php`, pgsql `timezone`, env `DB_TIMEZONE`, default `UTC`)
     because the drafts use `timestamptz`.
 11. **`phpunit.xml` forces every LLM and OLLAMA variable** (both `<env force="true">` and `<server>`), so a test can never
@@ -156,6 +158,7 @@ touch photos call `Storage::fake('local')`, and tests that need a pending draft 
 ## Known limits
 
 - An estimate takes about 30 s.
-- A photo the browser cannot resize is sent as it is and keeps its EXIF.
+- A photo the browser cannot decode is refused there ("This photo can't be read. Try a JPEG or PNG photo.") and
+  nothing is uploaded. A photo that is read is re-encoded as a JPEG, which drops its EXIF.
 - The new strings are English in Bahasa Melayu until the translation pass.
 - Receipt lines are matched to the catalogue only, not to the user's own service types.
