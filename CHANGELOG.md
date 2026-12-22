@@ -6,6 +6,17 @@ for how releases are made.
 
 ## [Unreleased]
 
+### Fixed
+
+- Service costs with more than 2 decimal places are refused with a clear message, instead of being rounded.
+- The odometer conflict message shows the date as the pages do ("Dec 1, 2026", "1 Dis 2026"), not `2026-12-01`.
+- A custom service type can no longer copy a catalogue name or one of your own types in any case ("engine oil"),
+  so the service picker never lists a name twice.
+- In the service form, a ticked service stays visible when only tracked services are shown, so everything that
+  will be saved, and any error on it, is on screen.
+- Day and month counts use the right plural: "1 day late", "Every 1 month".
+- The weight chart's date labels no longer run into each other at the end of the range.
+
 ## [0.2.0] - 2026-12-22
 
 Milestone M3 (Vehicles), plus a new landing page.
