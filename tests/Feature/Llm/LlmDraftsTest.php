@@ -160,10 +160,11 @@ it('prunes old drafts and their unsaved photos', function () {
         'created_at' => now()->subHours(25),
     ]);
     $new = LlmDraft::factory()->create(['photo_path' => 'users/1/meals/new.jpg', 'created_at' => now()->subHour()]);
+    $day = LlmDraft::factory()->create(['created_at' => now()->subHours(23)]);
 
     $this->artisan('model:prune', ['--model' => [LlmDraft::class]])->assertSuccessful();
 
-    expect(LlmDraft::query()->pluck('id')->all())->toBe([$new->id])
+    expect(LlmDraft::query()->orderBy('id')->pluck('id')->all())->toBe([$new->id, $day->id])
         ->and(LlmDraft::query()->whereKey([$old->id, $saved->id])->exists())->toBeFalse();
     $disk->assertMissing('users/1/meals/old.jpg');
     $disk->assertExists('users/1/meals/saved.jpg');
@@ -184,4 +185,15 @@ it('deleting an account deletes all its photos', function () {
     expect($disk->directoryExists("users/{$user->id}"))->toBeFalse()
         ->and(LlmDraft::query()->count())->toBe(0);
     $disk->assertExists("users/{$other->id}/meals/c.jpg");
+});
+
+it('compares draft times in the database at the right instant', function () {
+    $fresh = LlmDraft::factory()->create(['started_at' => now()->subSeconds(100)]);
+    $stale = LlmDraft::factory()->create(['started_at' => now()->subSeconds(200)]);
+    $cutoff = now()->subSeconds((int) config('llm.draft_stale_after_s'));
+
+    expect(LlmDraft::query()->where('started_at', '<', $cutoff)->pluck('id')->all())->toBe([$stale->id])
+        ->and(LlmDraft::query()->where('started_at', '>=', $cutoff)->pluck('id')->all())->toBe([$fresh->id])
+        ->and($fresh->fresh()?->isStale(now()))->toBeFalse()
+        ->and($stale->fresh()?->isStale(now()))->toBeTrue();
 });

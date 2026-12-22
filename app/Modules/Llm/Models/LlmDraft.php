@@ -43,14 +43,6 @@ class LlmDraft extends Model
     use HasFactory, Prunable;
 
     /**
-     * Write dates with their offset: started_at / consumed_at are timestamptz, and a naive UTC string would be read
-     * in the database session's time zone (not always UTC). The naive created_at / updated_at ignore the offset.
-     *
-     * @var string
-     */
-    protected $dateFormat = 'Y-m-d H:i:sP';
-
-    /**
      * Attribute casts.
      *
      * @return array<string, string>

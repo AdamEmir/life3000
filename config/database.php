@@ -97,6 +97,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // The session zone matches the UTC app clock, so naive timestamps bound by Laravel compare correctly
+            // against timestamptz columns (llm_drafts.started_at / consumed_at) whatever the server's default zone.
+            'timezone' => env('DB_TIMEZONE', 'UTC'),
         ],
 
         'sqlsrv' => [
