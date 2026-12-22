@@ -165,6 +165,12 @@ function onNetworkError() {
                     autocomplete="off"
                     class="h-11 text-center text-lg"
                     required
+                    :aria-invalid="errors.weight_kg ? 'true' : undefined"
+                    :aria-describedby="
+                        errors.weight_kg
+                            ? `${idPrefix}-weight-error`
+                            : undefined
+                    "
                 />
                 <Button
                     type="button"
@@ -180,7 +186,10 @@ function onNetworkError() {
                     <Plus />
                 </Button>
             </div>
-            <InputError :message="errors.weight_kg" />
+            <InputError
+                :id="`${idPrefix}-weight-error`"
+                :message="errors.weight_kg"
+            />
         </div>
 
         <Button

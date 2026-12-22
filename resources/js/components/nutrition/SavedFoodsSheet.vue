@@ -50,7 +50,6 @@ const blank = () => ({
 const adding = useForm(blank());
 const editing = useForm(blank());
 const editingId = ref<number | null>(null);
-const editForm = ref<HTMLElement | null>(null);
 const addForm = ref<HTMLElement | null>(null);
 
 function serving(food: SavedFood): string {
@@ -89,7 +88,10 @@ function saveEdit() {
     editing.submit(SavedFoodController.update(editingId.value), {
         preserveScroll: true,
         onSuccess: () => (editingId.value = null),
-        onError: () => void focusFirstError(editForm.value),
+        onError: () =>
+            void focusFirstError(
+                document.getElementById(`saved-edit-${editingId.value}-form`),
+            ),
     });
 }
 
@@ -133,7 +135,7 @@ async function remove(food: SavedFood) {
                 <li v-for="food in savedFoods" :key="food.id" class="p-2 pl-3">
                     <form
                         v-if="editingId === food.id"
-                        ref="editForm"
+                        :id="`saved-edit-${food.id}-form`"
                         class="grid grid-cols-2 gap-2 py-1 sm:grid-cols-3"
                         @submit.prevent="saveEdit"
                     >

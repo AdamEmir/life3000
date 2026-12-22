@@ -5,6 +5,7 @@ import { focusFirstError } from '@/lib/focusFirstError';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     InputOTP,
     InputOTPGroup,
@@ -119,6 +120,9 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                 @error="focusFirstError(recoveryForm?.$el)"
                 #default="{ errors, processing, clearErrors }"
             >
+                <Label for="recovery_code" class="sr-only">{{
+                    $t('Recovery code')
+                }}</Label>
                 <Input
                     id="recovery_code"
                     name="recovery_code"

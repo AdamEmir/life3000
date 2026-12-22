@@ -10,7 +10,11 @@ export async function focusFirstError(
 ): Promise<boolean> {
     await nextTick();
 
-    const target = root?.querySelector<HTMLElement>(
+    if (!(root instanceof Element)) {
+        return false;
+    }
+
+    const target = root.querySelector<HTMLElement>(
         '[aria-invalid="true"], [data-error-focus]',
     );
 
