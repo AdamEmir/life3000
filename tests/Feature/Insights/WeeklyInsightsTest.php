@@ -3,6 +3,8 @@
 use App\Models\User;
 use App\Modules\Insights\Enums\GenerationStatus;
 use App\Modules\Insights\Enums\InsightClaim;
+use App\Modules\Insights\Enums\InsightTeaserStatus;
+use App\Modules\Insights\Enums\UnwrittenWeek;
 use App\Modules\Insights\Jobs\GenerateWeeklyInsightJob;
 use App\Modules\Insights\Models\Insight;
 use App\Modules\Insights\Services\WeeklyInsights;
@@ -74,19 +76,22 @@ it('tells a week not written yet from a week with too few logged days on Today',
     Queue::fake();
     $mondayEarly = klMoment('2026-12-21 03:00')->utc();
 
-    expect($this->insights->teaser($this->user, $mondayEarly)?->status)->toBe('too_few_days');
+    expect($this->insights->teaser($this->user, $mondayEarly)?->status)->toBe(InsightTeaserStatus::TooFewDays)
+        ->and($this->insights->thisWeek($this->user, $mondayEarly)->status)->toBe(UnwrittenWeek::TooFewDays);
 
     weekOfLogs($this->user, '2026-12-14');
 
     expect($this->insights->teaser($this->user, $mondayEarly))
-        ->status->toBe('upcoming')
+        ->status->toBe(InsightTeaserStatus::Upcoming)
         ->headline->toBeNull()
         ->periodStart->toBe('2026-12-14')
-        ->and($this->insights->teaser($this->user, CarbonImmutable::now())?->status)->toBe('upcoming');
+        ->and($this->insights->thisWeek($this->user, $mondayEarly)->status)->toBe(UnwrittenWeek::Upcoming)
+        ->and($this->insights->teaser($this->user, CarbonImmutable::now())?->status)->toBe(InsightTeaserStatus::Upcoming);
 
     $this->insights->claim($this->user, $this->week);
 
-    expect($this->insights->teaser($this->user, CarbonImmutable::now())?->status)->toBe('pending');
+    expect($this->insights->teaser($this->user, CarbonImmutable::now())?->status)->toBe(InsightTeaserStatus::Pending)
+        ->and($this->insights->thisWeek($this->user, CarbonImmutable::now())->status)->toBeNull();
 });
 
 it('rolls the claim back when queueing fails', function () {

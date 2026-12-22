@@ -20,7 +20,8 @@ import type { ThisWeek } from '@/types/insights';
 
 /**
  * The insight of the last complete week: ready, being written (the page polls meanwhile), failed with Try again,
- * or none yet. A refused retry (the day's retries used up) shows its error under the button and takes the focus.
+ * on its way, or not coming (too few logged days). A refused retry (the day's retries used up) shows its error under
+ * the button and takes the focus; the error is kept here, so the next poll does not wipe it.
  */
 const props = defineProps<{
     thisWeek: ThisWeek;
@@ -30,9 +31,7 @@ const props = defineProps<{
 
 const page = usePage();
 const locale = computed(() => page.props.locale as string);
-const retryError = computed(
-    () => (page.props.errors as Record<string, string>).retry,
-);
+const retryError = ref<string | undefined>();
 
 const period = computed(
     () =>
@@ -41,6 +40,7 @@ const period = computed(
 
 const insight = computed(() => props.thisWeek.insight);
 const root = ref<HTMLElement | null>(null);
+const heading = ref<HTMLElement | null>(null);
 const retrying = ref(false);
 
 function retry() {
@@ -55,14 +55,22 @@ function retry() {
             preserveScroll: true,
             onStart: () => (retrying.value = true),
             onFinish: () => (retrying.value = false),
-            // The button is gone once the insight is pending: the focus moves to the status that replaced it.
-            onSuccess: () =>
+            // The button is gone once the insight is pending: the focus moves to the status that replaced it, else
+            // (already written meanwhile) to the card's heading.
+            onSuccess: () => {
+                retryError.value = undefined;
                 void nextTick(() =>
-                    root.value
-                        ?.querySelector<HTMLElement>('[data-insight-status]')
-                        ?.focus(),
-                ),
-            onError: () => void focusFirstError(root.value),
+                    (
+                        root.value?.querySelector<HTMLElement>(
+                            '[data-insight-status]',
+                        ) ?? heading.value
+                    )?.focus(),
+                );
+            },
+            onError: (errors) => {
+                retryError.value = errors.retry;
+                void focusFirstError(root.value);
+            },
         },
     );
 }
@@ -71,7 +79,12 @@ function retry() {
 <template>
     <Card aria-labelledby="this-week-title" role="region">
         <CardHeader>
-            <h2 id="this-week-title" class="leading-none font-semibold">
+            <h2
+                id="this-week-title"
+                ref="heading"
+                tabindex="-1"
+                class="rounded-lg leading-none font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
                 {{ $t("This week's insight") }}
             </h2>
             <CardDescription>{{ period }}</CardDescription>
@@ -125,6 +138,10 @@ function retry() {
                         data-error-focus=""
                     />
                 </div>
+
+                <p v-else-if="thisWeek.status === 'upcoming'">
+                    {{ $t('Your weekly insight is on its way.') }}
+                </p>
 
                 <div v-else class="grid gap-1">
                     <p>

@@ -20,11 +20,21 @@ export type Insight = {
     suggestion: string | null;
 };
 
-/** As serialised by App\Modules\Insights\Data\ThisWeekData: the last complete week and its insight, if any. */
+/**
+ * Why a week has no insight (App\Modules\Insights\Enums\UnwrittenWeek): not written yet, or fewer than 3 logged
+ * days, so none is coming.
+ */
+export type UnwrittenWeek = 'upcoming' | 'too_few_days';
+
+/**
+ * As serialised by App\Modules\Insights\Data\ThisWeekData: the last complete week and its insight, if any;
+ * `status` says why there is none (null when there is one).
+ */
 export type ThisWeek = {
     periodStart: string;
     periodEnd: string;
     insight: Insight | null;
+    status: UnwrittenWeek | null;
 };
 
 /**
@@ -39,11 +49,11 @@ export type ChatMessage = {
 };
 
 /**
- * As serialised by App\Modules\Insights\Data\InsightTeaserData: the insight card on Today. Without an insight the
- * status says why: `upcoming` (not written yet) or `too_few_days` (fewer than 3 logged days, so none is coming).
+ * As serialised by App\Modules\Insights\Data\InsightTeaserData: the insight card on Today. Its status
+ * (App\Modules\Insights\Enums\InsightTeaserStatus) is the insight's own, or without one why there is none.
  */
 export type InsightTeaser = {
-    status: 'upcoming' | 'too_few_days' | GenerationStatus;
+    status: UnwrittenWeek | GenerationStatus;
     headline: string | null;
     periodStart: string;
 };

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { router, usePage } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { RotateCcw, Trash2, X } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
@@ -31,10 +31,8 @@ const SUGGESTIONS = [
 /** Within this many pixels of the end counts as at the bottom. */
 const NEAR_BOTTOM_PX = 48;
 
-const page = usePage();
-const answerError = computed(
-    () => (page.props.errors as Record<string, string>).answer,
-);
+// Kept here, not read from the page's errors, so the next poll does not wipe it; cleared by the next success.
+const answerError = ref<string | undefined>();
 
 const { confirm } = useConfirm();
 const reducedMotion = useReducedMotion();
@@ -54,6 +52,18 @@ const pendingAnswer = computed(
 // The answer whose last retry was refused shows the error; at most one does.
 const retriedId = ref<number | null>(null);
 const working = ref(false);
+
+/** Try again points at why it does nothing now (another answer is pending) and at its refused retry's error. */
+function retryDescribedBy(answer: ChatMessage): string | undefined {
+    const ids = [
+        pendingAnswer.value !== null ? `answer-wait-${answer.id}` : '',
+        retriedId.value === answer.id && answerError.value
+            ? 'answer-error'
+            : '',
+    ].filter(Boolean);
+
+    return ids.length ? ids.join(' ') : undefined;
+}
 
 /** The question an answer replies to: the newest user message before it. */
 function questionOf(answer: ChatMessage): string | null {
@@ -78,14 +88,21 @@ function cancel(answer: ChatMessage) {
         preserveScroll: true,
         onStart: () => (working.value = true),
         onFinish: () => (working.value = false),
-        onSuccess: () =>
-            question
-                ? composer.value?.restore(question)
-                : composer.value?.focus(),
-        // The answer arrived (or failed) just before: show it instead of an error page.
+        onSuccess: () => {
+            answerError.value = undefined;
+
+            if (question) {
+                composer.value?.restore(question);
+            } else {
+                composer.value?.focus();
+            }
+        },
+        // The answer arrived (or failed) just before: show it instead of an error page. Cancel goes away with the
+        // reload, so the focus moves to the question box.
         onHttpException: (response) => {
             if (response.status === 404) {
                 router.reload({ only: ['chat'] });
+                composer.value?.focus();
 
                 return false;
             }
@@ -94,6 +111,11 @@ function cancel(answer: ChatMessage) {
 }
 
 function retry(answer: ChatMessage) {
+    // Focusable while another answer is pending (aria-disabled), so its reason can be heard; nothing is sent.
+    if (pendingAnswer.value !== null || working.value) {
+        return;
+    }
+
     retriedId.value = answer.id;
 
     router.post(
@@ -103,14 +125,22 @@ function retry(answer: ChatMessage) {
             preserveScroll: true,
             onStart: () => (working.value = true),
             onFinish: () => (working.value = false),
-            // Try again is gone once the answer is pending: the focus moves to its Cancel.
-            onSuccess: () =>
+            // Try again is gone once the answer is pending: the focus moves to its Cancel, else (answered
+            // meanwhile) to the chat heading.
+            onSuccess: () => {
+                answerError.value = undefined;
                 void nextTick(() =>
-                    thread.value
-                        ?.querySelector<HTMLElement>('[data-chat-cancel]')
-                        ?.focus(),
-                ),
-            onError: () => void focusFirstError(thread.value),
+                    (
+                        thread.value?.querySelector<HTMLElement>(
+                            '[data-chat-cancel]',
+                        ) ?? heading.value
+                    )?.focus(),
+                );
+            },
+            onError: (errors) => {
+                answerError.value = errors.answer;
+                void focusFirstError(thread.value);
+            },
         },
     );
 }
@@ -128,7 +158,10 @@ async function clearChat() {
         router.delete(ChatMessageController.clear(), {
             preserveScroll: true,
             // Clear chat is gone with the messages: the focus moves to the heading.
-            onSuccess: () => void nextTick(() => heading.value?.focus()),
+            onSuccess: () => {
+                answerError.value = undefined;
+                void nextTick(() => heading.value?.focus());
+            },
         });
     }
 }
@@ -279,14 +312,14 @@ watch(
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    class="h-11"
-                                    :disabled="
+                                    class="h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                                    :aria-disabled="
                                         working || pendingAnswer !== null
+                                            ? 'true'
+                                            : undefined
                                     "
                                     :aria-describedby="
-                                        retriedId === message.id && answerError
-                                            ? 'answer-error'
-                                            : undefined
+                                        retryDescribedBy(message)
                                     "
                                     @click="retry(message)"
                                 >
@@ -294,6 +327,17 @@ watch(
                                     {{ $t('Try again') }}
                                 </Button>
                             </div>
+                            <p
+                                v-if="pendingAnswer !== null"
+                                :id="`answer-wait-${message.id}`"
+                                class="text-sm text-muted-foreground"
+                            >
+                                {{
+                                    $t(
+                                        'Wait for the answer to your last message.',
+                                    )
+                                }}
+                            </p>
                             <InputError
                                 v-if="retriedId === message.id"
                                 id="answer-error"

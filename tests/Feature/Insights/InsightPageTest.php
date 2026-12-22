@@ -65,8 +65,25 @@ it('shows an empty week', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where('thisWeek.periodStart', '2026-12-14')
             ->where('thisWeek.insight', null)
+            ->where('thisWeek.status', 'too_few_days')
             ->where('earlier', [])
             ->where('chat', []));
+});
+
+it('tells a week not written yet from a week with too few logged days', function () {
+    weekOfLogs($this->user, '2026-12-14');
+
+    $this->actingAs($this->user)->get(route('insights.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('thisWeek.insight', null)
+            ->where('thisWeek.status', 'upcoming'));
+
+    insightOfWeek($this->user, '2026-12-14')->ready()->create();
+
+    $this->get(route('insights.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('thisWeek.insight.status', 'ready')
+            ->where('thisWeek.status', null));
 });
 
 it('reads a stored body defensively', function () {

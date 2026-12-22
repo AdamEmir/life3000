@@ -23,8 +23,8 @@ class InsightController extends Controller
     /**
      * Show the Insights page.
      *
-     * Props: available (whether an AI provider is configured); thisWeek (ThisWeekData: the last complete local week
-     * and its insight), earlier (list of InsightData: ready insights of older weeks, newest first) and chat (list of
+     * Props: available (whether an AI provider is configured); thisWeek (ThisWeekData: the last complete local week,
+     * its insight, and without one why: upcoming or too_few_days), earlier (list of InsightData: ready insights of older weeks, newest first) and chat (list of
      * ChatMessageData: the newest insights.chat_shown messages, oldest first). Stale pending rows are reported failed
      * first. thisWeek, earlier and chat are closures, so a partial reload evaluates only what it asks for. Everything
      * is read through the signed-in user's relations.

@@ -8,6 +8,8 @@ use App\Modules\Insights\Data\InsightTeaserData;
 use App\Modules\Insights\Data\ThisWeekData;
 use App\Modules\Insights\Enums\GenerationStatus;
 use App\Modules\Insights\Enums\InsightClaim;
+use App\Modules\Insights\Enums\InsightTeaserStatus;
+use App\Modules\Insights\Enums\UnwrittenWeek;
 use App\Modules\Insights\Jobs\GenerateWeeklyInsightJob;
 use App\Modules\Insights\Models\Insight;
 use App\Modules\Llm\Enums\LlmFailure;
@@ -189,7 +191,7 @@ class WeeklyInsights
 
     /**
      * The week the Insights page leads with (the last complete week in the user's time zone) and its insight, after
-     * stale pending insights are timed out.
+     * stale pending insights are timed out; without one, why (upcoming or too_few_days).
      */
     public function thisWeek(User $user, CarbonImmutable $now): ThisWeekData
     {
@@ -201,6 +203,7 @@ class WeeklyInsights
             $week->toDateString(),
             $week->addDays(6)->toDateString(),
             $insight === null ? null : InsightData::fromInsight($insight),
+            $insight === null ? $this->unwritten($user, $week) : null,
         );
     }
 
@@ -226,9 +229,8 @@ class WeeklyInsights
     /**
      * The insight card of the Today page for this week's insight, null without an AI provider.
      *
-     * Status: pending, ready (with the headline) or failed when the week has an insight; without one, too_few_days
-     * when the week has fewer than insights.min_logged_days logged days (it will never get one), else upcoming (it is
-     * not written yet: before Monday's insights.generate_from or the next hourly run).
+     * Status: pending, ready (with the headline) or failed when the week has an insight; without one, why (see
+     * unwritten()): too_few_days or upcoming.
      */
     public function teaser(User $user, CarbonImmutable $now): ?InsightTeaserData
     {
@@ -239,21 +241,25 @@ class WeeklyInsights
         $week = $this->thisWeek($user, $now);
         $insight = $week->insight;
 
-        return new InsightTeaserData(
-            $insight === null ? $this->unwrittenStatus($user, CarbonImmutable::parse($week->periodStart)) : $insight->status,
-            $insight?->headline,
-            $week->periodStart,
-        );
+        // thisWeek() sets the reason exactly when there is no insight.
+        $status = $insight === null
+            ? ($week->status ?? UnwrittenWeek::Upcoming)->value
+            : $insight->status;
+
+        return new InsightTeaserData(InsightTeaserStatus::from($status), $insight?->headline, $week->periodStart);
     }
 
     /**
-     * Why a week has no insight: too_few_days when it has too few logged days to get one, else upcoming.
+     * Why a week has no insight: too_few_days when it has fewer than insights.min_logged_days logged days (it will
+     * never get one), else upcoming (not written yet: before Monday's insights.generate_from or the next hourly run).
+     *
+     * @param  CarbonImmutable  $weekStart  The Monday the week starts on
      */
-    private function unwrittenStatus(User $user, CarbonImmutable $weekStart): string
+    private function unwritten(User $user, CarbonImmutable $weekStart): UnwrittenWeek
     {
         $logged = $this->context->loggedDays($user, $weekStart, $weekStart->addDays(6));
 
-        return $logged < (int) config('insights.min_logged_days') ? 'too_few_days' : 'upcoming';
+        return $logged < (int) config('insights.min_logged_days') ? UnwrittenWeek::TooFewDays : UnwrittenWeek::Upcoming;
     }
 
     /**
