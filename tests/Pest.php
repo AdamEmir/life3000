@@ -11,6 +11,8 @@ use App\Modules\Nutrition\Models\Meal;
 use App\Modules\Vehicles\Models\ServiceType;
 use App\Modules\Vehicles\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use NotificationChannels\WebPush\PushSubscription;
 use Tests\TestCase;
 
 /*
@@ -141,4 +143,43 @@ function readyDraft(User $user, LlmTask $task, array $result, ?string $photoPath
         'result' => $result,
         'started_at' => now(),
     ]);
+}
+
+/**
+ * Base64url without padding, the encoding web push uses for keys.
+ */
+function base64Url(string $bytes): string
+{
+    return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+}
+
+/**
+ * Give the app a valid (throwaway) VAPID key pair so push messages can be signed. Never a real key.
+ */
+function fakeVapid(): void
+{
+    $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+    $ec = openssl_pkey_get_details($key)['ec'];
+
+    config([
+        'webpush.vapid.subject' => 'mailto:tests@example.test',
+        'webpush.vapid.public_key' => base64Url("\x04".$ec['x'].$ec['y']),
+        'webpush.vapid.private_key' => base64Url(str_pad($ec['d'], 32, "\0", STR_PAD_LEFT)),
+    ]);
+}
+
+/**
+ * A registered push device of the user, with a real P-256 public key and auth secret so encryption works.
+ */
+function pushDevice(User $user, ?string $endpoint = null): PushSubscription
+{
+    $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+    $ec = openssl_pkey_get_details($key)['ec'];
+
+    return $user->updatePushSubscription(
+        $endpoint ?? 'https://fcm.googleapis.com/fcm/send/'.Str::random(24),
+        base64Url("\x04".$ec['x'].$ec['y']),
+        base64Url(random_bytes(16)),
+        'aes128gcm',
+    );
 }

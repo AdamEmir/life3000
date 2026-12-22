@@ -3,10 +3,21 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Http;
 use Laravel\Fortify\Features;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::preventStrayRequests();
+
+        // Inertia's SSR gateway would POST to the Vite dev server on every page render; tests render client-side.
+        config(['inertia.ssr.enabled' => false]);
+    }
+
     /**
      * Abort before RefreshDatabase can wipe a real database.
      *
