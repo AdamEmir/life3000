@@ -94,6 +94,7 @@ async function remove(record: ServiceRecord) {
                 data-receipt-link
             >
                 {{ $t('View receipt') }}
+                <span class="sr-only">{{ $t('(opens in a new tab)') }}</span>
                 <span class="sr-only">
                     {{ formatDate(record.servicedOn, locale) }}</span
                 >

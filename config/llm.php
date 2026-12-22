@@ -40,7 +40,7 @@ return [
     'draft_stale_after_s' => 150,
     'draft_ttl_hours' => 24,
 
-    'photo_disk' => env('FILESYSTEM_DISK', 'local'),
+    'photo_disk' => env('LLM_PHOTO_DISK') ?: 'local',
 
     'fake_delay_ms' => (int) (env('LLM_FAKE_DELAY_MS') ?: 0),
 ];

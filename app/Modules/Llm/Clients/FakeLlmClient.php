@@ -25,9 +25,9 @@ final class FakeLlmClient implements LlmClient
     /**
      * Queue the next answer.
      */
-    public function respondWith(string $content, int $tokensIn = 100, int $tokensOut = 200): self
+    public function respondWith(string $content, int $tokensIn = 100, int $tokensOut = 200, string $model = 'fake'): self
     {
-        $this->queue[] = new LlmResponse($content, 'fake', $tokensIn, $tokensOut);
+        $this->queue[] = new LlmResponse($content, $model, $tokensIn, $tokensOut);
 
         return $this;
     }

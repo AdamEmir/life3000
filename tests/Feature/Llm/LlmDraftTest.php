@@ -78,7 +78,7 @@ it('keeps the photo of a draft already saved', function () {
     $user = User::factory()->create();
     Storage::disk('local')->put("users/{$user->id}/meals/a.jpg", 'x');
     $draft = readyDraft($user, LlmTask::MealPhoto, ['foods' => []], "users/{$user->id}/meals/a.jpg");
-    $draft->markConsumed();
+    $draft->forceFill(['consumed_at' => now()])->save();
 
     $this->actingAs($user)->deleteJson(route('llm.drafts.destroy', $draft))->assertNoContent();
 

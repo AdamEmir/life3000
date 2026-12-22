@@ -56,10 +56,11 @@ class LlmCaller
      */
     private function decode(string $content): ?array
     {
-        $text = trim($content);
-        $text = trim((string) preg_replace('/^```(?:json)?\s*|\s*```$/i', '', $text));
+        $text = trim((string) preg_replace('/^```(?:json)?\s*/i', '', trim($content)));
 
-        if (! str_starts_with($text, '{')) {
+        $data = $this->asObject($text);
+
+        if ($data === null) {
             $from = strpos($text, '{');
             $to = strrpos($text, '}');
 
@@ -67,9 +68,19 @@ class LlmCaller
                 return null;
             }
 
-            $text = substr($text, $from, $to - $from + 1);
+            $data = $this->asObject(substr($text, $from, $to - $from + 1));
         }
 
+        return $data;
+    }
+
+    /**
+     * Decode text that must be a JSON object; null for anything else (lists, scalars, invalid JSON).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function asObject(string $text): ?array
+    {
         $data = json_decode($text, true);
 
         if (! is_array($data) || ($data !== [] && array_is_list($data))) {
@@ -94,7 +105,7 @@ class LlmCaller
         LlmRequest::query()->create([
             'user_id' => $user?->id,
             'task' => $options->task->value,
-            'model' => $model,
+            'model' => mb_substr($model, 0, 100),
             'tokens_in' => $tokensIn,
             'tokens_out' => $tokensOut,
             'ms' => (int) round((hrtime(true) - $start) / 1_000_000),

@@ -37,7 +37,18 @@ it('reads JSON wrapped in a code fence or prose', function (string $answer) {
     "```json\n{\"a\":1}\n```",
     "```\n{\"a\":1}\n```",
     'Here you go: {"a":1} Enjoy',
+    "{\"a\":1}\nNote: estimates only.",
+    "```json\n{\"a\":1}\n```\nHope this helps!",
+    "Sure!\n{\"a\":1}",
 ]);
+
+it('logs only the first 100 characters of a long model id', function () {
+    fakeLlm()->respondWith('{"foods":[]}', model: str_repeat('m', 150));
+
+    callJson();
+
+    expect(LlmRequest::query()->sole()->model)->toHaveLength(100);
+});
 
 it('logs and refuses an answer that is not JSON', function (string $answer) {
     fakeLlm()->respondWith($answer);

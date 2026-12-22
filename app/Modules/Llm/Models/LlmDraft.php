@@ -93,17 +93,6 @@ class LlmDraft extends Model
     }
 
     /**
-     * Note that a saved meal or record took over the draft, so its photo is kept; set once.
-     */
-    public function markConsumed(): void
-    {
-        if ($this->consumed_at === null) {
-            $this->consumed_at = CarbonImmutable::now();
-            $this->save();
-        }
-    }
-
-    /**
      * True when the draft has waited for the worker longer than llm.draft_stale_after_s.
      */
     public function isStale(CarbonImmutable $now): bool

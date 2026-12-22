@@ -42,6 +42,7 @@
         <env name="LLM_MODEL_MEAL_TEXT" value="" force="true"/>
         <env name="LLM_MODEL_MEAL_PHOTO" value="" force="true"/>
         <env name="LLM_MODEL_SERVICE_RECEIPT" value="" force="true"/>
+        <env name="LLM_PHOTO_DISK" value="" force="true"/>
         <!-- Laravel reads $_SERVER before $_ENV; a shell-exported OLLAMA_* must never reach tests -->
         <server name="OLLAMA_BASE_URL" value=""/>
         <server name="OLLAMA_USERNAME" value=""/>
@@ -53,5 +54,6 @@
         <server name="LLM_MODEL_MEAL_TEXT" value=""/>
         <server name="LLM_MODEL_MEAL_PHOTO" value=""/>
         <server name="LLM_MODEL_SERVICE_RECEIPT" value=""/>
+        <server name="LLM_PHOTO_DISK" value=""/>
     </php>
 </phpunit>
