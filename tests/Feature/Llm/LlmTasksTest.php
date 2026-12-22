@@ -110,3 +110,11 @@ it('fails on a receipt with nothing on it', function () {
         null, 'users/1/receipts/a.jpg', ['engine_oil' => 'Engine oil'], CarbonImmutable::parse('2026-12-22'),
     )))->toBe(LlmFailure::NothingFound);
 });
+
+it('asks every meal task for reasoning and the receipt for none', function () {
+    foreach ([EstimateMealFromText::PROMPT, EstimateMealFromPhoto::PROMPT] as $prompt) {
+        expect($prompt)->toContain('"reasoning"')->toContain('"portion"');
+    }
+
+    expect(ParseServiceReceipt::PROMPT)->not->toContain('reasoning')->not->toContain('portion');
+});

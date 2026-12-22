@@ -90,8 +90,8 @@ final class FakeLlmClient implements LlmClient
     private function canned(LlmTask $task): string
     {
         return match ($task) {
-            LlmTask::MealText => '{"foods":[{"name":"Roti canai","quantity":2,"unit":"piece","kcal":620,"protein_g":12,"carbs_g":80,"fat_g":26,"confidence":0.8},{"name":"Teh tarik","quantity":1,"unit":"cup","kcal":180,"protein_g":4,"carbs_g":30,"fat_g":5,"confidence":0.7}]}',
-            LlmTask::MealPhoto => '{"foods":[{"name":"Nasi lemak","quantity":1,"unit":"plate","kcal":650,"protein_g":18,"carbs_g":80,"fat_g":28,"confidence":0.6},{"name":"Fried egg","quantity":1,"unit":"piece","kcal":90,"protein_g":6,"carbs_g":0.5,"fat_g":7,"confidence":0.5}]}',
+            LlmTask::MealText => '{"foods":[{"name":"Roti canai","quantity":2,"unit":"piece","kcal":620,"protein_g":12,"carbs_g":80,"fat_g":26,"confidence":0.8,"portion":"2 pieces, about 200 g","reasoning":{"kcal":"About 310 kcal a piece, cooked with oil and ghee.","protein":"Wheat flour dough, about 6 g a piece.","carbs":"Mostly flour, about 40 g a piece.","fat":"Oil and ghee in the dough and on the griddle."}},{"name":"Teh tarik","quantity":1,"unit":"cup","kcal":180,"protein_g":4,"carbs_g":30,"fat_g":5,"confidence":0.7}]}',
+            LlmTask::MealPhoto => '{"foods":[{"name":"Nasi lemak","quantity":1,"unit":"plate","kcal":650,"protein_g":18,"carbs_g":80,"fat_g":28,"confidence":0.6,"portion":"1 plate, about 350 g","reasoning":{"kcal":"Coconut rice, sambal, anchovies and peanuts.","protein":"Anchovies, peanuts and a little from the rice.","carbs":"Mostly the rice, about 1.5 cups.","fat":"Coconut milk in the rice and oil in the sambal."}},{"name":"Fried egg","quantity":1,"unit":"piece","kcal":90,"protein_g":6,"carbs_g":0.5,"fat_g":7,"confidence":0.5,"portion":"1 egg fried in oil","reasoning":{"kcal":"One egg plus about a teaspoon of oil.","protein":"About 6 g in one egg.","carbs":"Almost none in an egg.","fat":"The yolk and the frying oil."}}]}',
             LlmTask::ServiceReceipt => json_encode([
                 'serviced_on' => now('Asia/Kuala_Lumpur')->toDateString(),
                 'odometer_km' => 52340,

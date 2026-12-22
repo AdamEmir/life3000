@@ -20,8 +20,8 @@ return [
     'password' => env('OLLAMA_PASSWORD') ?: null,
     'timeout_ms' => (int) (env('OLLAMA_TIMEOUT_MS') ?: 60000),
 
-    // Reasoning tokens count against this; below ~4000 the answer can come back empty.
-    'max_tokens' => 6000,
+    // Reasoning tokens count against this; below ~4000 the answer can come back empty, so it never goes lower.
+    'max_tokens' => max(4000, (int) (env('LLM_MAX_TOKENS') ?: 6000)),
     'temperature' => 0.2,
 
     'models' => [

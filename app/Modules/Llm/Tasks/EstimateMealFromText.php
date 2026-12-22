@@ -15,11 +15,9 @@ use App\Modules\Llm\Services\LlmCaller;
  */
 class EstimateMealFromText
 {
-    public const PROMPT = <<<'TXT'
-You estimate the nutrition of food eaten in Malaysia. Answer with JSON only, exactly this shape:
-{"foods":[{"name":string,"quantity":number,"unit":string|null,"kcal":integer,"protein_g":number,"carbs_g":number,"fat_g":number,"confidence":number}]}
-kcal, protein_g, carbs_g and fat_g are totals for the quantity eaten. confidence is between 0 and 1. Keep the food names the user wrote. If there is no food, answer {"foods":[]}.
-TXT;
+    public const PROMPT = "You estimate the nutrition of food eaten in Malaysia. Answer with JSON only, exactly this shape:\n"
+        .MealPrompt::SHAPE."\n"
+        .MealPrompt::RULES.' Keep the food names the user wrote.';
 
     public function __construct(private readonly LlmCaller $caller) {}
 

@@ -16,11 +16,9 @@ use App\Modules\Llm\Services\PhotoStore;
  */
 class EstimateMealFromPhoto
 {
-    public const PROMPT = <<<'TXT'
-You estimate the nutrition of food eaten in Malaysia. Identify each food and drink in the photo. Answer with JSON only, exactly this shape:
-{"foods":[{"name":string,"quantity":number,"unit":string|null,"kcal":integer,"protein_g":number,"carbs_g":number,"fat_g":number,"confidence":number}]}
-kcal, protein_g, carbs_g and fat_g are totals for the quantity eaten. confidence is between 0 and 1. If there is no food, answer {"foods":[]}.
-TXT;
+    public const PROMPT = "You estimate the nutrition of food eaten in Malaysia. Identify each food and drink in the photo. Answer with JSON only, exactly this shape:\n"
+        .MealPrompt::SHAPE."\n"
+        .MealPrompt::RULES;
 
     public function __construct(private readonly LlmCaller $caller, private readonly PhotoStore $photos) {}
 
