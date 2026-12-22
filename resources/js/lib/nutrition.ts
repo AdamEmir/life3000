@@ -1,3 +1,4 @@
+import type { FoodEstimate } from '@/types/llm';
 import type { FoodDraft, MealType, SavedFood } from '@/types/nutrition';
 
 /** The meal types in their order within a day (MealType::rank). */
@@ -70,6 +71,33 @@ export function foodFromSaved(food: SavedFood, servings: number): FoodDraft {
         carbs_g: String(round(servings * food.carbsG, 1)),
         fat_g: String(round(servings * food.fatG, 1)),
     };
+}
+
+/** Below this AI confidence a food row is marked "Check this". */
+export const LOW_CONFIDENCE = 0.6;
+
+/**
+ * A food row from an AI estimate: its numbers as strings (kcal whole, grams 1 dp, quantity 2 dp, as the server
+ * clamped them), unit '' when none, and its confidence kept in ai_confidence ('' when the model gave none).
+ */
+export function foodFromEstimate(food: FoodEstimate): FoodDraft {
+    return {
+        name: food.name,
+        quantity: String(round(food.quantity, 2)),
+        unit: food.unit ?? '',
+        kcal: String(Math.round(food.kcal)),
+        protein_g: String(round(food.proteinG, 1)),
+        carbs_g: String(round(food.carbsG, 1)),
+        fat_g: String(round(food.fatG, 1)),
+        ai_confidence: food.confidence === null ? '' : String(food.confidence),
+    };
+}
+
+/** Whether a row's AI confidence is set and below LOW_CONFIDENCE. */
+export function isLowConfidence(food: FoodDraft): boolean {
+    const confidence = food.ai_confidence ?? '';
+
+    return confidence !== '' && Number(confidence) < LOW_CONFIDENCE;
 }
 
 /**

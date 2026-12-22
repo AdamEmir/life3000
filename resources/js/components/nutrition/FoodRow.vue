@@ -15,7 +15,8 @@ type Field = keyof FoodDraft;
 /**
  * One food of the meal form: name and kcal always shown; quantity, unit and protein / carbs / fat behind
  * "Details", which opens itself when one of those fields has an error. "Save to My foods" posts the row as one
- * serving; its errors are shown in the row, beside the field they are about.
+ * serving; its errors are shown in the row, beside the field they are about. A low-confidence AI food carries a
+ * "Check this" badge beside its name, which also describes the name field.
  */
 const props = defineProps<{
     /** 0-based position, for the row's accessible name. */
@@ -25,6 +26,8 @@ const props = defineProps<{
     /** The meal form's errors for this row (from foods.N.*). */
     errors: Partial<Record<Field, string>>;
     canRemove: boolean;
+    /** An AI estimate below LOW_CONFIDENCE: show "Check this". */
+    lowConfidence?: boolean;
 }>();
 const emit = defineEmits<{ remove: [] }>();
 
@@ -108,9 +111,18 @@ function saveToMyFoods() {
 
         <div class="grid grid-cols-[1fr_6rem] gap-2">
             <div class="grid content-start gap-1">
-                <Label :for="`${idPrefix}-name`" class="text-xs">{{
-                    $t('Name')
-                }}</Label>
+                <div class="flex items-center gap-2">
+                    <Label :for="`${idPrefix}-name`" class="text-xs">{{
+                        $t('Name')
+                    }}</Label>
+                    <span
+                        v-if="lowConfidence"
+                        :id="`${idPrefix}-check`"
+                        class="inline-flex shrink-0 items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-amber-950 dark:bg-amber-400/20 dark:text-amber-100"
+                        data-low-confidence
+                        >{{ $t('Check this') }}</span
+                    >
+                </div>
                 <Input
                     :id="`${idPrefix}-name`"
                     v-model="food.name"
@@ -118,6 +130,9 @@ function saveToMyFoods() {
                     autocomplete="off"
                     class="h-11"
                     :aria-invalid="error('name') ? 'true' : undefined"
+                    :aria-describedby="
+                        lowConfidence ? `${idPrefix}-check` : undefined
+                    "
                     required
                 />
                 <InputError :message="error('name')" />
