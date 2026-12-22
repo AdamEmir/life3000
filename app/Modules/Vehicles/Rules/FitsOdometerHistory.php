@@ -3,12 +3,11 @@
 namespace App\Modules\Vehicles\Rules;
 
 use App\Modules\Vehicles\Models\Vehicle;
+use App\Support\DisplayDate;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Collection;
-use IntlDateFormatter;
-use IntlDatePatternGenerator;
 use Throwable;
 
 /**
@@ -54,7 +53,7 @@ class FitsOdometerHistory implements ValidationRule
 
         $km = (int) $value;
         $points = $this->points();
-        $params = fn (array $p) => ['km' => number_format($p[1]), 'date' => self::displayDate($p[0])];
+        $params = fn (array $p) => ['km' => number_format($p[1]), 'date' => DisplayDate::format($p[0])];
 
         $earlier = $points->filter(fn (array $p) => $p[0] < $on)->sortBy(fn (array $p) => [-$p[1], $p[0]])->first();
         if ($earlier !== null && $km < $earlier[1]) {
@@ -75,23 +74,6 @@ class FitsOdometerHistory implements ValidationRule
         if ($sameDay !== null && abs($sameDay[1] - $km) > self::SAME_DAY_TOLERANCE_KM) {
             $fail(__('Must be close to :km km: that was recorded on :date.', $params($sameDay)));
         }
-    }
-
-    /**
-     * A Y-m-d date as the pages show it in the current language ("Dec 1, 2026", "1 Dis 2026").
-     *
-     * Uses ICU's day, short month and year skeleton, the same as formatDate() in resources/js/lib/format.ts.
-     */
-    private static function displayDate(string $ymd): string
-    {
-        $locale = app()->getLocale();
-        $pattern = (new IntlDatePatternGenerator($locale))->getBestPattern('yMMMd');
-        $formatter = $pattern === false
-            ? new IntlDateFormatter($locale, IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE, 'UTC')
-            : new IntlDateFormatter($locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', null, $pattern);
-        $formatted = $formatter->format(CarbonImmutable::parse($ymd, 'UTC'));
-
-        return $formatted === false ? $ymd : $formatted;
     }
 
     /**

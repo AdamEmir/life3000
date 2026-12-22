@@ -1,11 +1,19 @@
 <?php
 
+use App\Modules\Nutrition\Reminders\MealLogNudge;
+use App\Modules\Vehicles\Reminders\ServiceDueReminders;
+use App\Modules\Weight\Reminders\WeighInNudge;
+
 return [
 
     /*
-    | Reminder sources: classes that find what is due for a user. Filled in by the scheduler task.
+    | Reminder sources: classes that find what is due for a user. Order is the order shown in Settings.
     */
-    'sources' => [],
+    'sources' => [
+        ServiceDueReminders::class,
+        WeighInNudge::class,
+        MealLogNudge::class,
+    ],
 
     /*
     | Local-time window (in the user's time zone) in which event reminders are sent.
