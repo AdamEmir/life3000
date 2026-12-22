@@ -190,5 +190,12 @@ return [
         'target_fat_g' => 'sasaran lemak',
         'sex' => 'jantina',
         'goal' => 'matlamat',
+        'odometer_km' => 'odometer',
+        'km' => 'odometer',
+        'read_on' => 'tarikh',
+        'plate' => 'nombor plat',
+        'make' => 'jenama',
+        'model' => 'model',
+        'year' => 'tahun',
     ],
 ];

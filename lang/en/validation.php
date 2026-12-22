@@ -217,6 +217,13 @@ return [
         'target_fat_g' => 'fat target',
         'sex' => 'sex',
         'goal' => 'goal',
+        'odometer_km' => 'odometer',
+        'km' => 'odometer',
+        'read_on' => 'date',
+        'plate' => 'plate number',
+        'make' => 'make',
+        'model' => 'model',
+        'year' => 'year',
     ],
 
 ];
