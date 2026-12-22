@@ -3,6 +3,7 @@
 namespace App\Modules\Nutrition\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Llm\Services\LlmDrafts;
 use App\Modules\Nutrition\Data\SavedFoodData;
 use App\Modules\Nutrition\Enums\MealType;
 use App\Modules\Nutrition\Services\FoodDiary;
@@ -22,9 +23,9 @@ class FoodDayController extends Controller
      *
      * Props: date, today, previousDate, nextDate (null on today), meals (breakfast to snack), day (totals, targets,
      * remaining, kcal percent), suggestedMealType for the user's current local time and savedFoods (all of the
-     * user's, by name).
+     * user's, by name) and aiAvailable (whether an AI provider is configured).
      */
-    public function index(Request $request, FoodDiary $diary): Response
+    public function index(Request $request, FoodDiary $diary, LlmDrafts $drafts): Response
     {
         $user = $request->user();
         $today = $user->today();
@@ -39,6 +40,7 @@ class FoodDayController extends Controller
             'meals' => $food->meals,
             'day' => $food->day,
             'savedFoods' => $user->savedFoods()->orderByRaw('lower(name)')->get()->map(SavedFoodData::fromFood(...))->all(),
+            'aiAvailable' => $drafts->available(),
             'suggestedMealType' => MealType::suggestedAt(CarbonImmutable::now($user->timezone))->value,
         ]);
     }

@@ -28,6 +28,7 @@ class MealWriter
                 'meal_type' => $input->mealType,
                 'notes' => $input->notes,
                 'source' => $input->source,
+                'photo_path' => $input->photoPath,
             ]);
 
             if ($meal->wasRecentlyCreated) {
@@ -39,7 +40,7 @@ class MealWriter
     }
 
     /**
-     * Change a meal's date, type and notes and replace its foods; its source and client key never change.
+     * Change a meal's date, type and notes and replace its foods; its source, photo and client key never change.
      * One transaction.
      */
     public function update(Meal $meal, MealInput $input): Meal
@@ -69,6 +70,7 @@ class MealWriter
                 'protein_g' => $item->proteinG,
                 'carbs_g' => $item->carbsG,
                 'fat_g' => $item->fatG,
+                'ai_confidence' => $item->aiConfidence,
             ]);
         }
     }

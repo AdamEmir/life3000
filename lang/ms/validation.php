@@ -157,6 +157,9 @@ return [
     'ulid' => 'Ruangan :attribute mestilah ULID yang sah.',
     'uuid' => 'Ruangan :attribute mestilah UUID yang sah.',
     'custom' => [
+        'draft_id' => [
+            'exists' => 'This AI estimate has expired. Estimate again, or enter it yourself.',
+        ],
         'measured_on' => [
             'before_or_equal' => 'Tarikh tidak boleh pada masa hadapan.',
             'unique' => 'Anda sudah ada rekod berat untuk hari itu.',
@@ -231,6 +234,10 @@ return [
         'foods.*.protein_g' => 'protein',
         'foods.*.carbs_g' => 'karbohidrat',
         'foods.*.fat_g' => 'lemak',
+        'foods.*.ai_confidence' => 'confidence',
+        'text' => 'description',
+        'photo' => 'photo',
+        'draft_id' => 'AI estimate',
         'serving_quantity' => 'saiz hidangan',
         'serving_unit' => 'unit',
         'kcal' => 'kalori',

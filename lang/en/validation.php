@@ -181,6 +181,9 @@ return [
     */
 
     'custom' => [
+        'draft_id' => [
+            'exists' => 'This AI estimate has expired. Estimate again, or enter it yourself.',
+        ],
         'measured_on' => [
             'before_or_equal' => "The date can't be in the future.",
             'unique' => 'You already have a weight for that day.',
@@ -258,6 +261,10 @@ return [
         'foods.*.protein_g' => 'protein',
         'foods.*.carbs_g' => 'carbs',
         'foods.*.fat_g' => 'fat',
+        'foods.*.ai_confidence' => 'confidence',
+        'text' => 'description',
+        'photo' => 'photo',
+        'draft_id' => 'AI estimate',
         'serving_quantity' => 'serving size',
         'serving_unit' => 'unit',
         'kcal' => 'calories',
