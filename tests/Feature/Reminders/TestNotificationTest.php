@@ -42,6 +42,8 @@ it('limits test notifications', function () {
     $this->postJson(route('notifications.test'))->assertUnprocessable()->assertJsonValidationErrors('test');
     expect($this->postJson(route('notifications.test'))->json('errors.test.0'))->toContain('Try again');
 
+    Notification::assertSentToTimes($this->user, ReminderNotification::class, 5);
+
     $this->travel(11)->minutes();
     $this->postJson(route('notifications.test'))->assertRedirect();
 });

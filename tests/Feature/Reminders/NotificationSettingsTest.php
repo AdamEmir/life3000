@@ -89,3 +89,13 @@ it('ignores unknown types', function () {
 
     expect($this->user->reminderPreferences()->where('type', 'foo')->exists())->toBeFalse();
 });
+
+it('gives one message for a badly formatted time', function () {
+    $response = $this->actingAs($this->user)->putJson(route('notifications.update'), ['types' => [
+        'service_due' => ['enabled' => 1],
+        'weigh_in' => ['enabled' => 1, 'time' => '7:30am'],
+        'meal_log' => ['enabled' => 0, 'time' => '20:00'],
+    ]])->assertUnprocessable();
+
+    expect($response->json('errors.types\\.weigh_in\\.time') ?? $response->json('errors')['types.weigh_in.time'])->toHaveCount(1);
+});

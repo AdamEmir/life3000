@@ -35,6 +35,7 @@ class UpdateReminderPreferencesRequest extends FormRequest
 
             if ($source->kind() === ReminderKind::Nudge) {
                 $rules["types.{$type}.time"] = [
+                    'bail',
                     'nullable',
                     "required_if_accepted:types.{$type}.enabled",
                     'date_format:H:i',

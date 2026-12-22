@@ -3,6 +3,7 @@
 namespace App\Modules\Reminders\Http\Requests;
 
 use App\Modules\Reminders\Rules\PushServiceEndpoint;
+use App\Modules\Reminders\Services\PushSetup;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -21,6 +22,14 @@ class StorePushDeviceRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * Answer 404 before validating when push is not set up, so a malformed payload cannot reveal anything.
+     */
+    protected function prepareForValidation(): void
+    {
+        abort_unless(app(PushSetup::class)->available(), 404);
     }
 
     /**
@@ -55,18 +64,5 @@ class StorePushDeviceRequest extends FormRequest
                 $validator->errors()->add('endpoint', __('You can get notifications on up to :max devices. Remove one first.', ['max' => $max]));
             }
         }];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function attributes(): array
-    {
-        return [
-            'endpoint' => __('device'),
-            'keys.p256dh' => __('device key'),
-            'keys.auth' => __('device key'),
-            'content_encoding' => __('encoding'),
-        ];
     }
 }

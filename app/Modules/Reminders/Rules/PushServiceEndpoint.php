@@ -17,13 +17,15 @@ class PushServiceEndpoint implements ValidationRule
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $parts = is_string($value) ? parse_url($value) : false;
+        $parts = is_string($value) && ! str_contains($value, '\\') ? parse_url($value) : false;
+        $host = is_array($parts) ? strtolower((string) ($parts['host'] ?? '')) : '';
 
         $valid = is_array($parts)
             && ($parts['scheme'] ?? null) === 'https'
             && ! isset($parts['port']) && ! isset($parts['user']) && ! isset($parts['pass'])
-            && isset($parts['host'])
-            && Str::is((array) config('reminders.push_hosts'), strtolower($parts['host']));
+            && stripos((string) $value, '//'.$host.':') === false
+            && preg_match('/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/', $host) === 1
+            && Str::is((array) config('reminders.push_hosts'), $host);
 
         if (! $valid) {
             $fail(__("This isn't a supported push service."));
