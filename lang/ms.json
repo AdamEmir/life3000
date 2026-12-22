@@ -4,7 +4,6 @@
     "2FA recovery codes": "Kod pemulihan 2FA",
     "3M": "3B",
     "7-day average": "Purata 7 hari",
-    ":days days late": "lewat :days hari",
     ":km a day": ":km sehari",
     ":km left": "tinggal :km",
     ":km over": "terlebih :km",
@@ -129,8 +128,6 @@
     "Every (km)": "Setiap (km)",
     "Every (months)": "Setiap (bulan)",
     "Every :km": "Setiap :km",
-    "Every :km or :months months": "Setiap :km atau :months bulan",
-    "Every :months months": "Setiap :months bulan",
     "Fat (g)": "Lemak (g)",
     "Female": "Perempuan",
     "Forgot password": "Lupa kata laluan",
@@ -349,5 +346,8 @@
     "login using a recovery code": "log masuk menggunakan kod pemulihan",
     "login using an authentication code": "log masuk menggunakan kod pengesahan",
     "or you can": "atau anda boleh",
-    "or, enter the code manually": "atau, masukkan kod secara manual"
+    "or, enter the code manually": "atau, masukkan kod secara manual",
+    "{1} :count day late|[2,*] :count days late": "{1} lewat :count hari|[2,*] lewat :count hari",
+    "{1} Every :count month|[2,*] Every :count months": "{1} Setiap :count bulan|[2,*] Setiap :count bulan",
+    "{1} Every :km or :count month|[2,*] Every :km or :count months": "{1} Setiap :km atau :count bulan|[2,*] Setiap :km atau :count bulan"
 }
