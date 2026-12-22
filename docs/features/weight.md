@@ -29,3 +29,9 @@ Log your weight and see the trend. Module: `app/Modules/Weight`; page: `resource
   empty when no such entry exists.
 - **Ownership.** Every query goes through `$user->weightEntries()`; another user's entry id is a 404.
 - Metric only; weight is stored as `decimal(5,2)`.
+
+## Weigh-in reminder (M6)
+
+`WeighInNudge` (`app/Modules/Weight/Reminders`) is an optional daily push, off by default and set to 07:00, at a time the
+user picks. It is sent only when no weight is logged for the user's local day, and tapping it opens Weight. See
+[Reminders](reminders.md).

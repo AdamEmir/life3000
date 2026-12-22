@@ -7,6 +7,8 @@ use App\Modules\Llm\Models\LlmRequest;
 use App\Modules\Nutrition\Models\Meal;
 use App\Modules\Nutrition\Models\SavedFood;
 use App\Modules\Profile\Models\Profile;
+use App\Modules\Reminders\Models\ReminderPreference;
+use App\Modules\Reminders\Models\SentReminder;
 use App\Modules\Vehicles\Models\ServiceType;
 use App\Modules\Vehicles\Models\Vehicle;
 use App\Modules\Weight\Models\WeightEntry;
@@ -25,6 +27,7 @@ use Illuminate\Support\Carbon;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use NotificationChannels\WebPush\HasPushSubscriptions;
 
 /**
  * @property int $id
@@ -40,13 +43,15 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ *
+ * Uses HasPushSubscriptions: pushSubscriptions(), updatePushSubscription(), deletePushSubscription().
  */
 #[Fillable(['name', 'email', 'password', 'timezone', 'locale'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, HasPushSubscriptions, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
      * Get the attributes that should be cast.
@@ -176,5 +181,25 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function profile(): HasOne
     {
         return $this->hasOne(Profile::class);
+    }
+
+    /**
+     * The user's saved reminder choices (a type without a row uses its source defaults).
+     *
+     * @return HasMany<ReminderPreference, $this>
+     */
+    public function reminderPreferences(): HasMany
+    {
+        return $this->hasMany(ReminderPreference::class);
+    }
+
+    /**
+     * The reminders already sent to the user (the send-once log).
+     *
+     * @return HasMany<SentReminder, $this>
+     */
+    public function sentReminders(): HasMany
+    {
+        return $this->hasMany(SentReminder::class);
     }
 }

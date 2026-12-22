@@ -51,11 +51,11 @@ first and installs to the home screen as a Progressive Web App, while the same a
 
 AI logging (M5) removes typing: describe or photograph a meal to get its calories and macros, or scan a workshop
 receipt to create a service record. AI output is always shown as an editable draft and never saved without the
-user's confirmation. Reminders (M6) and insights with a chat over your own history (M7) are still to come.
+user's confirmation. Reminders (M6) send a push notification when a car service is due, plus optional nudges to log your weight and food. Insights with a chat over your own history (M7) are still to come.
 
 ## Features
 
-Milestones 1–5 (foundation, weight, vehicles, nutrition and AI logging) are complete.
+Milestones 1–6 (foundation, weight, vehicles, nutrition, AI logging and reminders) are complete.
 
 | Area                         | What it does                                                                                                                                                                                                                                                                                                                      |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -67,6 +67,7 @@ Milestones 1–5 (foundation, weight, vehicles, nutrition and AI logging) are co
 | **Food**                     | Log meals as a list of foods with kcal and macros, save foods you eat often to re-add in a tap, and see each day (and the days before it) as a kcal ring and macro bars against your targets.                                                                                                                                     |
 | **Car**                      | Cars with odometer readings, a service catalogue and per-car schedules. Shows what is due next by km or date (whichever comes first), with an estimated date from your km per day, plus a service history with costs in ringgit.                                                                                                  |
 | **AI logging**               | Describe or photograph a meal to fill the food form, or photograph a workshop receipt to fill a service record. The AI only drafts: you check the numbers and press Save. "Fix with AI" corrects a meal estimate from a typed note, and each AI food can explain its numbers. See [`docs/features/llm.md`](docs/features/llm.md). |
+| **Reminders**                | Web push notifications on the devices you choose: a car service due soon or overdue, and optional daily nudges to log your weight or food at a time you pick. Tapping one opens the page; logging out turns them off for that browser. See [`docs/features/reminders.md`](docs/features/reminders.md).                            |
 | **Mobile-first UI**          | Bottom tabs on phones and a sidebar on desktop, light and dark themes, motion that respects _reduce motion_, and WCAG 2.2 AA targets.                                                                                                                                                                                             |
 | **Installable PWA**          | Web app manifest, service worker and offline page. Pages and user data are never cached on the device.                                                                                                                                                                                                                            |
 | **Landing page**             | What Life3000 does, with screenshots and install steps, in English or Bahasa Melayu (guests can switch).                                                                                                                                                                                                                          |
@@ -77,15 +78,15 @@ Milestones 1–5 (foundation, weight, vehicles, nutrition and AI logging) are co
 
 ## Roadmap
 
-| Milestone | Scope                                                                                           | Status  |
-| --------- | ----------------------------------------------------------------------------------------------- | ------- |
-| M1        | Foundation: auth, EN/BM, time zones, app shell, PWA, body profile and targets, Today            | ✅ Done |
-| M2        | Weight log, trend chart, history                                                                | ✅ Done |
-| M3        | Vehicles: odometer, service schedules, service records, next service due by km or date          | ✅ Done |
-| M4        | Nutrition: meals, food items, saved foods, daily totals against targets                         | ✅ Done |
-| M5        | LLM layer: meal from text, meal from photo, receipt scan (provider-agnostic, OpenAI-compatible) | ✅ Done |
-| M6        | Reminders: web push for services due and optional logging nudges                                | Planned |
-| M7        | Insights: weekly summary and chat over your own data                                            | Planned |
+| Milestone | Scope                                                                                           | Status                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| M1        | Foundation: auth, EN/BM, time zones, app shell, PWA, body profile and targets, Today            | ✅ Done                                                                                                              |
+| M2        | Weight log, trend chart, history                                                                | ✅ Done                                                                                                              |
+| M3        | Vehicles: odometer, service schedules, service records, next service due by km or date          | ✅ Done                                                                                                              |
+| M4        | Nutrition: meals, food items, saved foods, daily totals against targets                         | ✅ Done                                                                                                              |
+| M5        | LLM layer: meal from text, meal from photo, receipt scan (provider-agnostic, OpenAI-compatible) | ✅ Done                                                                                                              |
+| M6        | Reminders: web push for services due and optional logging nudges                                | ✅ Done (the real-device push test is still pending, see [`docs/features/reminders.md`](docs/features/reminders.md)) |
+| M7        | Insights: weekly summary and chat over your own data                                            | Planned                                                                                                              |
 
 The full product design is in [`docs/superpowers/specs/2026-12-21-life3000-design.md`](docs/superpowers/specs/2026-12-21-life3000-design.md).
 
@@ -118,6 +119,8 @@ app/
 │   │   ├── Data/  Enums/  Http/  Models/  Services/
 │   │   └── routes.php
 │   ├── Nutrition/      meals, foods, saved foods, daily totals (DailyTotals, FoodDiary, MealWriter)
+│   │   └── …same layout
+│   ├── Reminders/      web push devices, preferences, the dispatcher (ReminderSource classes live in each module's Reminders/)
 │   │   └── …same layout
 │   ├── Vehicles/       cars, odometer, service catalogue, schedules, records (NextServiceCalculator)
 │   │   └── …same layout, plus Rules/
@@ -166,6 +169,7 @@ createdb life3000_test
 cp .env.example .env            # set DB_USERNAME / DB_PASSWORD for your Postgres
 composer install
 php artisan key:generate
+php artisan webpush:vapid      # once: writes the VAPID keys for push to .env; never change them afterwards
 cp .env .env.testing            # then set DB_DATABASE=life3000_test
 
 npm ci
@@ -187,20 +191,26 @@ AI estimates run in the queue, so the queue listener started by `composer dev` m
 `php artisan queue:work --tries=1 --timeout=85`). Without `OLLAMA_BASE_URL` the AI features are hidden in production; in
 local development `LLM_DRIVER=fake` answers with canned results.
 
+Push reminders need a production build: the service worker registers only in production builds, so under `composer dev`
+"Turn on for this device" cannot work (use `npm run build`). They also need `https` and `VAPID_SUBJECT=mailto:…`
+(Apple requires it). `composer dev` runs the queue listener but not the scheduler: run `php artisan schedule:work`, or
+`php artisan reminders:dispatch` for one pass. See [`docs/features/reminders.md`](docs/features/reminders.md).
+
 With `MAIL_MAILER=log`, verification and password-reset links are written to `storage/logs/laravel.log`.
 
 ## Configuration
 
 These are the settings beyond Laravel's defaults:
 
-| Variable          | Purpose                                                                                                                       |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `APP_URL`         | Public URL. Use `https://` in every non-local environment.                                                                    |
-| `DB_*`            | PostgreSQL connection. For Supabase, use the Supavisor session pooler on port 5432.                                           |
-| `TRUSTED_PROXIES` | `*` or a comma-separated list of proxy IPs/CIDRs. Required behind a load balancer or reverse proxy so HTTPS is detected.      |
-| `MAIL_*`          | Outgoing mail for verification and password reset. Mail is sent in the user's language.                                       |
-| `OLLAMA_*`        | The AI server (`BASE_URL`, `USERNAME`, `PASSWORD`, `MODEL`, `TIMEOUT_MS`). Unset: the AI features are hidden.                 |
-| `LLM_*`           | `LLM_DRIVER`, `LLM_FAKE_DELAY_MS`, `LLM_MAX_TOKENS` and a model per task. See [`docs/features/llm.md`](docs/features/llm.md). |
+| Variable          | Purpose                                                                                                                                                                      |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`         | Public URL. Use `https://` in every non-local environment.                                                                                                                   |
+| `DB_*`            | PostgreSQL connection. For Supabase, use the Supavisor session pooler on port 5432.                                                                                          |
+| `TRUSTED_PROXIES` | `*` or a comma-separated list of proxy IPs/CIDRs. Required behind a load balancer or reverse proxy so HTTPS is detected.                                                     |
+| `MAIL_*`          | Outgoing mail for verification and password reset. Mail is sent in the user's language.                                                                                      |
+| `OLLAMA_*`        | The AI server (`BASE_URL`, `USERNAME`, `PASSWORD`, `MODEL`, `TIMEOUT_MS`). Unset: the AI features are hidden.                                                                |
+| `VAPID_*`         | `VAPID_SUBJECT` (`mailto:` address, required by Apple), `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. Created once by `php artisan webpush:vapid`. Unset: push is unavailable. |
+| `LLM_*`           | `LLM_DRIVER`, `LLM_FAKE_DELAY_MS`, `LLM_MAX_TOKENS` and a model per task. See [`docs/features/llm.md`](docs/features/llm.md).                                                |
 
 ## Testing and quality
 
@@ -234,8 +244,11 @@ A production checklist:
     php artisan migrate --force
     php artisan config:cache && php artisan route:cache && php artisan view:cache
     ```
-4. Run a queue worker (`php artisan queue:work --tries=1 --timeout=85`) and the scheduler (`php artisan schedule:run`
-   every minute); M5 uses it to prune AI drafts (typed text, results, unsaved photos) daily after 24 hours.
+4. Generate the VAPID keys once per environment with `php artisan webpush:vapid` and keep them (changing them
+   disconnects every registered device), and set `VAPID_SUBJECT`.
+5. Run a queue worker (`php artisan queue:work --tries=1 --timeout=85`; it also sends the push reminders) and the
+   scheduler (`php artisan schedule:run` every minute). The scheduler prunes AI drafts (typed text, results, unsaved
+   photos) and the reminder log daily, and sends reminders every 15 minutes.
 
 **Supabase.** Supabase works as the PostgreSQL database while Laravel keeps authentication. Connect through the
 Supavisor session pooler on port 5432. Supabase Storage is S3-compatible and can hold meal and receipt photos
@@ -266,20 +279,21 @@ To report a security issue, contact the maintainer privately rather than opening
 
 ## Documentation
 
-| Document                                                               | Contents                                            |
-| ---------------------------------------------------------------------- | --------------------------------------------------- |
-| [`docs/architecture.md`](docs/architecture.md)                         | Structure, rules for new code, decisions            |
-| [`docs/features/weight.md`](docs/features/weight.md)                   | Weight log, trend calculation, ranges               |
-| [`docs/features/nutrition.md`](docs/features/nutrition.md)             | Meals, saved foods, how daily totals are read       |
-| [`docs/features/llm.md`](docs/features/llm.md)                         | AI estimates: the draft flow, limits, photos        |
-| [`docs/features/vehicles.md`](docs/features/vehicles.md)               | Cars, service schedules, the next-due rule          |
-| [`docs/features/profile-targets.md`](docs/features/profile-targets.md) | Body profile and target formula                     |
-| [`docs/features/ui-motion.md`](docs/features/ui-motion.md)             | Motion tokens, effects and reduced-motion behaviour |
-| [`docs/git-workflow.md`](docs/git-workflow.md)                         | Branches, releases and versioning                   |
-| [`CHANGELOG.md`](CHANGELOG.md)                                         | Change history                                      |
-| [`docs/releases/`](docs/releases/)                                     | Release notes                                       |
-| [`docs/superpowers/specs/`](docs/superpowers/specs/)                   | Product design                                      |
-| [`docs/superpowers/plans/`](docs/superpowers/plans/)                   | Milestone implementation plans                      |
+| Document                                                               | Contents                                               |
+| ---------------------------------------------------------------------- | ------------------------------------------------------ |
+| [`docs/architecture.md`](docs/architecture.md)                         | Structure, rules for new code, decisions               |
+| [`docs/features/weight.md`](docs/features/weight.md)                   | Weight log, trend calculation, ranges                  |
+| [`docs/features/nutrition.md`](docs/features/nutrition.md)             | Meals, saved foods, how daily totals are read          |
+| [`docs/features/llm.md`](docs/features/llm.md)                         | AI estimates: the draft flow, limits, photos           |
+| [`docs/features/vehicles.md`](docs/features/vehicles.md)               | Cars, service schedules, the next-due rule             |
+| [`docs/features/reminders.md`](docs/features/reminders.md)             | Push reminders: engine, setup, security, adding a type |
+| [`docs/features/profile-targets.md`](docs/features/profile-targets.md) | Body profile and target formula                        |
+| [`docs/features/ui-motion.md`](docs/features/ui-motion.md)             | Motion tokens, effects and reduced-motion behaviour    |
+| [`docs/git-workflow.md`](docs/git-workflow.md)                         | Branches, releases and versioning                      |
+| [`CHANGELOG.md`](CHANGELOG.md)                                         | Change history                                         |
+| [`docs/releases/`](docs/releases/)                                     | Release notes                                          |
+| [`docs/superpowers/specs/`](docs/superpowers/specs/)                   | Product design                                         |
+| [`docs/superpowers/plans/`](docs/superpowers/plans/)                   | Milestone implementation plans                         |
 
 ## License
 

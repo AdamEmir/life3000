@@ -279,6 +279,10 @@ return [
         'protein_g' => 'protein',
         'carbs_g' => 'carbs',
         'fat_g' => 'fat',
+        'endpoint' => 'device',
+        'keys.p256dh' => 'device key',
+        'keys.auth' => 'device key',
+        'content_encoding' => 'encoding',
     ],
 
 ];

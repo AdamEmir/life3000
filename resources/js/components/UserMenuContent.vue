@@ -8,6 +8,7 @@ import {
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
+import { forgetPushOnThisDevice } from '@/lib/push';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
@@ -18,6 +19,8 @@ type Props = {
 
 const handleLogout = () => {
     router.flushAll();
+    // Shared phone: the next person must not get this account's reminders. Not awaited; logout goes ahead.
+    void forgetPushOnThisDevice();
 };
 
 defineProps<Props>();

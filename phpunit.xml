@@ -44,6 +44,10 @@
         <env name="LLM_MODEL_MEAL_PHOTO" value="" force="true"/>
         <env name="LLM_MODEL_SERVICE_RECEIPT" value="" force="true"/>
         <env name="LLM_PHOTO_DISK" value="" force="true"/>
+        <env name="VAPID_SUBJECT" value="" force="true"/>
+        <env name="VAPID_PUBLIC_KEY" value="" force="true"/>
+        <env name="VAPID_PRIVATE_KEY" value="" force="true"/>
+        <env name="VAPID_PEM_FILE" value="" force="true"/>
         <!-- Laravel reads $_SERVER before $_ENV; a shell-exported OLLAMA_* must never reach tests -->
         <server name="OLLAMA_BASE_URL" value=""/>
         <server name="OLLAMA_USERNAME" value=""/>
@@ -57,5 +61,9 @@
         <server name="LLM_MODEL_MEAL_PHOTO" value=""/>
         <server name="LLM_MODEL_SERVICE_RECEIPT" value=""/>
         <server name="LLM_PHOTO_DISK" value=""/>
+        <server name="VAPID_SUBJECT" value=""/>
+        <server name="VAPID_PUBLIC_KEY" value=""/>
+        <server name="VAPID_PRIVATE_KEY" value=""/>
+        <server name="VAPID_PEM_FILE" value=""/>
     </php>
 </phpunit>
