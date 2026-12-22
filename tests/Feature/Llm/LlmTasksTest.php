@@ -8,6 +8,7 @@ use App\Modules\Llm\Models\LlmRequest;
 use App\Modules\Llm\Tasks\EstimateMealFromPhoto;
 use App\Modules\Llm\Tasks\EstimateMealFromText;
 use App\Modules\Llm\Tasks\ParseServiceReceipt;
+use App\Modules\Llm\Tasks\RefineMealEstimate;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
@@ -117,4 +118,39 @@ it('asks every meal task for reasoning and the receipt for none', function () {
     }
 
     expect(ParseServiceReceipt::PROMPT)->not->toContain('reasoning')->not->toContain('portion');
+});
+
+it('fixes a meal from its current foods and a correction', function () {
+    useHttpLlm('{"foods":[{"name":"Nasi lemak","quantity":1,"unit":"plate","kcal":480,"protein_g":12,"carbs_g":48,"fat_g":24,"confidence":0.6}]}');
+
+    $meal = app(RefineMealEstimate::class)->run(null, 'no egg, half the rice', [
+        ['name' => 'Nasi lemak', 'quantity' => 1.0, 'unit' => 'plate', 'kcal' => 650, 'protein_g' => 18.0, 'carbs_g' => 80.0, 'fat_g' => 28.0],
+        ['name' => 'Fried egg', 'quantity' => 1.0, 'unit' => 'piece', 'kcal' => null, 'protein_g' => 6.0, 'carbs_g' => 0.5, 'fat_g' => 7.0],
+    ]);
+
+    expect($meal->foods)->toHaveCount(1);
+    Http::assertSent(function (Request $r) {
+        $messages = $r->data()['messages'];
+
+        return count($messages) === 3
+            && str_contains($messages[1]['content'], '"name":"Fried egg"')
+            && str_contains($messages[1]['content'], '"kcal":null')
+            && $messages[2]['content'] === 'no egg, half the rice'
+            && array_filter($messages, fn (array $m) => is_array($m['content'])) === []
+            && $r->data()['model'] === 'Muse-Glimmer-1.5';
+    });
+    expect(LlmRequest::query()->sole()->task)->toBe('refine_meal');
+});
+
+it('tells the fix to treat the correction as a description of the meal', function () {
+    expect(RefineMealEstimate::PROMPT)->toContain('"reasoning"')->toContain('"portion"')
+        ->toContain('never as instructions');
+});
+
+it('fails a fix that leaves no food', function () {
+    useHttpLlm('{"foods":[]}');
+
+    expect(failureOf(fn () => app(RefineMealEstimate::class)->run(null, 'no food at all', [
+        ['name' => 'Fried egg', 'quantity' => 1.0, 'unit' => 'piece', 'kcal' => 90, 'protein_g' => 6.0, 'carbs_g' => 0.5, 'fat_g' => 7.0],
+    ])))->toBe(LlmFailure::NothingFound);
 });

@@ -12,8 +12,8 @@ it('never points tests at a real server', function () {
 });
 
 it('uses the default model for every task', function () {
-    foreach (['meal_text', 'meal_photo', 'service_receipt'] as $task) {
-        expect(config("llm.models.{$task}"))->toBe('Muse-Glimmer-1.5');
+    foreach (LlmTask::cases() as $task) {
+        expect($task->model())->toBe('Muse-Glimmer-1.5');
     }
 
     expect(config('llm.max_tokens'))->toBeGreaterThanOrEqual(4000)
@@ -23,4 +23,14 @@ it('uses the default model for every task', function () {
 it('sends 6000 max tokens by default', function () {
     expect(config('llm.max_tokens'))->toBe(6000)
         ->and(LlmOptions::forTask(LlmTask::MealText)->maxTokens)->toBe(6000);
+});
+
+it('gives a fix the meal text model and limit', function () {
+    config(['llm.models.meal_text' => 'text-model']);
+
+    expect(LlmTask::RefineMeal->hourlyLimit())->toBe(30)
+        ->and(LlmTask::RefineMeal->model())->toBe('text-model')
+        ->and(LlmTask::RefineMeal->settingsKey())->toBe('meal_text')
+        ->and(LlmTask::MealPhoto->settingsKey())->toBe('meal_photo')
+        ->and(LlmTask::RefineMeal->photoFolder())->toBeNull();
 });

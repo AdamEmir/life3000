@@ -271,6 +271,7 @@ return [
         'foods.*.ai_reasoning.scale' => 'AI notes',
         'text' => 'description',
         'photo' => 'photo',
+        'correction' => 'change',
         'draft_id' => 'AI estimate',
         'serving_quantity' => 'serving size',
         'serving_unit' => 'unit',

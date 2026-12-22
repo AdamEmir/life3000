@@ -244,6 +244,7 @@ return [
         'foods.*.ai_reasoning.scale' => 'AI notes',
         'text' => 'description',
         'photo' => 'photo',
+        'correction' => 'change',
         'draft_id' => 'AI estimate',
         'serving_quantity' => 'saiz hidangan',
         'serving_unit' => 'unit',

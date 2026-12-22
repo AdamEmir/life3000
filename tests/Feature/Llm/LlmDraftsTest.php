@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Llm\Data\LlmDraftData;
 use App\Modules\Llm\Enums\LlmDraftStatus;
 use App\Modules\Llm\Enums\LlmFailure;
 use App\Modules\Llm\Enums\LlmTask;
@@ -196,4 +197,88 @@ it('compares draft times in the database at the right instant', function () {
         ->and(LlmDraft::query()->where('started_at', '>=', $cutoff)->pluck('id')->all())->toBe([$fresh->id])
         ->and($fresh->fresh()?->isStale(now()))->toBeFalse()
         ->and($stale->fresh()?->isStale(now()))->toBeTrue();
+});
+
+/**
+ * The foods a fix starts from, in the draft context shape.
+ *
+ * @return array{foods: list<array<string, mixed>>}
+ */
+function fixContext(): array
+{
+    return ['foods' => [['name' => 'Nasi lemak', 'quantity' => 1.0, 'unit' => 'plate', 'kcal' => 650, 'protein_g' => 18.0, 'carbs_g' => 80.0, 'fat_g' => 28.0]]];
+}
+
+it('runs a fix without a photo', function () {
+    Queue::fake();
+    $user = User::factory()->create();
+
+    $draft = app(LlmDrafts::class)->start($user, LlmTask::RefineMeal, 'no egg', UploadedFile::fake()->image('a.jpg'), fixContext());
+
+    expect($draft->photo_path)->toBeNull()
+        ->and($draft->context)->toEqual(fixContext())
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
+    Queue::assertPushed(RunLlmDraft::class, fn (RunLlmDraft $job) => $job->draftId === $draft->id);
+});
+
+it('runs a fix on the foods in its context', function () {
+    $fake = fakeLlm();
+    $user = User::factory()->create();
+
+    $draft = app(LlmDrafts::class)->start($user, LlmTask::RefineMeal, 'no egg', null, fixContext());
+
+    expect($draft->status)->toBe(LlmDraftStatus::Ready)
+        ->and($draft->result['foods'][0]['name'])->toBe('Nasi lemak')
+        ->and($draft->result['foods'][0]['kcal'])->toBe(480)
+        ->and($fake->calls()[0]['messages'][1]->text)->toContain('"name":"Nasi lemak"')
+        ->and($fake->calls()[0]['messages'][2]->text)->toBe('no egg');
+});
+
+it('fails a fix whose correction asks to fail', function () {
+    fakeLlm();
+    $user = User::factory()->create();
+
+    $draft = app(LlmDrafts::class)->start($user, LlmTask::RefineMeal, 'no egg [fail]', null, fixContext());
+
+    expect($draft->status)->toBe(LlmDraftStatus::Failed)
+        ->and($draft->error)->toBe(LlmFailure::Unavailable);
+});
+
+it('counts a fix against the meal text limit', function () {
+    Queue::fake();
+    config(['llm.limits.meal_text' => 2]);
+    $user = User::factory()->create();
+    $drafts = app(LlmDrafts::class);
+
+    $drafts->start($user, LlmTask::MealText, '2 roti canai', null);
+    $drafts->start($user, LlmTask::RefineMeal, 'only one', null, fixContext());
+
+    foreach ([LlmTask::MealText, LlmTask::RefineMeal] as $task) {
+        expect(fn () => $drafts->start($user, $task, 'again', null, fixContext()))->toThrow(LlmRateLimited::class);
+    }
+
+    expect($drafts->start($user, LlmTask::MealPhoto, null, UploadedFile::fake()->image('a.jpg'))->status)
+        ->toBe(LlmDraftStatus::Pending);
+});
+
+it('fails a fix that removes every food', function () {
+    fakeLlm()->respondWith('{"foods":[]}');
+    $user = User::factory()->create();
+
+    $draft = app(LlmDrafts::class)->start($user, LlmTask::RefineMeal, 'no food', null, fixContext());
+
+    expect($draft->status)->toBe(LlmDraftStatus::Failed)
+        ->and($draft->error)->toBe(LlmFailure::NothingFound)
+        ->and(LlmDraftData::fromDraft($draft)->message)->toBe('No food left after that fix. Try describing the change differently.');
+});
+
+it('runs a fix with an unreadable context as no foods', function () {
+    $fake = fakeLlm();
+    $user = User::factory()->create();
+
+    app(LlmDrafts::class)->start($user, LlmTask::RefineMeal, 'no egg', null, ['foods' => ['x', ['kcal' => 90], ['name' => 'Roti', 'kcal' => 'abc']]]);
+    app(LlmDrafts::class)->start($user, LlmTask::RefineMeal, 'no egg', null, ['foods' => 'x']);
+
+    expect($fake->calls()[0]['messages'][1]->text)->toBe('Current foods:'."\n".'[{"name":"Roti","quantity":null,"unit":null,"kcal":null,"protein_g":null,"carbs_g":null,"fat_g":null}]')
+        ->and($fake->calls()[1]['messages'][1]->text)->toBe("Current foods:\n[]");
 });

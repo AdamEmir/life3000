@@ -24,6 +24,7 @@ return [
     'max_tokens' => max(4000, (int) (env('LLM_MAX_TOKENS') ?: 6000)),
     'temperature' => 0.2,
 
+    // refine_meal (Fix with AI) has no keys of its own: it uses the meal_text model and limit.
     'models' => [
         'meal_text' => env('LLM_MODEL_MEAL_TEXT') ?: $defaultModel,
         'meal_photo' => env('LLM_MODEL_MEAL_PHOTO') ?: $defaultModel,
