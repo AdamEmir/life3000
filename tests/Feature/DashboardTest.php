@@ -29,7 +29,9 @@ it('has no targets or weight for a new user', function () {
         ->component('Dashboard')
         ->where('day.targets', null)
         ->where('latestWeight', null)
-        ->where('weightChange7d', null));
+        ->where('weightChange7d', null)
+        ->where('insight.status', 'none')
+        ->where('insight.headline', null));
 });
 
 it('shows targets, latest weight and the 7-day change', function () {

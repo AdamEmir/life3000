@@ -3,6 +3,9 @@
 namespace App\Modules\Insights\Services;
 
 use App\Models\User;
+use App\Modules\Insights\Data\InsightData;
+use App\Modules\Insights\Data\InsightTeaserData;
+use App\Modules\Insights\Data\ThisWeekData;
 use App\Modules\Insights\Enums\GenerationStatus;
 use App\Modules\Insights\Enums\InsightClaim;
 use App\Modules\Insights\Jobs\GenerateWeeklyInsightJob;
@@ -19,7 +22,7 @@ use Throwable;
 
 /**
  * Decides which local week to write, claims it once and queues GenerateWeeklyInsightJob; retries and times out
- * insights.
+ * insights, and reads them for the Insights and Today pages.
  *
  * Claim once: the row is inserted with ON CONFLICT DO NOTHING on insights_one_per_week and the job is dispatched in
  * the same transaction. The database queue writes its job on the same connection with after_commit off, so a crash
@@ -182,6 +185,80 @@ class WeeklyInsights
         }
 
         return $insight;
+    }
+
+    /**
+     * The week the Insights page leads with (the last complete week in the user's time zone) and its insight, after
+     * stale pending insights are timed out.
+     */
+    public function thisWeek(User $user, CarbonImmutable $now): ThisWeekData
+    {
+        $this->refreshStale($user, $now);
+        $week = $this->currentWeek($user, $now);
+        $insight = $user->insights()->where('period_start', $week->toDateString())->first();
+
+        return new ThisWeekData(
+            $week->toDateString(),
+            $week->addDays(6)->toDateString(),
+            $insight === null ? null : InsightData::fromInsight($insight),
+        );
+    }
+
+    /**
+     * The ready insights of the weeks before this week's, newest first, at most insights.earlier_shown.
+     *
+     * @return list<InsightData>
+     */
+    public function earlier(User $user, CarbonImmutable $now): array
+    {
+        $this->refreshStale($user, $now);
+
+        $insights = $user->insights()
+            ->where('status', GenerationStatus::Ready->value)
+            ->where('period_start', '<', $this->currentWeek($user, $now)->toDateString())
+            ->orderByDesc('period_start')
+            ->limit((int) config('insights.earlier_shown'))
+            ->get();
+
+        return array_values($insights->map(fn (Insight $insight): InsightData => InsightData::fromInsight($insight))->all());
+    }
+
+    /**
+     * The insight card of the Today page for this week's insight: none, pending, ready (with the headline) or failed;
+     * null without an AI provider.
+     */
+    public function teaser(User $user, CarbonImmutable $now): ?InsightTeaserData
+    {
+        if (! $this->available()) {
+            return null;
+        }
+
+        $week = $this->thisWeek($user, $now);
+
+        return new InsightTeaserData(
+            $week->insight === null ? 'none' : $week->insight->status,
+            $week->insight?->headline,
+            $week->periodStart,
+        );
+    }
+
+    /**
+     * The Monday of the week the Insights page leads with: the last complete week in the user's time zone.
+     */
+    private function currentWeek(User $user, CarbonImmutable $now): CarbonImmutable
+    {
+        return $this->lastCompleteWeek($now->setTimezone($user->timezone));
+    }
+
+    /**
+     * Time out every insight of the user stuck pending past insights.insight_stale_after_s.
+     */
+    private function refreshStale(User $user, CarbonImmutable $now): void
+    {
+        $user->insights()
+            ->where('status', GenerationStatus::Pending->value)
+            ->get()
+            ->each(fn (Insight $insight) => $this->refresh($insight, $now));
     }
 
     /**

@@ -2,15 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Modules\Insights\Services\WeeklyInsights;
 use App\Modules\Nutrition\Services\FoodDiary;
 use App\Modules\Vehicles\Services\UpcomingServices;
 use App\Modules\Weight\Data\LatestWeight;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The Today page: what was eaten today against the daily targets, latest weight and its 7-day change, and the most urgent car service.
+ * The Today page: what was eaten today against the daily targets, latest weight and its 7-day change, the most urgent car service and the weekly insight.
  */
 class TodayController extends Controller
 {
@@ -21,9 +23,11 @@ class TodayController extends Controller
      * (today's, breakfast to snack), latestWeight (null without entries) and
      * weightChange7d: latest weight minus the newest entry dated at least 7 days before the latest entry's date
      * (null when no such entry exists); nextService: the most urgent car service with history (null without one) and
-     * hasVehicles. Everything is read through the signed-in user's relations.
+     * hasVehicles; insight: the card of this week's insight (InsightTeaserData: status none, pending, ready or failed,
+     * the headline when ready and the week's Monday; null without an AI provider). Everything is read through the
+     * signed-in user's relations.
      */
-    public function __invoke(Request $request, UpcomingServices $upcoming, FoodDiary $diary): Response
+    public function __invoke(Request $request, UpcomingServices $upcoming, FoodDiary $diary, WeeklyInsights $insights): Response
     {
         $user = $request->user();
         $latest = $user->latestWeightEntry;
@@ -46,6 +50,7 @@ class TodayController extends Controller
             'weightChange7d' => $change,
             'nextService' => $upcoming->mostUrgentFor($user),
             'hasVehicles' => $user->vehicles()->exists(),
+            'insight' => $insights->teaser($user, CarbonImmutable::now()),
         ]);
     }
 }
