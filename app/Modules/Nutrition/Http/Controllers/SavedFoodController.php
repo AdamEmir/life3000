@@ -4,8 +4,10 @@ namespace App\Modules\Nutrition\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Nutrition\Http\Requests\SaveSavedFoodRequest;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /**
@@ -20,7 +22,7 @@ class SavedFoodController extends Controller
      */
     public function store(SaveSavedFoodRequest $request): RedirectResponse
     {
-        $request->user()->savedFoods()->create($request->attributesToSave());
+        $this->orNameTaken(fn () => $request->user()->savedFoods()->create($request->attributesToSave()));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Saved to My foods.')]);
 
@@ -34,7 +36,9 @@ class SavedFoodController extends Controller
      */
     public function update(SaveSavedFoodRequest $request): RedirectResponse
     {
-        ($request->food() ?? abort(404))->update($request->attributesToSave());
+        $food = $request->food() ?? abort(404);
+
+        $this->orNameTaken(fn () => $food->update($request->attributesToSave()));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('My food updated.')]);
 
@@ -53,5 +57,20 @@ class SavedFoodController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Removed from My foods.')]);
 
         return back();
+    }
+
+    /**
+     * Run a write; when a parallel Save took the name between validation and insert, answer as a 422 name error
+     * (the same one as the form request) instead of a 500.
+     *
+     * @param  callable(): mixed  $write
+     */
+    private function orNameTaken(callable $write): void
+    {
+        try {
+            $write();
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['name' => __('You already have a food with this name.')]);
+        }
     }
 }

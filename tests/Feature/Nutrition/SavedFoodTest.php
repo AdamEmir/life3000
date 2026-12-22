@@ -86,3 +86,38 @@ it('cannot reach another user saved food', function () {
 
     expect($food->refresh()->name)->toBe('Kopi O');
 });
+
+it('answers a name taken in the meantime with a name error, not a server error', function () {
+    $user = User::factory()->create();
+    $payload = ['name' => 'Teh tarik', 'serving_quantity' => '1', 'serving_unit' => 'cup', 'kcal' => '120'];
+
+    // A second Save of the same name lands between validation and insert.
+    $raced = false;
+    SavedFood::creating(function () use ($user, $payload, &$raced) {
+        if (! $raced) {
+            $raced = true;
+            $user->savedFoods()->create(['name' => $payload['name'], 'serving_quantity' => 1, 'kcal' => 1]);
+        }
+    });
+
+    $this->actingAs($user)->post(route('food.saved.store'), $payload)
+        ->assertRedirect()
+        ->assertSessionHasErrors(['name' => 'You already have a food with this name.']);
+});
+
+it('answers a rename taken in the meantime with a name error', function () {
+    $user = User::factory()->create();
+    $food = $user->savedFoods()->create(['name' => 'Teh', 'serving_quantity' => 1, 'kcal' => 10]);
+
+    $raced = false;
+    SavedFood::updating(function () use ($user, &$raced) {
+        if (! $raced) {
+            $raced = true;
+            $user->savedFoods()->create(['name' => 'Kopi', 'serving_quantity' => 1, 'kcal' => 1]);
+        }
+    });
+
+    $this->actingAs($user)->put(route('food.saved.update', $food), [
+        'name' => 'Kopi', 'serving_quantity' => '1', 'kcal' => '10',
+    ])->assertRedirect()->assertSessionHasErrors(['name' => 'You already have a food with this name.']);
+});
