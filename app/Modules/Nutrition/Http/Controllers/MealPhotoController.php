@@ -15,12 +15,14 @@ class MealPhotoController extends Controller
     /**
      * The photo inline, never cached.
      *
-     * Refused: 404 when the meal is not the user's or has no photo.
+     * Refused: 404 when the meal is not the user's, has no photo, or the file is gone.
      */
     public function show(Request $request, PhotoStore $photos, int $meal): StreamedResponse
     {
         $path = $request->user()->meals()->findOrFail($meal)->photo_path;
 
-        return $photos->response($path ?? abort(404));
+        abort_unless($path !== null && $photos->exists($path), 404);
+
+        return $photos->response($path);
     }
 }

@@ -20,16 +20,12 @@ class MealController extends Controller
      * Log a meal with its foods, then show its day; posting the same client key again saves nothing new.
      *
      * A draft_id from a ready AI estimate of the user makes it a text_ai / photo_ai meal and hands over the draft's
-     * photo (once). Refused: 422 on validation (expired or foreign draft, date in the future or before 2000, unknown meal type, no foods or more than 30,
+     * photo (once; MealWriter claims the draft). Refused: 422 on validation (expired or foreign draft, date in the future or before 2000, unknown meal type, no foods or more than 30,
      * numbers out of range).
      */
     public function store(SaveMealRequest $request, MealWriter $writer): RedirectResponse
     {
         $meal = $writer->create($request->user(), $request->toInput());
-
-        if ($meal->wasRecentlyCreated) {
-            $request->draft()?->markConsumed();
-        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Meal saved.')]);
 

@@ -4,7 +4,12 @@ use App\Models\User;
 use App\Modules\Llm\Enums\LlmDraftStatus;
 use App\Modules\Llm\Enums\LlmTask;
 use App\Modules\Llm\Models\LlmDraft;
+use App\Modules\Llm\Services\LlmDrafts;
+use App\Modules\Nutrition\Data\MealInput;
+use App\Modules\Nutrition\Data\MealItemInput;
 use App\Modules\Nutrition\Enums\MealSource;
+use App\Modules\Nutrition\Enums\MealType;
+use App\Modules\Nutrition\Services\MealWriter;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -141,4 +146,39 @@ it('refuses another user draft or a receipt draft', function () {
     }
 
     expect($user->meals()->count())->toBe(0);
+});
+
+it('lets only one save take a draft photo', function () {
+    $user = User::factory()->create();
+    $path = "users/{$user->id}/meals/x.jpg";
+    Storage::disk('local')->put($path, 'img');
+    $draft = readyDraft($user, LlmTask::MealPhoto, mealResult(), $path);
+    $item = new MealItemInput('Roti', '1', null, 300, '0', '0', '0', '0.8');
+    $input = fn () => new MealInput((string) fake()->uuid(), '2026-12-22', MealType::Lunch, null, MealSource::PhotoAi, [$item], $path, $draft->id);
+
+    $first = app(MealWriter::class)->create($user, $input());
+    $second = app(MealWriter::class)->create($user, $input());
+
+    expect($first->photo_path)->toBe($path)
+        ->and($second->photo_path)->toBeNull()
+        ->and($draft->refresh()->consumed_at)->not->toBeNull();
+});
+
+it('keeps the photo of a saved meal through prune and cancel', function () {
+    $user = User::factory()->create();
+    $path = "users/{$user->id}/meals/x.jpg";
+    Storage::disk('local')->put($path, 'img');
+    $draft = readyDraft($user, LlmTask::MealPhoto, mealResult(), $path);
+    $this->actingAs($user)->post(route('food.meals.store'), aiMealPayload(['draft_id' => $draft->id]))->assertSessionHasNoErrors();
+    $meal = $user->meals()->sole();
+
+    $draft->forceFill(['created_at' => now()->subHours(25)])->save();
+    $this->artisan('model:prune', ['--model' => [LlmDraft::class]])->assertSuccessful();
+    Storage::disk('local')->assertExists($path);
+
+    $again = readyDraft($user, LlmTask::MealPhoto, mealResult(), $path);
+    $again->forceFill(['consumed_at' => now()])->save();
+    app(LlmDrafts::class)->cancel($again);
+    Storage::disk('local')->assertExists($path);
+    $this->get(route('food.meals.photo', $meal))->assertOk();
 });

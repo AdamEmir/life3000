@@ -45,6 +45,14 @@ class PhotoStore
     }
 
     /**
+     * Whether the photo file is on the disk.
+     */
+    public function exists(string $path): bool
+    {
+        return $this->disk()->exists($path);
+    }
+
+    /**
      * Delete one photo; nothing happens for null.
      */
     public function delete(?string $path): void

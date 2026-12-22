@@ -134,7 +134,7 @@ class SaveMealRequest extends FormRequest
     /**
      * The validated input as a DTO for MealWriter: a text_ai / photo_ai meal when it comes from a draft, else manual.
      *
-     * The draft's photo goes to the meal only while the draft is unconsumed, and the confidences are kept only for
+     * The draft's photo is only offered here (MealWriter decides who gets it), and the confidences are kept only for
      * a draft or when editing an AI meal.
      */
     public function toInput(): MealInput
@@ -167,7 +167,8 @@ class SaveMealRequest extends FormRequest
                 default => MealSource::Manual,
             },
             $items,
-            $draft !== null && $draft->consumed_at === null ? $draft->photo_path : null,
+            $draft?->photo_path,
+            $draft?->id,
         );
     }
 

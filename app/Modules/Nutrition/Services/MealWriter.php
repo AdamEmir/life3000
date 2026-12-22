@@ -3,8 +3,10 @@
 namespace App\Modules\Nutrition\Services;
 
 use App\Models\User;
+use App\Modules\Llm\Models\LlmDraft;
 use App\Modules\Nutrition\Data\MealInput;
 use App\Modules\Nutrition\Models\Meal;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -28,11 +30,11 @@ class MealWriter
                 'meal_type' => $input->mealType,
                 'notes' => $input->notes,
                 'source' => $input->source,
-                'photo_path' => $input->photoPath,
             ]);
 
             if ($meal->wasRecentlyCreated) {
                 $this->addItems($meal, $input);
+                $this->claimDraft($user, $meal, $input);
             }
 
             return $meal;
@@ -57,6 +59,27 @@ class MealWriter
 
             return $meal;
         });
+    }
+
+    /**
+     * Take over the AI draft in one conditional UPDATE: only the save that flips consumed_at from null gets the
+     * draft's photo, so two saves (even concurrent ones) can never share a photo file.
+     */
+    private function claimDraft(User $user, Meal $meal, MealInput $input): void
+    {
+        if ($input->draftId === null) {
+            return;
+        }
+
+        $claimed = LlmDraft::query()
+            ->whereKey($input->draftId)
+            ->where('user_id', $user->id)
+            ->whereNull('consumed_at')
+            ->update(['consumed_at' => CarbonImmutable::now()]);
+
+        if ($claimed === 1 && $input->photoPath !== null) {
+            $meal->update(['photo_path' => $input->photoPath]);
+        }
     }
 
     private function addItems(Meal $meal, MealInput $input): void

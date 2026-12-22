@@ -36,3 +36,10 @@ it('deleting a meal deletes its photo', function () {
 
     Storage::disk('local')->assertMissing($path);
 });
+
+it('answers 404 when the photo file is missing', function () {
+    $user = User::factory()->create();
+    $meal = Meal::factory()->for($user)->create(['photo_path' => "users/{$user->id}/meals/gone.jpg"]);
+
+    $this->actingAs($user)->get(route('food.meals.photo', $meal))->assertNotFound();
+});
