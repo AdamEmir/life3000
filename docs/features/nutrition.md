@@ -142,3 +142,9 @@ food below 0.6 confidence. The numbers are editable and nothing is saved before 
   (404 without a provider; 422 over the hourly limit, which a fix shares with text).
 
 ![Food page on a phone: the day's ring, meals and macro bars](../screenshots/food-mobile.png)
+
+## Food log reminder (M6)
+
+`MealLogNudge` (`app/Modules/Nutrition/Reminders`) is an optional daily push, off by default and set to 20:00, at a time
+the user picks. It is sent only when no meal is logged for the user's local day, and tapping it opens Food. See
+[Reminders](reminders.md).

@@ -149,3 +149,10 @@ Seeded by the `service_types` migration, so every environment has it. Names are 
 - Feature: `tests/Feature/Vehicles/` covers cars, odometer readings, service records, schedules, custom types and
   the catalogue, including "another user's … → 404" for every route; `tests/Feature/DashboardTest.php` covers the
   Today card.
+
+## Service reminders (M6)
+
+`ServiceDueReminders` (`app/Modules/Vehicles/Reminders`) is a reminder source: it pushes once when a service becomes
+due soon and once if it becomes overdue, using the same status as the Car page. Logging the service moves the due date
+and km, which re-arms the reminder. On by default; sent between 09:00 and 21:00 local time. See
+[Reminders](reminders.md).

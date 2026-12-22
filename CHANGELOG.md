@@ -6,7 +6,7 @@ for how releases are made.
 
 ## [Unreleased]
 
-Milestone M5 (AI logging).
+Milestone M5 (AI logging) and Milestone M6 (Reminders).
 
 ### Added
 
@@ -21,6 +21,12 @@ Milestone M5 (AI logging).
 - Estimates run in the background with a waiting state, Cancel and Try again, and are limited per user per hour.
   Photos are private to their owner and deleted with the meal, record, car or account.
 - [AI logging](docs/features/llm.md) documents the flow, settings and limits.
+- Settings → Notifications: turn push notifications on for a device, see and remove your devices, and send a test
+  notification.
+- Car: a push when a service is due soon or overdue; it is sent once, and again when the next service comes due.
+- Optional weigh-in and food-log nudges at a time you choose, sent only on days you haven't logged yet.
+- Tapping a notification opens the matching page, and logging out turns notifications off for that browser.
+- [Reminders](docs/features/reminders.md) documents the engine, setup and the production checklist.
 
 ## [0.3.0] - 2026-12-22
 

@@ -12,7 +12,7 @@ document disagree, fix one of them in the same change.
 
 Related: [Git workflow](git-workflow.md) · [UI motion](features/ui-motion.md) · [Weight](features/weight.md) ·
 [Vehicles](features/vehicles.md) · [Nutrition](features/nutrition.md) · [AI logging](features/llm.md) ·
-[Profile and targets](features/profile-targets.md) · [Product design](superpowers/specs/2026-12-21-life3000-design.md)
+[Profile and targets](features/profile-targets.md) · [Reminders](features/reminders.md) · [Product design](superpowers/specs/2026-12-21-life3000-design.md)
 
 ## 1. System overview
 
@@ -33,6 +33,10 @@ Related: [Git workflow](git-workflow.md) · [UI motion](features/ui-motion.md) �
  └───────────────────────────────────────────────┘
 ```
 
+Reminders add one more path (M6): the scheduler runs `reminders:dispatch`, a queue worker sends the push through the
+web push channel to the browser's push service (Google, Apple or Mozilla), and the service worker (`sw.js`) shows the
+notification and opens the page on a tap. See [Reminders](features/reminders.md).
+
 There is no REST API. Each page is a Laravel route that returns `Inertia::render('page', props)`, and forms post
 back to Laravel routes. Wayfinder generates typed TypeScript functions for every route, so the front end never
 hard-codes a URL.
@@ -46,6 +50,7 @@ app/
 │   ├── Llm/                     AI estimates: provider client, drafts, photos, usage log
 │   ├── Nutrition/               meals, foods, saved foods, daily totals against targets
 │   ├── Profile/                 body stats, daily targets
+│   ├── Reminders/               web push: devices, preferences, dispatcher, send-once log
 │   ├── Vehicles/                cars, odometer, service schedules and records, next service due
 │   └── Weight/                  weight log, trend
 ├── Actions/Fortify/             sign-up and password reset (Fortify's extension points)
@@ -92,6 +97,10 @@ app/Modules/Weight/
 ├── Enums/WeightRange.php
 └── Services/WeightTrend.php
 ```
+
+A module that owns data worth a reminder adds a `Reminders/` folder with its reminder sources (a class implementing
+`Reminders\Contracts\ReminderSource`, such as `Vehicles/Reminders/ServiceDueReminders.php`), listed in
+`config/reminders.php`.
 
 | Part          | Job                                                                                                                  | Must not                                                         |
 | ------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
@@ -228,17 +237,19 @@ policy.
 
 ## 7. Cross-cutting concerns
 
-| Concern                              | Where                                                                                                                                                                              |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in, verification, 2FA, passkeys | Fortify (`FortifyServiceProvider`, `app/Actions/Fortify`). Module routes require `auth` + `verified`.                                                                              |
-| Language                             | `SetLocale` middleware, the `Locale` enum, `lang/*.json`, `User::preferredLocale()`                                                                                                |
-| Time zone                            | `users.timezone`, `User::today()`, `TimeZoneName`                                                                                                                                  |
-| Shared page data                     | `HandleInertiaRequests::share()`: `auth.user` (`AuthUser`), `locale`, `name`                                                                                                       |
-| Privacy on shared phones             | `sw.js` never caches HTML or Inertia responses; history is encrypted on HTTPS (`HandleInertiaRequests`) and cleared on logout (`LogoutResponse`)                                   |
-| Proxies                              | `TRUSTED_PROXIES` → `config/trustedproxy.php`                                                                                                                                      |
-| LLM                                  | `app/Modules/Llm`: `LlmClient` (OpenAI-compatible or fake), `config/llm.php`, queued `RunLlmDraft`, the `llm_drafts` and `llm_requests` tables. See [AI logging](features/llm.md). |
-| Photos                               | `PhotoStore` on `config('llm.photo_disk')`, in `users/{id}/…`; served by owner-checked routes, deleted with their owner.                                                           |
-| PWA                                  | `public/manifest.webmanifest`, `public/sw.js`, `public/offline.html`, `lib/registerServiceWorker.ts`                                                                               |
+| Concern                              | Where                                                                                                                                                                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Sign-in, verification, 2FA, passkeys | Fortify (`FortifyServiceProvider`, `app/Actions/Fortify`). Module routes require `auth` + `verified`.                                                                                                                          |
+| Language                             | `SetLocale` middleware, the `Locale` enum, `lang/*.json`, `User::preferredLocale()`                                                                                                                                            |
+| Time zone                            | `users.timezone`, `User::today()`, `TimeZoneName`                                                                                                                                                                              |
+| Shared page data                     | `HandleInertiaRequests::share()`: `auth.user` (`AuthUser`), `locale`, `name`                                                                                                                                                   |
+| Privacy on shared phones             | `sw.js` never caches HTML or Inertia responses; history is encrypted on HTTPS (`HandleInertiaRequests`) and cleared on logout (`LogoutResponse`)                                                                               |
+| Proxies                              | `TRUSTED_PROXIES` → `config/trustedproxy.php`                                                                                                                                                                                  |
+| LLM                                  | `app/Modules/Llm`: `LlmClient` (OpenAI-compatible or fake), `config/llm.php`, queued `RunLlmDraft`, the `llm_drafts` and `llm_requests` tables. See [AI logging](features/llm.md).                                             |
+| Photos                               | `PhotoStore` on `config('llm.photo_disk')`, in `users/{id}/…`; served by owner-checked routes, deleted with their owner.                                                                                                       |
+| Reminders                            | `app/Modules/Reminders`: `ReminderSource` classes listed in `config/reminders.php`, `ReminderDispatcher` run by `reminders:dispatch` every 15 minutes, send-once log `sent_reminders`. See [Reminders](features/reminders.md). |
+| Web push                             | `laravel-notification-channels/webpush` with VAPID keys (`VAPID_*`), `push_subscriptions`, queued `ReminderNotification`, `sw.js` push and click handlers, Settings → Notifications.                                           |
+| PWA                                  | `public/manifest.webmanifest`, `public/sw.js`, `public/offline.html`, `lib/registerServiceWorker.ts`                                                                                                                           |
 
 ## 8. Testing
 
@@ -274,9 +285,10 @@ Using `Vehicles` (M3) as the example:
 
 ## 10. Built and planned architecture (M4–M7)
 
-Vehicles (M3), Nutrition (M4) and the LLM layer (M5) are built; see [Vehicles](features/vehicles.md),
-[Nutrition](features/nutrition.md) and [AI logging](features/llm.md). The rest follow the same rules. The shapes below are the plan from the
-[product design](superpowers/specs/2026-12-21-life3000-design.md), not yet code, except M5.
+Vehicles (M3), Nutrition (M4), the LLM layer (M5) and Reminders (M6) are built; see [Vehicles](features/vehicles.md),
+[Nutrition](features/nutrition.md), [AI logging](features/llm.md) and [Reminders](features/reminders.md). The rest
+follow the same rules. The shapes below are the plan from the
+[product design](superpowers/specs/2026-12-21-life3000-design.md); only M7 is not yet code.
 
 - **Nutrition (M4, built):** meals and meal items, saved foods, and daily totals compared with `DailyTargets`
   (`DailyTotals`, `FoodDiary`). `MealWriter::create(User, MealInput)` with a `MealSource` is the single entry point for
@@ -293,32 +305,45 @@ Vehicles (M3), Nutrition (M4) and the LLM layer (M5) are built; see [Vehicles](f
     - Per-user hourly rate limits, plus an `llm_requests` log for cost.
     - Photos are resized in the browser, kept on a private disk (`s3` later, a config change) and deleted with their
       owner.
-- **Reminders (M6):**
-    - The scheduler runs daily checks, and queued notifications go out through a web push channel (VAPID).
-    - Messages use the user's language through `preferredLocale()`.
+- **Reminders (M6, built), `app/Modules/Reminders`:**
+    - A `ReminderSource` is one reminder type (`ServiceDueReminders`, `WeighInNudge`, `MealLogNudge`), living in the
+      module that owns the data and listed in `config/reminders.php`. `ReminderRegistry` validates the list.
+    - `reminders:dispatch` runs every 15 minutes. For each user with a device, `ReminderDispatcher` applies the user's
+      preferences (`reminder_preferences`, defaults from the source) and local-time windows (`ReminderWindow`: events
+      09:00-21:00, nudges from their chosen time for 120 minutes).
+    - Send-once: reminders are claimed in `sent_reminders` in the same transaction that queues the notification;
+      several new reminders of one type become one summary push; a changed due state re-arms the reminder.
+    - Queued `ReminderNotification`s go out through the web push channel (VAPID) in the user's language
+      (`preferredLocale()`); `sw.js` shows them and opens the link only if it stays on the app's origin.
 - **Insights (M7):** a weekly queued job and a chat. The LLM gets a compact summary of the user's own data, never raw
   dumps.
 
 ## 11. Decisions
 
-| Decision                                          | Why                                                                                                            | Revisit when                                                         |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Modular monolith, not microservices               | One small team and one database; modules give the separation without network calls                             | A module needs separate scaling                                      |
-| Inertia + Vue, no REST API                        | One codebase, server-side routing and auth, typed routes through Wayfinder; a PWA covers mobile                | Native store apps are needed (then add an API module beside Inertia) |
-| Ownership by relation, not policies               | Every record has exactly one owner; the relation is the whole rule and can't be forgotten                      | Data is shared between users                                         |
-| Readonly DTOs for props                           | Typed, explicit pages; no accidental leaks of model attributes                                                 | Never                                                                |
-| No repository layer                               | Eloquent relations and scopes already isolate queries; repositories would only wrap them                       | Never, unless a second data store appears                            |
-| PostgreSQL                                        | Strong types and constraints; a direct path to Supabase                                                        | Never                                                                |
-| Unique indexes + `updateOrCreate`                 | Duplicates are impossible, not merely unlikely                                                                 | Never                                                                |
-| UTC app clock + per-user `today()`                | Users in any time zone get their own day                                                                       | Never                                                                |
-| Legacy time zones mapped by ICU (`TimeZoneName`)  | Servers differ in their zone databases (Ubuntu dropped the aliases); ICU doesn't                               | Never                                                                |
-| History encryption on HTTPS only                  | It needs a secure context; local http development stays simple                                                 | Never                                                                |
-| TypeScript pinned to 5.9                          | TypeScript 7 breaks `vue-tsc` and the build                                                                    | `vue-tsc` supports TypeScript 7                                      |
-| Odometer derived from readings + record km        | One source of truth: deleting a reading or a record can't leave a stale current km                             | Odometer data comes from a connected car API                         |
-| A meal day is a date (`meals.eaten_on`)           | Totals are per day of the user's life; a UTC moment would need a zone conversion in every query                | Insights needs the time of day (then add `eaten_at`)                 |
-| Client key for non-unique writes                  | Meals are not unique per day, so the sheet's `client_key` makes a retried Save find its meal                   | Never                                                                |
-| LLM calls in a queued job, the page polls a draft | A call takes about 30 s, too long for a request; the draft also gives Cancel, Try again and a timeout          | Calls get fast enough, or the app gets websockets                    |
-| Drafts separate from the usage log                | `llm_requests` is a permanent cost log with no content; drafts hold personal content and are pruned after 24 h | Never                                                                |
-| JSON endpoints only for the draft lifecycle       | Start, poll, cancel and retry are not page visits; every Save stays an Inertia form post                       | Other features need background work                                  |
-| Photos in a per-user folder                       | `users/{id}/…` serves owner checks, deletion with the account and a later move to s3 as config                 | Never                                                                |
-| Pest 5, Larastan level 7                          | Latest tools; level 7 catches null and union mistakes early                                                    | Raise to level 8 once stable                                         |
+| Decision                                                  | Why                                                                                                                                                                      | Revisit when                                                         |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Modular monolith, not microservices                       | One small team and one database; modules give the separation without network calls                                                                                       | A module needs separate scaling                                      |
+| Inertia + Vue, no REST API                                | One codebase, server-side routing and auth, typed routes through Wayfinder; a PWA covers mobile                                                                          | Native store apps are needed (then add an API module beside Inertia) |
+| Ownership by relation, not policies                       | Every record has exactly one owner; the relation is the whole rule and can't be forgotten                                                                                | Data is shared between users                                         |
+| Readonly DTOs for props                                   | Typed, explicit pages; no accidental leaks of model attributes                                                                                                           | Never                                                                |
+| No repository layer                                       | Eloquent relations and scopes already isolate queries; repositories would only wrap them                                                                                 | Never, unless a second data store appears                            |
+| PostgreSQL                                                | Strong types and constraints; a direct path to Supabase                                                                                                                  | Never                                                                |
+| Unique indexes + `updateOrCreate`                         | Duplicates are impossible, not merely unlikely                                                                                                                           | Never                                                                |
+| UTC app clock + per-user `today()`                        | Users in any time zone get their own day                                                                                                                                 | Never                                                                |
+| Legacy time zones mapped by ICU (`TimeZoneName`)          | Servers differ in their zone databases (Ubuntu dropped the aliases); ICU doesn't                                                                                         | Never                                                                |
+| History encryption on HTTPS only                          | It needs a secure context; local http development stays simple                                                                                                           | Never                                                                |
+| TypeScript pinned to 5.9                                  | TypeScript 7 breaks `vue-tsc` and the build                                                                                                                              | `vue-tsc` supports TypeScript 7                                      |
+| Odometer derived from readings + record km                | One source of truth: deleting a reading or a record can't leave a stale current km                                                                                       | Odometer data comes from a connected car API                         |
+| A meal day is a date (`meals.eaten_on`)                   | Totals are per day of the user's life; a UTC moment would need a zone conversion in every query                                                                          | Insights needs the time of day (then add `eaten_at`)                 |
+| Client key for non-unique writes                          | Meals are not unique per day, so the sheet's `client_key` makes a retried Save find its meal                                                                             | Never                                                                |
+| LLM calls in a queued job, the page polls a draft         | A call takes about 30 s, too long for a request; the draft also gives Cancel, Try again and a timeout                                                                    | Calls get fast enough, or the app gets websockets                    |
+| Drafts separate from the usage log                        | `llm_requests` is a permanent cost log with no content; drafts hold personal content and are pruned after 24 h                                                           | Never                                                                |
+| JSON endpoints only for the draft lifecycle               | Start, poll, cancel and retry are not page visits; every Save stays an Inertia form post                                                                                 | Other features need background work                                  |
+| Photos in a per-user folder                               | `users/{id}/…` serves owner checks, deletion with the account and a later move to s3 as config                                                                           | Never                                                                |
+| Pest 5, Larastan level 7                                  | Latest tools; level 7 catches null and union mistakes early                                                                                                              | Raise to level 8 once stable                                         |
+| Reminder sources listed in config                         | The engine imports no module; a new reminder type is one class plus one line in `config/reminders.php`                                                                   | A source needs per-user configuration beyond on/off and a time       |
+| Send once by a unique due key claimed with the queued job | `INSERT … ON CONFLICT DO NOTHING` on `(user, type, subject, due key)` in the transaction that queues the push, so no run can send it twice and a crash sends it next run | Never                                                                |
+| A 15-minute dispatcher with local-time windows            | Per-user nudge times and daytime windows in the user's zone need a finer run than daily                                                                                  | Many users make a 15-minute pass too slow (then shard by zone)       |
+| Reminder preferences as rows by type                      | A new type needs no migration; no row means the source's defaults                                                                                                        | Never                                                                |
+| Push endpoints limited to known push services             | A subscribe request names the URL the server will POST to, so only https hosts of real push services pass                                                                | A new push service appears                                           |
+| Logout unsubscribes this browser                          | A shared phone must not receive the last user's reminders                                                                                                                | Never                                                                |
