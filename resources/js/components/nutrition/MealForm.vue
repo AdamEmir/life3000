@@ -37,7 +37,7 @@ const props = defineProps<{
     today: string;
     savedFoods: SavedFood[];
 }>();
-const emit = defineEmits<{ done: [] }>();
+const emit = defineEmits<{ done: []; deleted: [mealType: MealType] }>();
 
 const MAX_FOODS = 30;
 const FIELDS: (keyof FoodDraft)[] = [
@@ -185,7 +185,7 @@ async function destroy() {
     if (ok) {
         router.delete(MealController.destroy.url(meal.id), {
             preserveScroll: true,
-            onSuccess: () => emit('done'),
+            onSuccess: () => emit('deleted', meal.mealType),
         });
     }
 }

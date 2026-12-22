@@ -40,6 +40,7 @@ const names = (meal: Meal) => meal.items.map((item) => item.name).join(', ');
             <Button
                 type="button"
                 variant="ghost"
+                :id="`add-${type}`"
                 class="h-11"
                 :aria-label="
                     $t('Add :meal', { meal: $t(MEAL_TYPE_LABELS[type]) })

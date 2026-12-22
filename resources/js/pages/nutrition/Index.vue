@@ -2,6 +2,7 @@
 import { Head } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, onMounted, ref } from 'vue';
+import { useReloadOnResume } from '@/composables/useReloadOnResume';
 import { index } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodDayController';
 import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
 import DayNav from '@/components/nutrition/DayNav.vue';
@@ -41,18 +42,31 @@ const editingMeal = ref<Meal | undefined>();
 const newType = ref<MealType>(props.suggestedMealType);
 const mealKey = ref(0);
 const savedOpen = ref(false);
+const returnFocus = ref<string | undefined>();
+
+// Past midnight "today" moves: when the app is resumed, the props (today, the shown day, the suggested type) are
+// fetched again. Not while a sheet is open, so typed input is never lost; it is fetched when the sheet closes.
+useReloadOnResume(() => mealOpen.value || savedOpen.value);
 
 function logFood(type: MealType = props.suggestedMealType) {
     editingMeal.value = undefined;
     newType.value = type;
     mealKey.value++;
+    returnFocus.value = undefined;
     mealOpen.value = true;
 }
 
 function editMeal(meal: Meal) {
     editingMeal.value = meal;
     mealKey.value++;
+    returnFocus.value = undefined;
     mealOpen.value = true;
+}
+
+// The deleted meal's row is gone: focus goes to its section's Add button, not to the page body.
+function onDeleted(type: MealType) {
+    returnFocus.value = `add-${type}`;
+    mealOpen.value = false;
 }
 
 const mealTitle = computed(() =>
@@ -126,6 +140,8 @@ onMounted(() => {
             v-model:open="mealOpen"
             :title="mealTitle"
             :description="trans('Kcal and macros are for the amount eaten.')"
+            :focus="editingMeal ? undefined : 'meal-food-1-name'"
+            :return-focus="returnFocus"
         >
             <MealForm
                 :key="mealKey"
@@ -135,6 +151,7 @@ onMounted(() => {
                 :today="today"
                 :saved-foods="savedFoods"
                 @done="mealOpen = false"
+                @deleted="onDeleted"
             />
         </VehicleSheet>
 

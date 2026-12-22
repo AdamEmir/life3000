@@ -11,6 +11,7 @@ import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
 import ServiceStatusBadge from '@/components/vehicles/ServiceStatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useReloadOnResume } from '@/composables/useReloadOnResume';
 import { useViewTransition } from '@/composables/useViewTransition';
 import { formatDate, formatKg } from '@/lib/format';
 import { formatKcal, MEAL_TYPE_LABELS } from '@/lib/nutrition';
@@ -28,6 +29,9 @@ const props = defineProps<{
     nextService: NextVehicleService | null;
     hasVehicles: boolean;
 }>();
+
+// Past midnight "today" moves: fetch the props again when the app is resumed.
+useReloadOnResume();
 
 defineOptions({
     layout: {
