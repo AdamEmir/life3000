@@ -6,8 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { InsightTeaser } from '@/types/insights';
 
 /**
- * The weekly insight card on Today: the headline when ready, else where the insight is (being written, failed, on
- * its way, or not coming for a week with too few logged days), with a link to the Insights page.
+ * The weekly insight card on Today: the model's headline when ready, with the not-medical-advice note; else where
+ * the insight is (being written, failed, on its way, or not coming for a week with too few logged days), with a link
+ * to the Insights page.
  */
 defineProps<{ insight: InsightTeaser }>();
 </script>
@@ -20,6 +21,9 @@ defineProps<{ insight: InsightTeaser }>();
         <CardContent class="grid gap-3">
             <template v-if="insight.status === 'ready'">
                 <p class="text-lg font-semibold">{{ insight.headline }}</p>
+                <p class="text-xs text-muted-foreground">
+                    {{ $t('Estimates from your logs, not medical advice.') }}
+                </p>
                 <div>
                     <Button as-child variant="outline" class="h-11">
                         <Link :href="InsightController.index()" prefetch>{{

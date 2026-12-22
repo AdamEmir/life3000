@@ -12,8 +12,8 @@ import { formatDate } from '@/lib/format';
 import type { Insight } from '@/types/insights';
 
 /**
- * The ready insights of older weeks, newest first, each folded behind its week and headline. Hidden when there are
- * none.
+ * The ready insights of older weeks, newest first, each folded behind its week and headline, with the
+ * not-medical-advice note. Hidden when there are none.
  */
 defineProps<{ insights: Insight[] }>();
 
@@ -70,5 +70,10 @@ const locale = computed(() => page.props.locale as string);
                 </Collapsible>
             </li>
         </ul>
+
+        <!-- Here too, so the note stays with the model's text when This week's card is hidden. -->
+        <p class="text-xs text-muted-foreground">
+            {{ $t('Estimates from your logs, not medical advice.') }}
+        </p>
     </section>
 </template>
