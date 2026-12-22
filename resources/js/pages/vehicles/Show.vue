@@ -243,7 +243,7 @@ async function deleteReading(reading: OdometerReading) {
                 v-if="scanError"
                 id="scan-receipt-error"
                 role="alert"
-                class="text-sm text-red-600 dark:text-red-500"
+                class="text-sm text-destructive-text"
             >
                 {{ scanError }}
             </p>

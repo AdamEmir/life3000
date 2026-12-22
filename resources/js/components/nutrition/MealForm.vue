@@ -627,7 +627,7 @@ async function destroy() {
             v-if="meal"
             type="button"
             variant="ghost"
-            class="h-11 w-full text-red-600 hover:text-red-700 dark:text-red-500 dark:hover:text-red-400"
+            class="h-11 w-full text-destructive-text hover:text-destructive-text"
             @click="destroy"
         >
             <Trash2 />

@@ -120,9 +120,7 @@ const macros = computed(() => {
                 :stroke-dasharray="ringDash"
                 :class="[
                     'motion-safe:transition-[stroke-dasharray] motion-safe:duration-500',
-                    over
-                        ? 'stroke-red-600 dark:stroke-red-500'
-                        : 'stroke-progress',
+                    over ? 'stroke-destructive-text' : 'stroke-progress',
                 ]"
             />
             <text
@@ -151,7 +149,7 @@ const macros = computed(() => {
                     :class="[
                         'font-semibold',
                         compact ? 'text-base' : 'text-lg',
-                        over && 'text-red-600 dark:text-red-500',
+                        over && 'text-destructive-text',
                     ]"
                     data-kcal-status
                 >

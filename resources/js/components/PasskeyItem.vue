@@ -64,7 +64,7 @@ const handleDelete = () => {
                 <Button
                     variant="ghost"
                     size="sm"
-                    class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    class="text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
                 >
                     <Trash2 class="h-4 w-4" />
                     <span class="sr-only">{{ $t('Remove') }}</span>
