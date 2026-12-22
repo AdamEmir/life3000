@@ -1,3 +1,5 @@
+import type { FoodReasoning } from '@/types/llm';
+
 /** Which meal of the day (App\Modules\Nutrition\Enums\MealType). */
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 
@@ -44,6 +46,8 @@ export type MealItem = {
     fatG: number;
     /** The model's confidence from 0 to 1; null when not from an AI estimate. */
     aiConfidence: number | null;
+    /** The AI's portion and per-number notes; null when there are none. */
+    aiReasoning: FoodReasoning | null;
 };
 
 /** As serialised by App\Modules\Nutrition\Data\MealData. */
@@ -83,4 +87,6 @@ export type FoodDraft = {
     fat_g: string;
     /** The AI estimate's confidence from 0 to 1 as a string; '' or absent when typed in. */
     ai_confidence?: string;
+    /** The AI's notes on this row's numbers; null or absent when there are none (or the row was retyped). */
+    ai_reasoning?: FoodReasoning | null;
 };

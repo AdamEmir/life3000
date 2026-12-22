@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
-import { BookmarkPlus, Trash2 } from '@lucide/vue';
+import { router, usePage } from '@inertiajs/vue3';
+import { BookmarkPlus, Info, Trash2 } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
 import SavedFoodController from '@/actions/App/Modules/Nutrition/Http/Controllers/SavedFoodController';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { focusFirstError } from '@/lib/focusFirstError';
+import { formatScale } from '@/lib/portion';
 import type { FoodDraft } from '@/types/nutrition';
 
 type Field = keyof FoodDraft;
@@ -18,6 +19,11 @@ type Field = keyof FoodDraft;
  * "Details", which opens itself when one of those fields has an error. "Save to My foods" posts the row as one
  * serving; its errors are shown in the row, beside the field they are about. A low-confidence AI food carries a
  * "Check this" badge beside its name, which also describes the name field.
+ *
+ * A food with AI notes offers "Why these numbers" (closed at first): the portion assumed and one line per number.
+ * Typing in the name or one of the numbers drops the notes, since they no longer explain the row; a unit edit keeps
+ * them. Every keystroke in the row is reported as `edited`, so the meal form can take the typed numbers as its new
+ * portion base.
  */
 const props = defineProps<{
     /** 0-based position, for the row's accessible name. */
@@ -30,11 +36,24 @@ const props = defineProps<{
     /** An AI estimate below LOW_CONFIDENCE: show "Check this". */
     lowConfidence?: boolean;
 }>();
-const emit = defineEmits<{ remove: [] }>();
+const emit = defineEmits<{ remove: []; edited: [field: Field] }>();
 
 const food = defineModel<FoodDraft>('food', { required: true });
 
 const HIDDEN: Field[] = ['quantity', 'unit', 'protein_g', 'carbs_g', 'fat_g'];
+
+// The fields the AI notes explain: typing in one of them drops the notes.
+const NOTED: Field[] = [
+    'name',
+    'quantity',
+    'kcal',
+    'protein_g',
+    'carbs_g',
+    'fat_g',
+];
+
+const page = usePage();
+const locale = computed(() => page.props.locale as string);
 
 const details = [
     { field: 'quantity', label: 'Quantity', inputmode: 'decimal' },
@@ -63,6 +82,32 @@ watch(
     },
     { immediate: true },
 );
+
+// Called on the input event only, so programmatic changes (a portion, a new estimate) never count as an edit.
+function onEdited(field: Field) {
+    if (NOTED.includes(field) && food.value.ai_reasoning) {
+        food.value.ai_reasoning = null;
+    }
+
+    emit('edited', field);
+}
+
+const showWhy = ref(false);
+
+const whyLines = computed(() => {
+    const notes = food.value.ai_reasoning;
+
+    if (!notes) {
+        return [];
+    }
+
+    return [
+        { term: 'kcal', text: notes.kcal },
+        { term: trans('Protein'), text: notes.protein },
+        { term: trans('Carbs'), text: notes.carbs },
+        { term: trans('Fat'), text: notes.fat },
+    ].filter((line) => line.text);
+});
 
 const rowName = computed(
     () =>
@@ -147,6 +192,7 @@ function saveToMyFoods() {
                             .join(' ') || undefined
                     "
                     required
+                    @input="onEdited('name')"
                 />
                 <InputError
                     :id="`${idPrefix}-name-error`"
@@ -166,6 +212,7 @@ function saveToMyFoods() {
                         error('kcal') ? `${idPrefix}-kcal-error` : undefined
                     "
                     required
+                    @input="onEdited('kcal')"
                 />
                 <InputError
                     :id="`${idPrefix}-kcal-error`"
@@ -200,6 +247,7 @@ function saveToMyFoods() {
                             ? `${idPrefix}-${detail.field}-error`
                             : undefined
                     "
+                    @input="onEdited(detail.field)"
                 />
                 <InputError
                     :id="`${idPrefix}-${detail.field}-error`"
@@ -207,6 +255,62 @@ function saveToMyFoods() {
                 />
             </div>
         </div>
+
+        <div v-if="food.ai_reasoning" class="space-y-2">
+            <Button
+                type="button"
+                variant="ghost"
+                class="h-11 px-3"
+                :aria-expanded="showWhy"
+                :aria-controls="`${idPrefix}-why`"
+                @click="showWhy = !showWhy"
+            >
+                <Info aria-hidden="true" />
+                {{ $t('Why these numbers') }}
+            </Button>
+            <div
+                v-show="showWhy"
+                :id="`${idPrefix}-why`"
+                class="space-y-2 rounded-lg border p-3 text-sm"
+                data-why
+            >
+                <p v-if="food.ai_reasoning.portion">
+                    {{
+                        $t('Portion: :portion', {
+                            portion: food.ai_reasoning.portion,
+                        })
+                    }}
+                </p>
+                <dl v-if="whyLines.length > 0" class="grid gap-1.5">
+                    <div v-for="line in whyLines" :key="line.term">
+                        <dt class="font-medium">{{ line.term }}</dt>
+                        <dd>{{ line.text }}</dd>
+                    </div>
+                </dl>
+                <p
+                    v-if="food.ai_reasoning.scale !== 1"
+                    class="text-muted-foreground"
+                >
+                    {{
+                        $t(
+                            'Scaled ×:factor. These notes describe the amounts before scaling.',
+                            {
+                                factor: formatScale(
+                                    food.ai_reasoning.scale,
+                                    locale,
+                                ),
+                            },
+                        )
+                    }}
+                </p>
+            </div>
+        </div>
+        <InputError
+            :id="`${idPrefix}-why-error`"
+            :message="error('ai_reasoning')"
+            :tabindex="error('ai_reasoning') ? -1 : undefined"
+            :data-error-focus="error('ai_reasoning') ? '' : undefined"
+        />
 
         <div class="flex flex-wrap items-center gap-1">
             <Button

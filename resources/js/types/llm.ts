@@ -1,5 +1,9 @@
 /** What a draft estimates (App\Modules\Llm\Enums\LlmTask). */
-export type LlmTask = 'meal_text' | 'meal_photo' | 'service_receipt';
+export type LlmTask =
+    | 'meal_text'
+    | 'meal_photo'
+    | 'refine_meal'
+    | 'service_receipt';
 
 /** Where a draft is (App\Modules\Llm\Enums\LlmDraftStatus). */
 export type LlmDraftStatus = 'pending' | 'ready' | 'failed';
@@ -18,6 +22,20 @@ export type LlmDraft<T> = {
     result: T | null;
 };
 
+/**
+ * The portion the model assumed for a food and one line on how each number was reached
+ * (App\Modules\Llm\Data\FoodReasoning). Lines are null when the model gave none; `scale` is the portion
+ * multiplier the user applied since (1 = the amounts the notes describe).
+ */
+export type FoodReasoning = {
+    portion: string | null;
+    kcal: string | null;
+    protein: string | null;
+    carbs: string | null;
+    fat: string | null;
+    scale: number;
+};
+
 /** One food the model estimated (App\Modules\Llm\Data\FoodEstimate), clamped to the meal ranges. */
 export type FoodEstimate = {
     name: string;
@@ -30,6 +48,8 @@ export type FoodEstimate = {
     fatG: number;
     /** 0–1; null when the model gave none. */
     confidence: number | null;
+    /** The portion assumed and how each number was reached; null when the model gave none. */
+    reasoning: FoodReasoning | null;
 };
 
 /** A meal estimate (App\Modules\Llm\Data\MealEstimate). */
