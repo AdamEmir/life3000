@@ -6,6 +6,8 @@ turns notifications on for. Module: `app/Modules/Reminders`; page: `resources/js
 
 ## What users get
 
+![Settings → Notifications on a phone: this device on, the device list and the reminder choices](../screenshots/notifications-mobile.png)
+
 - **Devices.** "Turn on for this device" asks the browser for permission and registers it. The page lists the account's
   devices (newest first) with a short name such as "Chrome · Android" and the date added; this browser's own device is
   marked "This device". Remove asks for confirmation (SweetAlert2). Up to 10 devices per account.
