@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Modules\Llm\Models\LlmRequest;
+use Carbon\CarbonInterface;
 
 it('refuses without a real provider', function () {
     $this->artisan('llm:smoke', ['--text' => '2 roti canai'])
@@ -66,8 +67,8 @@ it('writes a smoke insight and chat answer for a user', function () {
     $week = json_decode(substr($insight[1]->text, strlen($prefix)), true)['week'];
     $chat = $fake->calls()[1]['messages'];
 
-    expect($week['from'])->toBe($user->today()->startOfWeek()->subWeek()->toDateString())
-        ->and($week['to'])->toBe($user->today()->startOfWeek()->subDay()->toDateString())
+    expect($week['from'])->toBe($user->today()->startOfWeek(CarbonInterface::MONDAY)->subWeek()->toDateString())
+        ->and($week['to'])->toBe($user->today()->startOfWeek(CarbonInterface::MONDAY)->subDay()->toDateString())
         ->and($insight[0]->text)->toContain('Malay (Bahasa Melayu)')
         ->and($chat[1]->text)->toStartWith('Data from my logs (JSON):')
         ->and(end($chat)->text)->toBe('How am I doing?')

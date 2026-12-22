@@ -9,6 +9,7 @@ use App\Modules\Llm\Enums\LlmFailure;
 use App\Modules\Llm\Enums\LlmTask;
 use App\Modules\Llm\Exceptions\LlmException;
 use App\Modules\Llm\Services\LlmCaller;
+use InvalidArgumentException;
 
 /**
  * Answers the user's chat question from the summary of their logs (InsightContext::forChat) and the chat so far.
@@ -31,14 +32,21 @@ class AnswerChat
      * @param  list<LlmMessage>  $history  User and assistant messages, oldest first, ending with the question
      * @param  string  $locale  en or ms
      *
-     * @throws LlmException NothingFound when the answer has no text, or any client failure
+     * @throws InvalidArgumentException When the history is empty or does not end with a user message (no call is made)
+     * @throws LlmException NothingFound when the answer has no text, Error when the summary cannot be encoded, or any
+     *                      client failure
      */
     public function run(?User $user, array $context, array $history, string $locale): ChatAnswer
     {
+        $last = end($history);
+
+        if ($last === false || $last->role !== 'user') {
+            throw new InvalidArgumentException('The chat history must end with a user message.');
+        }
+
         $json = $this->caller->json($user, LlmTask::Chat, [
             LlmMessage::system(self::PROMPT.InsightPrompt::language($locale).'.'),
-            LlmMessage::user("Data from my logs (JSON):\n"
-                .json_encode($context, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)),
+            LlmMessage::user(InsightPrompt::DATA_PREFIX." (JSON):\n".InsightPrompt::json($context)),
             ...$history,
         ]);
 

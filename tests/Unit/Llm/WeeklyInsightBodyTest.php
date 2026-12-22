@@ -48,3 +48,11 @@ it('fails an insight without a headline or observations', function () {
         ->and(WeeklyInsightBody::fromModelJson(['headline' => 'x', 'observations' => []]))->toBeNull()
         ->and(WeeklyInsightBody::fromModelJson([]))->toBeNull();
 });
+
+it('never keeps a NUL from the model', function () {
+    $body = WeeklyInsightBody::fromModelJson(json_decode('{"headline":"Good\\u0000 week","observations":[{"area":"food","text":"Fine\\u0007 days"}]}', true));
+
+    expect($body?->headline)->toBe('Good week')
+        ->and($body?->observations[0]['text'])->toBe('Fine days')
+        ->and(json_encode($body?->toArray()))->not->toContain('\\u0000');
+});

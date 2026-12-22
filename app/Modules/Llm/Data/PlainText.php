@@ -5,7 +5,9 @@ namespace App\Modules\Llm\Data;
 /**
  * Turns model text into plain text: markdown markers removed, whitespace tidied and cut to length.
  *
- * Never builds markup: anything that looks like HTML stays as text (the page escapes it).
+ * Never builds markup: anything that looks like HTML stays as text (the page escapes it). Control characters (a NUL
+ * would fail the database write), zero-width and bidi control characters are removed; the zero-width joiner stays,
+ * as emoji need it. A cut never splits a character, nor an emoji or other grapheme when the intl extension is loaded.
  */
 final class PlainText
 {
@@ -23,7 +25,7 @@ final class PlainText
             return null;
         }
 
-        $text = trim((string) preg_replace('/\s+/u', ' ', self::unmark($value)));
+        $text = trim((string) preg_replace('/\s+/u', ' ', self::unmark(self::newlines($value))));
 
         return $text === '' ? null : self::cut($text, $max);
     }
@@ -41,7 +43,7 @@ final class PlainText
         }
 
         $lines = [];
-        foreach (explode("\n", str_replace(["\r\n", "\r"], "\n", $value)) as $line) {
+        foreach (explode("\n", self::newlines($value)) as $line) {
             $line = trim((string) preg_replace('/[^\S\n]+/u', ' ', $line));
             $line = (string) preg_replace('/^[*•·] /u', '- ', $line);
             $lines[] = trim((string) preg_replace('/ {2,}/', ' ', self::unmark($line)));
@@ -53,17 +55,31 @@ final class PlainText
     }
 
     /**
-     * Remove bold / italic markers (** and __), backticks and leading heading #s.
+     * Windows and old Mac line breaks as \n.
+     */
+    private static function newlines(string $text): string
+    {
+        return str_replace(["\r\n", "\r"], "\n", $text);
+    }
+
+    /**
+     * Remove control characters but \n and \t, zero-width and bidi control characters, bold / italic markers
+     * (** and __), backticks and leading heading #s; a no-break space becomes a space.
      */
     private static function unmark(string $text): string
     {
-        $text = str_replace(['**', '__', '`'], '', $text);
+        $text = (string) preg_replace('/[^\P{Cc}\n\t]|[\x{200B}\x{FEFF}\x{2060}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', $text);
+        $text = str_replace(["\u{00A0}", '**', '__', '`'], [' ', '', '', ''], $text);
 
         return (string) preg_replace('/^\s*#+\s*/um', '', $text);
     }
 
     /**
-     * Cut text longer than $max to $max − 1 characters, back to a space near the end when there is one, plus "…".
+     * Cut text longer than $max characters to at most $max − 1, back to a space near the end when there is one,
+     * plus "…".
+     *
+     * Lengths are counted in characters (code points), as the database counts them; with intl the cut keeps whole
+     * graphemes only, so an emoji is never left with a dangling joiner.
      */
     private static function cut(string $text, int $max): string
     {
@@ -71,7 +87,13 @@ final class PlainText
             return $text;
         }
 
-        $cut = mb_substr($text, 0, $max - 1);
+        $cut = function_exists('grapheme_extract')
+            ? (string) grapheme_extract($text, $max - 1, GRAPHEME_EXTR_MAXCHARS)
+            : '';
+        if ($cut === '') {
+            $cut = mb_substr($text, 0, $max - 1);
+        }
+
         $space = max((int) mb_strrpos($cut, ' '), (int) mb_strrpos($cut, "\n"));
 
         if ($space > 0 && $space >= mb_strlen($cut) - self::WORD_BACK) {

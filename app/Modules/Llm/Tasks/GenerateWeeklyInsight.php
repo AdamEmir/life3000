@@ -33,14 +33,14 @@ class GenerateWeeklyInsight
      * @param  array<string, mixed>  $context  The week's summary
      * @param  string  $locale  en or ms
      *
-     * @throws LlmException NothingFound when the answer has no headline or observation, or any client failure
+     * @throws LlmException NothingFound when the answer has no headline or observation, Error when the summary cannot be
+     *                      encoded, or any client failure
      */
     public function run(?User $user, array $context, string $locale): WeeklyInsightBody
     {
         $json = $this->caller->json($user, LlmTask::WeeklyInsight, [
             LlmMessage::system(self::PROMPT.InsightPrompt::language($locale).'.'),
-            LlmMessage::user("Data from my logs for the week (JSON):\n"
-                .json_encode($context, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)),
+            LlmMessage::user(InsightPrompt::DATA_PREFIX." for the week (JSON):\n".InsightPrompt::json($context)),
         ]);
 
         return WeeklyInsightBody::fromModelJson($json) ?? throw LlmException::of(LlmFailure::NothingFound);
