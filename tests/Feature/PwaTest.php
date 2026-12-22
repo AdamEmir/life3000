@@ -43,3 +43,26 @@ it('ships a real multi-size favicon.ico', function () {
 it('links the favicon.ico the browser requests anyway', function () {
     $this->get('/')->assertSee('href="/favicon.ico"', false);
 });
+
+it('shows pushes and opens their page', function () {
+    $sw = file_get_contents(public_path('sw.js'));
+
+    expect($sw)->toContain("addEventListener('push'")
+        ->toContain("addEventListener('notificationclick'")
+        ->toContain('showNotification')
+        ->toContain('openWindow')
+        ->toContain('/icons/badge-96.png')
+        // The caching rules stay as they were.
+        ->toContain("request.mode === 'navigate'")
+        ->toContain("request.headers.get('X-Inertia')")
+        ->toContain("'/build/assets/'")
+        ->toContain("request.method !== 'GET'");
+});
+
+it('ships a monochrome notification badge', function () {
+    $size = getimagesize(public_path('icons/badge-96.png'));
+
+    expect($size)->not->toBeFalse()
+        ->and([$size[0], $size[1]])->toBe([96, 96])
+        ->and($size['mime'])->toBe('image/png');
+});
