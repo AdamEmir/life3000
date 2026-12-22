@@ -67,6 +67,7 @@ Milestones 1–3 (foundation, weight and vehicles) are complete.
 | **Car**                      | Cars with odometer readings, a service catalogue and per-car schedules. Shows what is due next by km or date (whichever comes first), with an estimated date from your km per day, plus a service history with costs in ringgit. |
 | **Mobile-first UI**          | Bottom tabs on phones and a sidebar on desktop, light and dark themes, motion that respects _reduce motion_, and WCAG 2.2 AA targets.                                                                                            |
 | **Installable PWA**          | Web app manifest, service worker and offline page. Pages and user data are never cached on the device.                                                                                                                           |
+| **Landing page**             | What Life3000 does, with screenshots and install steps, in English or Bahasa Melayu (guests can switch).                                                                                                                         |
 
 <p align="center">
   <img src="docs/screenshots/weight-desktop.png" alt="Weight page on desktop with the trend chart and a saved confirmation" width="760">
