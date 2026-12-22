@@ -12,6 +12,26 @@ use App\Modules\Llm\Tasks\AnswerChat;
 use App\Modules\Llm\Tasks\GenerateWeeklyInsight;
 use App\Modules\Llm\Tasks\InsightPrompt;
 
+/**
+ * A stand-in summary that serialises to the given data (the tasks only JSON-encode it).
+ *
+ * @param  array<mixed>  $data
+ */
+function insightSummary(array $data): JsonSerializable
+{
+    return new readonly class($data) implements JsonSerializable
+    {
+        /** @param  array<mixed>  $data */
+        public function __construct(private array $data) {}
+
+        /** @return array<mixed> */
+        public function jsonSerialize(): array
+        {
+            return $this->data;
+        }
+    };
+}
+
 function insightFailure(callable $call): ?LlmFailure
 {
     try {
@@ -28,7 +48,7 @@ it('writes a weekly insight from the summary', function () {
     $user = User::factory()->create();
     $context = ['week' => ['from' => '2026-12-14', 'to' => '2026-12-20'], 'label' => 'Minggu — 1'];
 
-    $body = app(GenerateWeeklyInsight::class)->run($user, $context, 'en');
+    $body = app(GenerateWeeklyInsight::class)->run($user, insightSummary($context), 'en');
 
     expect($body)->toBeInstanceOf(WeeklyInsightBody::class)
         ->and($body->headline)->toBe('Protein was short on most days, and your weight trend kept going down.')
@@ -60,8 +80,8 @@ it('writes a weekly insight from the summary', function () {
 it('asks for the user language', function () {
     $fake = fakeLlm();
 
-    app(GenerateWeeklyInsight::class)->run(null, ['week' => []], 'ms');
-    app(AnswerChat::class)->run(null, [], [LlmMessage::user('Apa khabar?')], 'ms');
+    app(GenerateWeeklyInsight::class)->run(null, insightSummary(['week' => []]), 'ms');
+    app(AnswerChat::class)->run(null, insightSummary([]), [LlmMessage::user('Apa khabar?')], 'ms');
 
     expect($fake->calls()[0]['messages'][0]->text)->toContain('Write every text in Malay (Bahasa Melayu).')
         ->and($fake->calls()[1]['messages'][0]->text)->toContain('Write in Malay (Bahasa Melayu).');
@@ -70,7 +90,7 @@ it('asks for the user language', function () {
 it('fails an unusable insight', function () {
     fakeLlm()->respondWith('{"headline":""}');
 
-    expect(insightFailure(fn () => app(GenerateWeeklyInsight::class)->run(null, [], 'en')))->toBe(LlmFailure::NothingFound)
+    expect(insightFailure(fn () => app(GenerateWeeklyInsight::class)->run(null, insightSummary([]), 'en')))->toBe(LlmFailure::NothingFound)
         ->and(LlmRequest::query()->sole()->status)->toBe('ok')
         ->and(LlmFailure::NothingFound->message(LlmTask::WeeklyInsight))->toBe("The AI gave an answer we couldn't read. Try again.")
         ->and(LlmFailure::NothingFound->message(LlmTask::Chat))->toBe("The AI gave an answer we couldn't read. Try again.");
@@ -79,14 +99,14 @@ it('fails an unusable insight', function () {
 it('fails an unusable chat answer', function () {
     fakeLlm()->respondWith('{"answer":"   "}');
 
-    expect(insightFailure(fn () => app(AnswerChat::class)->run(null, [], [LlmMessage::user('Hi')], 'en')))->toBe(LlmFailure::NothingFound);
+    expect(insightFailure(fn () => app(AnswerChat::class)->run(null, insightSummary([]), [LlmMessage::user('Hi')], 'en')))->toBe(LlmFailure::NothingFound);
 });
 
 it('answers a chat question with its history', function () {
     $fake = fakeLlm();
     $context = ['today' => '2026-12-22'];
 
-    $answer = app(AnswerChat::class)->run(null, $context, [
+    $answer = app(AnswerChat::class)->run(null, insightSummary($context), [
         LlmMessage::user('Hi'),
         LlmMessage::assistant('Hello'),
         LlmMessage::user('How was my protein?'),
@@ -111,14 +131,14 @@ it('answers a chat question with its history', function () {
 it('fails on [fail] only in the newest user message', function () {
     fakeLlm();
 
-    $answer = app(AnswerChat::class)->run(null, [], [
+    $answer = app(AnswerChat::class)->run(null, insightSummary([]), [
         LlmMessage::user('[fail]'),
         LlmMessage::assistant('x'),
         LlmMessage::user('ok?'),
     ], 'en');
 
     expect($answer->text)->toStartWith('From your logs')
-        ->and(insightFailure(fn () => app(AnswerChat::class)->run(null, [], [
+        ->and(insightFailure(fn () => app(AnswerChat::class)->run(null, insightSummary([]), [
             LlmMessage::user('Hi'),
             LlmMessage::assistant('x'),
             LlmMessage::user('[fail] again'),
@@ -128,8 +148,8 @@ it('fails on [fail] only in the newest user message', function () {
 it('fails without calling the model when the summary cannot be encoded', function () {
     $fake = fakeLlm();
 
-    expect(insightFailure(fn () => app(GenerateWeeklyInsight::class)->run(null, ['avg' => NAN], 'en')))->toBe(LlmFailure::Error)
-        ->and(insightFailure(fn () => app(AnswerChat::class)->run(null, ['avg' => INF], [LlmMessage::user('Hi')], 'en')))->toBe(LlmFailure::Error)
+    expect(insightFailure(fn () => app(GenerateWeeklyInsight::class)->run(null, insightSummary(['avg' => NAN]), 'en')))->toBe(LlmFailure::Error)
+        ->and(insightFailure(fn () => app(AnswerChat::class)->run(null, insightSummary(['avg' => INF]), [LlmMessage::user('Hi')], 'en')))->toBe(LlmFailure::Error)
         ->and($fake->calls())->toBe([])
         ->and(LlmRequest::query()->count())->toBe(0);
 });
@@ -137,7 +157,7 @@ it('fails without calling the model when the summary cannot be encoded', functio
 it('needs a chat history that ends with a user question', function (array $history) {
     $fake = fakeLlm();
 
-    expect(fn () => app(AnswerChat::class)->run(null, [], $history, 'en'))->toThrow(InvalidArgumentException::class)
+    expect(fn () => app(AnswerChat::class)->run(null, insightSummary([]), $history, 'en'))->toThrow(InvalidArgumentException::class)
         ->and($fake->calls())->toBe([]);
 })->with([
     'empty' => [[]],

@@ -34,8 +34,8 @@ it('saves a choice per type', function () {
     $preferences = app(ReminderPreferences::class);
 
     $preferences->save($this->user, [
-        'fake' => ['enabled' => true, 'time' => '07:30'],
-        'other' => ['enabled' => false, 'time' => null],
+        'fake' => new ReminderChoice(true, '07:30'),
+        'other' => new ReminderChoice(false, null),
     ]);
 
     $row = ReminderPreference::query()->sole();
@@ -45,7 +45,7 @@ it('saves a choice per type', function () {
         ->and($row->local_time)->toBe('07:30')
         ->and($preferences->resolve($this->user))->toEqual(['fake' => new ReminderChoice(true, '07:30')]);
 
-    $preferences->save($this->user, ['fake' => ['enabled' => false, 'time' => '08:15']]);
+    $preferences->save($this->user, ['fake' => new ReminderChoice(false, '08:15')]);
 
     $again = ReminderPreference::query()->sole();
     expect($again->id)->toBe($row->id)
@@ -55,7 +55,7 @@ it('saves a choice per type', function () {
 });
 
 it('stores no time for an event type', function () {
-    app(ReminderPreferences::class)->save($this->user, ['fake' => ['enabled' => true, 'time' => '07:30']]);
+    app(ReminderPreferences::class)->save($this->user, ['fake' => new ReminderChoice(true, '07:30')]);
 
     expect(ReminderPreference::query()->sole()->local_time)->toBeNull();
 });

@@ -3,6 +3,16 @@
 namespace App\Modules\Insights\Services;
 
 use App\Models\User;
+use App\Modules\Insights\Data\ChatSummary;
+use App\Modules\Insights\Data\SummaryCar;
+use App\Modules\Insights\Data\SummaryDay;
+use App\Modules\Insights\Data\SummaryFoodDay;
+use App\Modules\Insights\Data\SummaryPreviousWeeks;
+use App\Modules\Insights\Data\SummaryTargets;
+use App\Modules\Insights\Data\SummaryWeeklyWeight;
+use App\Modules\Insights\Data\SummaryWeighIn;
+use App\Modules\Insights\Data\SummaryWeight;
+use App\Modules\Insights\Data\WeekSummary;
 use App\Modules\Nutrition\Data\NutritionTotals;
 use App\Modules\Nutrition\Services\FoodDiary;
 use App\Modules\Profile\Data\DailyTargets;
@@ -44,9 +54,8 @@ class InsightContext
      * The summary of one week for the weekly insight.
      *
      * @param  CarbonImmutable  $weekStart  The Monday the week starts on
-     * @return array<string, mixed>
      */
-    public function forWeek(User $user, CarbonImmutable $weekStart): array
+    public function forWeek(User $user, CarbonImmutable $weekStart): WeekSummary
     {
         $from = $weekStart->startOfDay();
         $to = $from->addDays(6);
@@ -58,18 +67,18 @@ class InsightContext
         for ($i = 0; $i < 7; $i++) {
             $date = $from->addDays($i);
             $eaten = $food[$date->toDateString()] ?? null;
-            $days[] = [
-                'date' => $date->toDateString(),
-                'weekday' => $date->format('D'),
-                'logged_food' => $eaten !== null,
-                'kcal' => $eaten?->kcal,
-                'protein_g' => $eaten?->proteinG,
-                'carbs_g' => $eaten?->carbsG,
-                'fat_g' => $eaten?->fatG,
-                'kcal_pct_of_target' => $eaten !== null && $targets !== null && $targets->kcal > 0
+            $days[] = new SummaryDay(
+                date: $date->toDateString(),
+                weekday: $date->format('D'),
+                loggedFood: $eaten !== null,
+                kcal: $eaten?->kcal,
+                proteinG: $eaten?->proteinG,
+                carbsG: $eaten?->carbsG,
+                fatG: $eaten?->fatG,
+                kcalPctOfTarget: $eaten !== null && $targets !== null && $targets->kcal > 0
                     ? (int) round($eaten->kcal / $targets->kcal * 100)
                     : null,
-            ];
+            );
         }
 
         $previous = array_filter($food, fn (string $date) => $date < $from->toDateString(), ARRAY_FILTER_USE_KEY);
@@ -84,50 +93,43 @@ class InsightContext
         $inWeek = array_filter($kg, fn (string $date) => $date >= $from->toDateString(), ARRAY_FILTER_USE_KEY);
         $entries = [];
         foreach ($inWeek as $date => $value) {
-            $entries[] = ['date' => $date, 'kg' => $value];
+            $entries[] = new SummaryWeighIn((string) $date, $value);
         }
 
-        return [
-            'week' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
-            'targets' => $this->targets($user, $targets),
-            'days' => $days,
-            'previous_4_weeks' => [
-                'days_with_food' => $count,
-                'avg_kcal' => $avgKcal === null ? null : (int) round($avgKcal),
-                'avg_protein_g' => self::oneDecimal($average(fn (NutritionTotals $t) => $t->proteinG)),
-                'avg_carbs_g' => self::oneDecimal($average(fn (NutritionTotals $t) => $t->carbsG)),
-                'avg_fat_g' => self::oneDecimal($average(fn (NutritionTotals $t) => $t->fatG)),
-            ],
-            'weight' => [
-                'entries' => $entries,
-                'latest_kg' => $kg === [] ? null : end($kg),
-                'change_over_week_kg' => $change($this->averageEndingOn($kg, $from->subDay())),
-                'change_over_4_weeks_kg' => $change($this->averageEndingOn($kg, $to->subDays(28))),
-                'goal_kg' => $this->goalKg($user),
-            ],
-            'cars' => $this->cars($user),
-        ];
+        return new WeekSummary(
+            from: $from->toDateString(),
+            to: $to->toDateString(),
+            targets: $this->targets($user, $targets),
+            days: $days,
+            previousWeeks: new SummaryPreviousWeeks(
+                daysWithFood: $count,
+                avgKcal: $avgKcal === null ? null : (int) round($avgKcal),
+                avgProteinG: self::oneDecimal($average(fn (NutritionTotals $t) => $t->proteinG)),
+                avgCarbsG: self::oneDecimal($average(fn (NutritionTotals $t) => $t->carbsG)),
+                avgFatG: self::oneDecimal($average(fn (NutritionTotals $t) => $t->fatG)),
+            ),
+            weight: new SummaryWeight(
+                entries: $entries,
+                latestKg: $kg === [] ? null : end($kg),
+                changeOverWeekKg: $change($this->averageEndingOn($kg, $from->subDay())),
+                changeOver4WeeksKg: $change($this->averageEndingOn($kg, $to->subDays(28))),
+                goalKg: $this->goalKg($user),
+            ),
+            cars: $this->cars($user),
+        );
     }
 
     /**
      * The summary the chat answers from: the last 30 days of food, weekly weights over 12 weeks and the cars.
-     *
-     * @return array<string, mixed>
      */
-    public function forChat(User $user, CarbonImmutable $today): array
+    public function forChat(User $user, CarbonImmutable $today): ChatSummary
     {
         $today = $today->startOfDay();
         $food = $this->diary->dailyTotals($user, $today->subDays(29), $today);
 
         $eaten = [];
         foreach ($food as $date => $totals) {
-            $eaten[] = [
-                'date' => $date,
-                'kcal' => $totals->kcal,
-                'protein_g' => $totals->proteinG,
-                'carbs_g' => $totals->carbsG,
-                'fat_g' => $totals->fatG,
-            ];
+            $eaten[] = SummaryFoodDay::fromTotals((string) $date, $totals);
         }
 
         $firstWeek = $today->startOfWeek()->subWeeks(11);
@@ -137,36 +139,30 @@ class InsightContext
         }
         $weekly = [];
         foreach ($weeks as $weekStart => $values) {
-            $weekly[] = ['week_start' => $weekStart, 'avg_kg' => round(array_sum($values) / count($values), 2)];
+            $weekly[] = new SummaryWeeklyWeight((string) $weekStart, round(array_sum($values) / count($values), 2));
         }
 
         $latest = $user->weightEntries()->where('measured_on', '<=', $today->toDateString())
             ->orderByDesc('measured_on')->first();
 
-        return [
-            'today' => $today->toDateString(),
-            'targets' => $this->targets($user, DailyTargets::fromProfile($user->profile)),
-            'food_last_30_days' => $eaten,
-            'days_without_food' => 30 - count($eaten),
-            'weight_weekly_avg' => $weekly,
-            'latest_weight' => $latest === null ? null : ['date' => $latest->measured_on->toDateString(), 'kg' => (float) $latest->weight_kg],
-            'goal_kg' => $this->goalKg($user),
-            'cars' => $this->cars($user),
-        ];
+        return new ChatSummary(
+            today: $today->toDateString(),
+            targets: $this->targets($user, DailyTargets::fromProfile($user->profile)),
+            foodLast30Days: $eaten,
+            daysWithoutFood: 30 - count($eaten),
+            weightWeeklyAvg: $weekly,
+            latestWeight: $latest === null ? null : new SummaryWeighIn($latest->measured_on->toDateString(), (float) $latest->weight_kg),
+            goalKg: $this->goalKg($user),
+            cars: $this->cars($user),
+        );
     }
 
     /**
-     * @return array{kcal: int, protein_g: int, carbs_g: int, fat_g: int, goal: string}|null
+     * The targets with the profile's goal; null without targets (no body profile).
      */
-    private function targets(User $user, ?DailyTargets $targets): ?array
+    private function targets(User $user, ?DailyTargets $targets): ?SummaryTargets
     {
-        return $targets === null ? null : [
-            'kcal' => $targets->kcal,
-            'protein_g' => $targets->proteinG,
-            'carbs_g' => $targets->carbsG,
-            'fat_g' => $targets->fatG,
-            'goal' => $user->profile->goal->value,
-        ];
+        return $targets === null ? null : SummaryTargets::fromTargets($targets, $user->profile->goal);
     }
 
     private static function oneDecimal(?float $value): ?float
@@ -225,7 +221,7 @@ class InsightContext
     /**
      * The next due service of up to max_cars cars; cars without service history are left out.
      *
-     * @return list<array{name: string, service: string, status: string, due_on: string|null, due_km: int|null}>
+     * @return list<SummaryCar>
      */
     private function cars(User $user): array
     {
@@ -238,13 +234,13 @@ class InsightContext
         foreach ($vehicles as $vehicle) {
             $next = $this->services->forVehicle($vehicle, $today)->next();
             if ($next !== null) {
-                $cars[] = [
-                    'name' => mb_substr($vehicle->name, 0, self::NAME_CHARS),
-                    'service' => mb_substr($next->name, 0, self::NAME_CHARS),
-                    'status' => $next->status,
-                    'due_on' => $next->dueOn,
-                    'due_km' => $next->dueKm,
-                ];
+                $cars[] = new SummaryCar(
+                    name: mb_substr($vehicle->name, 0, self::NAME_CHARS),
+                    service: mb_substr($next->name, 0, self::NAME_CHARS),
+                    status: $next->status,
+                    dueOn: $next->dueOn,
+                    dueKm: $next->dueKm,
+                );
             }
         }
 

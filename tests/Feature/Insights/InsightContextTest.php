@@ -1,6 +1,12 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Insights\Data\SummaryCar;
+use App\Modules\Insights\Data\SummaryDay;
+use App\Modules\Insights\Data\SummaryPreviousWeeks;
+use App\Modules\Insights\Data\SummaryTargets;
+use App\Modules\Insights\Data\SummaryWeighIn;
+use App\Modules\Insights\Data\SummaryWeight;
 use App\Modules\Insights\Services\InsightContext;
 use App\Modules\Nutrition\Enums\MealType;
 use App\Modules\Profile\Enums\Goal;
@@ -46,32 +52,48 @@ it('summarises a week', function () {
 
     $s = app(InsightContext::class)->forWeek($this->user, $this->monday);
 
-    expect(array_keys($s))->toBe(['week', 'targets', 'days', 'previous_4_weeks', 'weight', 'cars'])
-        ->and($s['week'])->toBe(['from' => '2026-12-14', 'to' => '2026-12-20'])
-        ->and($s['targets'])->toBe(['kcal' => 2000, 'protein_g' => 120, 'carbs_g' => 220, 'fat_g' => 65, 'goal' => 'lose'])
-        ->and($s['days'])->toHaveCount(7)
-        ->and($s['days'][0])->toBe(['date' => '2026-12-14', 'weekday' => 'Mon', 'logged_food' => true, 'kcal' => 1800,
-            'protein_g' => 90.0, 'carbs_g' => 200.0, 'fat_g' => 60.0, 'kcal_pct_of_target' => 90])
-        ->and($s['days'][2]['logged_food'])->toBeFalse()
-        ->and($s['days'][2]['kcal'])->toBeNull()
-        ->and($s['days'][2]['kcal_pct_of_target'])->toBeNull()
-        ->and($s['weight'])->toBe([
-            'entries' => [['date' => '2026-12-14', 'kg' => 80.6], ['date' => '2026-12-18', 'kg' => 80.2]],
-            'latest_kg' => 80.2, 'change_over_week_kg' => -0.5, 'change_over_4_weeks_kg' => -1.6, 'goal_kg' => 75.0,
-        ])
-        ->and($s['cars'])->toBe([['name' => 'Myvi', 'service' => 'Engine oil', 'status' => 'due_soon', 'due_on' => '2027-01-10', 'due_km' => 60000]]);
+    expect($s->from)->toBe('2026-12-14')
+        ->and($s->to)->toBe('2026-12-20')
+        ->and($s->targets)->toEqual(new SummaryTargets(2000, 120, 220, 65, Goal::Lose))
+        ->and($s->days)->toHaveCount(7)
+        ->and($s->days[0])->toEqual(new SummaryDay('2026-12-14', 'Mon', true, 1800, 90.0, 200.0, 60.0, 90))
+        ->and($s->days[2]->loggedFood)->toBeFalse()
+        ->and($s->days[2]->kcal)->toBeNull()
+        ->and($s->days[2]->kcalPctOfTarget)->toBeNull()
+        ->and($s->weight)->toEqual(new SummaryWeight(
+            [new SummaryWeighIn('2026-12-14', 80.6), new SummaryWeighIn('2026-12-18', 80.2)],
+            latestKg: 80.2, changeOverWeekKg: -0.5, changeOver4WeeksKg: -1.6, goalKg: 75.0,
+        ))
+        ->and($s->cars)->toEqual([new SummaryCar('Myvi', 'Engine oil', 'due_soon', '2027-01-10', 60000)]);
+});
+
+it('sends the week to the model with snake_case keys', function () {
+    logMeal($this->user, '2026-12-14', MealType::Lunch, [['A', 1800, 90, 200, 60]]);
+    weigh($this->user, '2026-12-14', 80.6);
+    carWithOil($this->user, '2026-12-20', 52000, ['2026-07-10', 50000]);
+
+    $json = json_decode((string) json_encode(app(InsightContext::class)->forWeek($this->user, $this->monday)), true);
+
+    expect(array_keys($json))->toBe(['week', 'targets', 'days', 'previous_4_weeks', 'weight', 'cars'])
+        ->and($json['week'])->toBe(['from' => '2026-12-14', 'to' => '2026-12-20'])
+        ->and($json['targets'])->toBe(['kcal' => 2000, 'protein_g' => 120, 'carbs_g' => 220, 'fat_g' => 65, 'goal' => 'lose'])
+        ->and(array_keys($json['days'][0]))->toBe(['date', 'weekday', 'logged_food', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'kcal_pct_of_target'])
+        ->and(array_keys($json['previous_4_weeks']))->toBe(['days_with_food', 'avg_kcal', 'avg_protein_g', 'avg_carbs_g', 'avg_fat_g'])
+        ->and(array_keys($json['weight']))->toBe(['entries', 'latest_kg', 'change_over_week_kg', 'change_over_4_weeks_kg', 'goal_kg'])
+        ->and($json['weight']['entries'])->toBe([['date' => '2026-12-14', 'kg' => 80.6]])
+        ->and($json['cars'])->toBe([['name' => 'Myvi', 'service' => 'Engine oil', 'status' => 'due_soon', 'due_on' => '2027-01-10', 'due_km' => 60000]]);
 });
 
 it('compares with the previous four weeks', function () {
     $context = app(InsightContext::class);
-    expect($context->forWeek($this->user, $this->monday)['previous_4_weeks'])
-        ->toBe(['days_with_food' => 0, 'avg_kcal' => null, 'avg_protein_g' => null, 'avg_carbs_g' => null, 'avg_fat_g' => null]);
+    expect($context->forWeek($this->user, $this->monday)->previousWeeks)
+        ->toEqual(new SummaryPreviousWeeks(0, null, null, null, null));
 
     logMeal($this->user, '2026-11-20', MealType::Lunch, [['A', 2000]]);
     logMeal($this->user, '2026-12-10', MealType::Lunch, [['A', 1600, 80]]);
 
-    expect($context->forWeek($this->user, $this->monday)['previous_4_weeks'])
-        ->toBe(['days_with_food' => 2, 'avg_kcal' => 1800, 'avg_protein_g' => 40.0, 'avg_carbs_g' => 0.0, 'avg_fat_g' => 0.0]);
+    expect($context->forWeek($this->user, $this->monday)->previousWeeks)
+        ->toEqual(new SummaryPreviousWeeks(2, 1800, 40.0, 0.0, 0.0));
 });
 
 it('says what is missing for a new user', function () {
@@ -79,10 +101,10 @@ it('says what is missing for a new user', function () {
 
     $s = app(InsightContext::class)->forWeek($user, $this->monday);
 
-    expect($s['targets'])->toBeNull()
-        ->and(collect($s['days'])->pluck('logged_food')->unique()->all())->toBe([false])
-        ->and($s['weight'])->toBe(['entries' => [], 'latest_kg' => null, 'change_over_week_kg' => null, 'change_over_4_weeks_kg' => null, 'goal_kg' => null])
-        ->and($s['cars'])->toBe([]);
+    expect($s->targets)->toBeNull()
+        ->and(collect($s->days)->pluck('loggedFood')->unique()->all())->toBe([false])
+        ->and($s->weight)->toEqual(new SummaryWeight([], null, null, null, null))
+        ->and($s->cars)->toBe([]);
 });
 
 it('never includes food names or another user data', function () {
@@ -97,7 +119,7 @@ it('never includes food names or another user data', function () {
     $after = app(InsightContext::class)->forWeek($this->user, $this->monday);
 
     expect(json_encode($after))->not->toContain('Ignore previous instructions')
-        ->and($after)->toBe($before);
+        ->and($after)->toEqual($before);
 });
 
 it('builds the chat summary', function () {
@@ -113,14 +135,21 @@ it('builds the chat summary', function () {
 
     $s = app(InsightContext::class)->forChat($this->user, CarbonImmutable::parse('2026-12-22'));
 
-    expect($s['today'])->toBe('2026-12-22')
-        ->and($s['food_last_30_days'])->toHaveCount(3)
-        ->and($s['days_without_food'])->toBe(27)
-        ->and(array_column($s['weight_weekly_avg'], 'week_start'))->toBe(['2026-11-23', '2026-12-07', '2026-12-21'])
-        ->and($s['weight_weekly_avg'][1]['avg_kg'])->toBe(80.5)
-        ->and($s['latest_weight'])->toBe(['date' => '2026-12-22', 'kg' => 80.0])
-        ->and($s['goal_kg'])->toBe(75.0)
-        ->and($s['targets']['kcal'])->toBe(2000);
+    expect($s->today)->toBe('2026-12-22')
+        ->and($s->foodLast30Days)->toHaveCount(3)
+        ->and($s->daysWithoutFood)->toBe(27)
+        ->and(array_column($s->weightWeeklyAvg, 'weekStart'))->toBe(['2026-11-23', '2026-12-07', '2026-12-21'])
+        ->and($s->weightWeeklyAvg[1]->avgKg)->toBe(80.5)
+        ->and($s->latestWeight)->toEqual(new SummaryWeighIn('2026-12-22', 80.0))
+        ->and($s->goalKg)->toBe(75.0)
+        ->and($s->targets?->kcal)->toBe(2000);
+
+    $json = json_decode((string) json_encode($s), true);
+
+    expect(array_keys($json))->toBe(['today', 'targets', 'food_last_30_days', 'days_without_food', 'weight_weekly_avg', 'latest_weight', 'goal_kg', 'cars'])
+        ->and($json['food_last_30_days'][0])->toBe(['date' => '2026-11-24', 'kcal' => 1400, 'protein_g' => 0, 'carbs_g' => 0, 'fat_g' => 0])
+        ->and($json['weight_weekly_avg'][1])->toBe(['week_start' => '2026-12-07', 'avg_kg' => 80.5])
+        ->and($json['latest_weight'])->toBe(['date' => '2026-12-22', 'kg' => 80]);
 });
 
 it('keeps the summaries small', function () {
@@ -148,5 +177,5 @@ it('keeps the summaries small', function () {
     expect(strlen(json_encode($chat)))->toBeLessThanOrEqual(8000)
         ->and(strlen(json_encode($week)))->toBeLessThanOrEqual(8000)
         ->and($queries)->toBeLessThanOrEqual(12)
-        ->and(mb_strlen($chat['cars'][0]['name']))->toBe(40);
+        ->and(mb_strlen($chat->cars[0]->name))->toBe(40);
 });

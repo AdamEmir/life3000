@@ -9,6 +9,7 @@ use App\Modules\Llm\Enums\LlmFailure;
 use App\Modules\Llm\Enums\LlmTask;
 use App\Modules\Llm\Exceptions\LlmException;
 use App\Modules\Llm\Services\LlmCaller;
+use JsonSerializable;
 
 /**
  * Writes the short review of one week from the summary of the user's logs (InsightContext::forWeek).
@@ -30,13 +31,13 @@ class GenerateWeeklyInsight
     /**
      * Write the insight of the week in the user's language.
      *
-     * @param  array<string, mixed>  $context  The week's summary
+     * @param  JsonSerializable  $context  The week's summary (Insights' WeekSummary)
      * @param  string  $locale  en or ms
      *
      * @throws LlmException NothingFound when the answer has no headline or observation, Error when the summary cannot be
      *                      encoded, or any client failure
      */
-    public function run(?User $user, array $context, string $locale): WeeklyInsightBody
+    public function run(?User $user, JsonSerializable $context, string $locale): WeeklyInsightBody
     {
         $json = $this->caller->json($user, LlmTask::WeeklyInsight, [
             LlmMessage::system(self::PROMPT.InsightPrompt::language($locale).'.'),

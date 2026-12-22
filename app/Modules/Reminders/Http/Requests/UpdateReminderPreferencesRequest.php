@@ -2,6 +2,7 @@
 
 namespace App\Modules\Reminders\Http\Requests;
 
+use App\Modules\Reminders\Data\ReminderChoice;
 use App\Modules\Reminders\Enums\ReminderKind;
 use App\Modules\Reminders\Services\ReminderRegistry;
 use Closure;
@@ -67,7 +68,7 @@ class UpdateReminderPreferencesRequest extends FormRequest
     /**
      * The choices to save, keyed by registered type: enabled as a bool, time as given or null.
      *
-     * @return array<string, array{enabled: bool, time: ?string}>
+     * @return array<string, ReminderChoice>
      */
     public function choices(): array
     {
@@ -76,10 +77,10 @@ class UpdateReminderPreferencesRequest extends FormRequest
         foreach (app(ReminderRegistry::class)->all() as $source) {
             $type = $source->type();
 
-            $choices[$type] = [
-                'enabled' => $this->boolean("types.{$type}.enabled"),
-                'time' => $this->input("types.{$type}.time") ?: null,
-            ];
+            $choices[$type] = new ReminderChoice(
+                $this->boolean("types.{$type}.enabled"),
+                $this->input("types.{$type}.time") ?: null,
+            );
         }
 
         return $choices;

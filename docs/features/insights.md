@@ -79,6 +79,9 @@ Related: [Reminders](reminders.md) · [Nutrition](nutrition.md) · [Weight](weig
 - **Chat summary** (`InsightContext::forChat`): the last 30 days of food totals, weekly average weights over 12
   weeks, and the cars.
 - **Never** meal or food names, notes, photos or raw rows; car names are cut short.
+- **Shape.** Both summaries are readonly DTOs in `Insights/Data` (`WeekSummary`, `ChatSummary` and their `Summary*`
+  parts, camelCase properties). Each part's `jsonSerialize()` gives the snake_case keys the model reads; the LLM tasks
+  take any `JsonSerializable`, so the Llm module does not depend on Insights.
 - **Chat history.** The user's ready messages before the answer, at most 10 (`insights.chat_history`), dropping the
   oldest while the text is over 8,000 characters (`insights.chat_history_chars`); the newest is always kept.
 - **Message layout.** A system message (the safety rules and the language), a user message "Data from my logs (JSON): …"

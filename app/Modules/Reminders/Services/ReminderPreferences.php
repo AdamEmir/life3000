@@ -45,7 +45,7 @@ class ReminderPreferences
     /**
      * Save choices for registered types (others are ignored) in one transaction. Events never store a time.
      *
-     * @param  array<string, array{enabled: bool, time: ?string}>  $choices
+     * @param  array<string, ReminderChoice>  $choices  Keyed by type
      */
     public function save(User $user, array $choices): void
     {
@@ -58,8 +58,8 @@ class ReminderPreferences
                 }
 
                 $user->reminderPreferences()->updateOrCreate(['type' => $type], [
-                    'enabled' => $choice['enabled'],
-                    'local_time' => $source->kind() === ReminderKind::Nudge ? $choice['time'] : null,
+                    'enabled' => $choice->enabled,
+                    'local_time' => $source->kind() === ReminderKind::Nudge ? $choice->time : null,
                 ]);
             }
         });

@@ -5,6 +5,7 @@ namespace App\Modules\Llm\Tasks;
 use App\Modules\Llm\Enums\LlmFailure;
 use App\Modules\Llm\Exceptions\LlmException;
 use JsonException;
+use JsonSerializable;
 
 /**
  * The safety rules and shapes the weekly insight and the chat share, so the prompts cannot drift apart.
@@ -38,11 +39,11 @@ final class InsightPrompt
     /**
      * The summary of the user's logs as JSON for the data message.
      *
-     * @param  array<string, mixed>  $context
+     * @param  JsonSerializable  $context  The summary (Insights' WeekSummary or ChatSummary)
      *
      * @throws LlmException Error when the summary cannot be encoded (a NaN or infinite number); the model is not called
      */
-    public static function json(array $context): string
+    public static function json(JsonSerializable $context): string
     {
         try {
             return json_encode($context, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
