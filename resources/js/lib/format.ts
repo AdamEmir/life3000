@@ -25,3 +25,16 @@ export function formatKg(value: number | string, locale: string): string {
         maximumFractionDigits: 2,
     }).format(Number(value));
 }
+
+/** Format a distance in whole kilometres, grouped ("45,000 km"). */
+export function formatKm(km: number, locale: string): string {
+    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(km)} km`;
+}
+
+/** Format a ringgit amount the Malaysian way ("RM 1,250.50"), in the user's language. */
+export function formatMoney(amount: number, locale: string): string {
+    return new Intl.NumberFormat(`${locale}-MY`, {
+        style: 'currency',
+        currency: 'MYR',
+    }).format(amount);
+}

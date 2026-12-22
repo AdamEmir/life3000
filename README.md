@@ -6,6 +6,7 @@
 
 English · Bahasa Melayu · Mobile-first PWA
 
+[![tests](https://github.com/AdamEmir/life3000/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/AdamEmir/life3000/actions/workflows/tests.yml)
 ![PHP 8.5](https://img.shields.io/badge/PHP-8.5-777BB4?logo=php&logoColor=white)
 ![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![Vue 3.5](https://img.shields.io/badge/Vue-3.5-4FC08D?logo=vuedotjs&logoColor=white)
@@ -21,6 +22,7 @@ English · Bahasa Melayu · Mobile-first PWA
   <img src="docs/screenshots/today-mobile.png" alt="Today page on a phone: daily calorie and macro targets and the latest weight" width="230">
   <img src="docs/screenshots/weight-mobile-dark-ms.png" alt="Weight page on a phone in dark mode and Bahasa Melayu" width="230">
   <img src="docs/screenshots/edit-entry-mobile.png" alt="Editing a weight entry in the bottom sheet" width="230">
+  <img src="docs/screenshots/car-mobile.png" alt="Car page on a phone: odometer update and services due, most urgent first" width="230">
 </p>
 
 ---
@@ -53,17 +55,19 @@ always shown as an editable draft and never saved without the user's confirmatio
 
 ## Features
 
-Milestones 1–2 (foundation and weight) are complete.
+Milestones 1–3 (foundation, weight and vehicles) are complete.
 
-| Area                         | What it does                                                                                                                                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Accounts**                 | Sign-up with email verification, password reset, two-factor authentication and passkeys.                                                                                                    |
-| **Language and region**      | English and Bahasa Melayu throughout, including validation messages and emails. Each user has a language and a time zone, so "today" is always the user's own day.                          |
-| **Today**                    | Daily calorie, protein, carb and fat targets, the latest weight and the 7-day change, with a setup card for new users.                                                                      |
-| **Body profile and targets** | Height, birth date, sex, activity level and goal produce daily targets using the Mifflin-St Jeor equation. Every target can be overridden by hand.                                          |
-| **Weight**                   | One entry per day, with optional body fat and a note. Includes a trend chart with a 7-day moving average, a goal line and 1M / 3M / 1Y / All ranges, plus a history you can edit or delete. |
-| **Mobile-first UI**          | Bottom tabs on phones and a sidebar on desktop, light and dark themes, motion that respects _reduce motion_, and WCAG 2.2 AA targets.                                                       |
-| **Installable PWA**          | Web app manifest, service worker and offline page. Pages and user data are never cached on the device.                                                                                      |
+| Area                         | What it does                                                                                                                                                                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Accounts**                 | Sign-up with email verification, password reset, two-factor authentication and passkeys.                                                                                                                                         |
+| **Language and region**      | English and Bahasa Melayu throughout, including validation messages and emails. Each user has a language and a time zone, so "today" is always the user's own day.                                                               |
+| **Today**                    | Daily calorie, protein, carb and fat targets, the latest weight and the 7-day change, the next car service, with a setup card for new users.                                                                                     |
+| **Body profile and targets** | Height, birth date, sex, activity level and goal produce daily targets using the Mifflin-St Jeor equation. Every target can be overridden by hand.                                                                               |
+| **Weight**                   | One entry per day, with optional body fat and a note. Includes a trend chart with a 7-day moving average, a goal line and 1M / 3M / 1Y / All ranges, plus a history you can edit or delete.                                      |
+| **Car**                      | Cars with odometer readings, a service catalogue and per-car schedules. Shows what is due next by km or date (whichever comes first), with an estimated date from your km per day, plus a service history with costs in ringgit. |
+| **Mobile-first UI**          | Bottom tabs on phones and a sidebar on desktop, light and dark themes, motion that respects _reduce motion_, and WCAG 2.2 AA targets.                                                                                            |
+| **Installable PWA**          | Web app manifest, service worker and offline page. Pages and user data are never cached on the device.                                                                                                                           |
+| **Landing page**             | What Life3000 does, with screenshots and install steps, in English or Bahasa Melayu (guests can switch).                                                                                                                         |
 
 <p align="center">
   <img src="docs/screenshots/weight-desktop.png" alt="Weight page on desktop with the trend chart and a saved confirmation" width="760">
@@ -75,7 +79,7 @@ Milestones 1–2 (foundation and weight) are complete.
 | --------- | ----------------------------------------------------------------------------------------------- | ------- |
 | M1        | Foundation: auth, EN/BM, time zones, app shell, PWA, body profile and targets, Today            | ✅ Done |
 | M2        | Weight log, trend chart, history                                                                | ✅ Done |
-| M3        | Vehicles: odometer, service schedules, service records, next service due by km or date          | Planned |
+| M3        | Vehicles: odometer, service schedules, service records, next service due by km or date          | ✅ Done |
 | M4        | Nutrition: meals, food items, saved foods, daily totals against targets                         | Planned |
 | M5        | LLM layer: meal from text, meal from photo, receipt scan (provider-agnostic, OpenAI-compatible) | Planned |
 | M6        | Reminders: web push for services due and optional logging nudges                                | Planned |
@@ -99,6 +103,8 @@ The full product design is in [`docs/superpowers/specs/2026-12-21-life3000-desig
 
 ## Architecture
 
+The full rules are in [`docs/architecture.md`](docs/architecture.md).
+
 Features live in self-contained modules under `app/Modules`, each with its own routes, models, requests, DTOs and
 services. `App\Modules\ModuleServiceProvider` loads each module's `routes.php`, and every module declares its own
 middleware.
@@ -109,12 +115,14 @@ app/
 │   ├── Profile/        body profile, daily targets (TargetCalculator)
 │   │   ├── Data/  Enums/  Http/  Models/  Services/
 │   │   └── routes.php
+│   ├── Vehicles/       cars, odometer, service catalogue, schedules, records (NextServiceCalculator)
+│   │   └── …same layout, plus Rules/
 │   └── Weight/         weight entries, 7-day trend (WeightTrend), ranges
 │       └── …same layout
 ├── Data/               shared DTOs (e.g. AuthUser)
 └── Http/Controllers/   Today, settings
 resources/js/
-├── pages/              Inertia pages (Dashboard = Today, weight/, settings/)
+├── pages/              Inertia pages (Dashboard = Today, weight/, vehicles/, settings/)
 ├── components/         app components + shadcn-vue ui/
 ├── composables/        useConfirm, motion helpers, …
 └── lib/                navigation (shared by sidebar and bottom tabs), formatting
@@ -168,8 +176,8 @@ npm run build
 composer dev                    # app server, queue worker and Vite with hot reload
 ```
 
-With Herd, the site is served at `https://life3000.test` (`herd secure life3000` enables HTTPS). Service workers
-and Inertia history encryption need a secure context, so use HTTPS when testing the PWA.
+With Herd, the site is served at `http://life3000.test`. Service workers and Inertia history encryption need a secure
+context, so to test the PWA locally, enable HTTPS with `herd secure life3000` and set `APP_URL` to `https://`.
 
 With `MAIL_MAILER=log`, verification and password-reset links are written to `storage/logs/laravel.log`.
 
@@ -250,7 +258,9 @@ To report a security issue, contact the maintainer privately rather than opening
 
 | Document                                                               | Contents                                            |
 | ---------------------------------------------------------------------- | --------------------------------------------------- |
+| [`docs/architecture.md`](docs/architecture.md)                         | Structure, rules for new code, decisions            |
 | [`docs/features/weight.md`](docs/features/weight.md)                   | Weight log, trend calculation, ranges               |
+| [`docs/features/vehicles.md`](docs/features/vehicles.md)               | Cars, service schedules, the next-due rule          |
 | [`docs/features/profile-targets.md`](docs/features/profile-targets.md) | Body profile and target formula                     |
 | [`docs/features/ui-motion.md`](docs/features/ui-motion.md)             | Motion tokens, effects and reduced-motion behaviour |
 | [`docs/git-workflow.md`](docs/git-workflow.md)                         | Branches, releases and versioning                   |

@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Modules\Profile\Data\DailyTargets;
+use App\Modules\Vehicles\Services\UpcomingServices;
 use App\Modules\Weight\Data\LatestWeight;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The Today page: daily targets, latest weight and its 7-day change.
+ * The Today page: daily targets, latest weight and its 7-day change, and the most urgent car service.
  */
 class TodayController extends Controller
 {
@@ -18,9 +19,10 @@ class TodayController extends Controller
      *
      * Props: targets (null until the body profile is saved), latestWeight (null without entries) and
      * weightChange7d: latest weight minus the newest entry dated at least 7 days before the latest entry's date
-     * (null when no such entry exists). Everything is read through the signed-in user's relations.
+     * (null when no such entry exists); nextService: the most urgent car service with history (null without one) and
+     * hasVehicles. Everything is read through the signed-in user's relations.
      */
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, UpcomingServices $upcoming): Response
     {
         $user = $request->user();
         $profile = $user->profile;
@@ -45,6 +47,8 @@ class TodayController extends Controller
             ),
             'latestWeight' => LatestWeight::fromEntry($latest),
             'weightChange7d' => $change,
+            'nextService' => $upcoming->mostUrgentFor($user),
+            'hasVehicles' => $user->vehicles()->exists(),
         ]);
     }
 }

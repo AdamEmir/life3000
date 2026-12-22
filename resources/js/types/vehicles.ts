@@ -1,0 +1,78 @@
+import type { Paginated } from './pagination';
+
+export type { Paginated };
+
+/** How close a tracked service is to being due (App\Modules\Vehicles\Enums\ServiceStatus). */
+export type ServiceStatus = 'overdue' | 'due_soon' | 'ok' | 'unknown';
+
+/** As serialised by App\Modules\Vehicles\Data\UpcomingServiceData. Dates are Y-m-d. */
+export type UpcomingService = {
+    serviceTypeId: number;
+    name: string;
+    intervalKm: number | null;
+    intervalMonths: number | null;
+    lastServicedOn: string | null;
+    lastKm: number | null;
+    dueKm: number | null;
+    dueOn: string | null;
+    estimatedOn: string | null;
+    /** Negative when overdue. */
+    remainingKm: number | null;
+    /** Negative when overdue. */
+    daysLeft: number | null;
+    status: ServiceStatus;
+    dueBy: 'km' | 'date' | null;
+};
+
+/** As serialised by App\Modules\Vehicles\Data\VehicleData. */
+export type Vehicle = {
+    id: number;
+    name: string;
+    make: string | null;
+    model: string | null;
+    year: number | null;
+    plate: string | null;
+    currentKm: number;
+    kmPerDay: number | null;
+    status: ServiceStatus;
+    next: UpcomingService | null;
+};
+
+/** As serialised by App\Modules\Vehicles\Data\OdometerReadingData. */
+export type OdometerReading = { id: number; readOn: string; km: number };
+
+/** As serialised by App\Modules\Vehicles\Data\ServiceTypeData. */
+export type ServiceType = {
+    id: number;
+    name: string;
+    isCustom: boolean;
+    defaultIntervalKm: number | null;
+    defaultIntervalMonths: number | null;
+};
+
+/** As serialised by App\Modules\Vehicles\Data\ServiceRecordItemData. */
+export type ServiceRecordItem = {
+    serviceTypeId: number;
+    name: string;
+    cost: number | null;
+    notes: string | null;
+};
+
+/** As serialised by App\Modules\Vehicles\Data\ServiceRecordData. */
+export type ServiceRecord = {
+    id: number;
+    servicedOn: string;
+    odometerKm: number;
+    workshop: string | null;
+    totalCost: number | null;
+    notes: string | null;
+    source: 'manual' | 'receipt_ai';
+    items: ServiceRecordItem[];
+};
+
+/** As serialised by App\Modules\Vehicles\Data\NextVehicleService (Today). */
+export type NextVehicleService = {
+    vehicleId: number;
+    vehicleName: string;
+    service: UpcomingService;
+};

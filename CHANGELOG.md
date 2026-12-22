@@ -6,6 +6,25 @@ for how releases are made.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
+Milestone M3 (Vehicles), plus a new landing page.
+
+### Added
+
+- Car (M3): add cars with their odometer, then log odometer readings and service visits. Each visit records the
+  services done, the costs in ringgit, the workshop and notes.
+- A service catalogue (engine oil, filters, tyres, brakes, battery, aircond and more) with default intervals, per-car
+  schedules you can change, and your own service types.
+- What is due: each service is due by km or by date, whichever comes first. The km limit gets an estimated date
+  from your average km per day, and each service has a status badge (Overdue, Due soon, OK, No record yet).
+- The Today page shows the most urgent car service across your cars.
+- Odometer values must fit the car's history, so a typo such as 4,500 for 45,000 is refused with the conflicting
+  reading named. Thousands separators and ringgit amounts such as `RM 1,250.50` are read as typed.
+- A landing page at `/` in place of the starter page: what Life3000 does, with screenshots, what is coming next and
+  how to install it on a phone. Guests can switch it between English and Bahasa Melayu; signed-in visitors get a
+  button back into the app.
+
 ## [0.1.1] - 2026-12-21
 
 ### Fixed
@@ -44,6 +63,7 @@ The first development release, covering milestones M1–M2.
 - `TRUSTED_PROXIES` setting so HTTPS is detected behind a proxy.
 - The test suite refuses to run against any database whose name doesn't end in `_test`.
 
-[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.1.1...develop
+[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.2.0...develop
+[0.2.0]: https://github.com/AdamEmir/life3000/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/AdamEmir/life3000/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/AdamEmir/life3000/releases/tag/v0.1.0
