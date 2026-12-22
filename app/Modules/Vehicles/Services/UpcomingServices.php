@@ -34,7 +34,8 @@ class UpcomingServices
      * The car's trend, its tracked services by urgency and its most urgent status.
      *
      * Services sort by status (overdue, due soon, ok, unknown), then by the earlier of the due date and the estimated
-     * km date (none last), then by name. The last service of a type is its item on the latest record.
+     * km date (none last), then by name. The last service of a type is its item on the latest record (by date, then
+     * km, then id, so the pick never depends on load order).
      */
     public function forVehicle(Vehicle $vehicle, CarbonImmutable $today): VehicleOverview
     {
@@ -45,7 +46,7 @@ class UpcomingServices
 
         /** @var array<int, LastService> $lastByType */
         $lastByType = [];
-        foreach ($vehicle->serviceRecords->sortByDesc(fn ($r) => $r->serviced_on->toDateString()) as $record) {
+        foreach ($vehicle->serviceRecords->sortByDesc(fn ($r) => [$r->serviced_on->toDateString(), $r->odometer_km, $r->id]) as $record) {
             $points[] = new OdometerPoint($record->serviced_on, $record->odometer_km);
             foreach ($record->items as $item) {
                 $lastByType[$item->service_type_id] ??= new LastService($record->serviced_on, $record->odometer_km);

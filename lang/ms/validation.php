@@ -164,6 +164,12 @@ return [
         'serviced_on' => [
             'unique' => 'Sudah ada servis pada hari tersebut. Tambahkan item pada servis itu.',
         ],
+        'total_cost' => [
+            'decimal' => 'Ruangan :attribute boleh mempunyai paling banyak 2 tempat perpuluhan.',
+        ],
+        'items.*.cost' => [
+            'decimal' => 'Ruangan :attribute boleh mempunyai paling banyak 2 tempat perpuluhan.',
+        ],
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],

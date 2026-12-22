@@ -16,9 +16,9 @@ Track your cars' servicing and see what is due next. Module: `app/Modules/Vehicl
   "by 10 Jan 2027 · 8,000 km left" or "200 km over · 12 days late". Rows with no record show their interval and a
   "Log last service" button, which opens the service form with that service checked.
 - **Service history:** each visit records the date, odometer, the services done (each with an optional cost), the
-  workshop, a total and notes. Ringgit amounts are read as people type them (`RM 1,250.50`, `180,50`, `rm 99`).
-  Without a total, the sum of the item costs is shown. Visits are listed 20 to a page; tap one to edit it, or use the
-  bin to delete it after a confirmation.
+  workshop, a total and notes. Ringgit amounts are read as people type them (`RM 1,250.50`, `180,50`, `rm 99`);
+  more than 2 decimal places is refused rather than rounded. Without a total, the sum of the item costs is shown.
+  Visits are listed 20 to a page; tap one to edit it, or use the bin to delete it after a confirmation.
 - **Schedule:** under "Manage schedule", change each service's interval (km, months or both), stop tracking a
   service (its history stays), track another service (its default interval is filled in, and you can change it), and add or delete your own service types.
 - **Car list:** each car shows its current km, its most urgent status and its next service.
@@ -52,14 +52,16 @@ earlier of `dueOn` / `estimatedOn`, then name) and picks the most urgent service
 ## Business rules
 
 - **Odometer history must be in order.** `Rules/FitsOdometerHistory` refuses a value lower than any earlier point or
-  higher than any later one, naming the point: "Must be at least 50,000 km: that was recorded on 2026-12-01." Points
-  on the same day of the same kind are skipped (a same-day reading is replaced), and an edited record is not compared
-  with itself. A reading and a service on the same day must be within 1,000 km of each other: "Must be close to
-  45,000 km: that was recorded on 2026-12-22."
+  higher than any later one, naming the point and its date as the pages show it in the user's language: "Must be at
+  least 50,000 km: that was recorded on Dec 1, 2026." ("… pada 1 Dis 2026." in Malay). Points on the same day of the
+  same kind are skipped (a same-day reading is replaced), and an edited record is not compared with itself. A reading
+  and a service on the same day must be within 1,000 km of each other: "Must be close to 45,000 km: that was recorded
+  on Dec 22, 2026."
 - **One service record per car per day** (`unique(vehicle_id, serviced_on)`). A double-tapped Save cannot create two;
   a second visit that day is added to the existing record. A record is never replaced silently.
 - **Services are picked from the catalogue or your own types.** Another user's type id is refused (422). Your own
-  types can be deleted only while no service record uses them.
+  types can be deleted only while no service record uses them. A new type may not repeat, ignoring case, a catalogue
+  name (in English or in your language) or one of your own types: "This service is already in the list."
 - **New services are tracked automatically.** Saving a record with a service the car does not track adds a schedule
   with that type's default interval. Types without a default interval are not tracked.
 - **Ownership.** Every query starts at `$request->user()->vehicles()` (or `serviceTypes()` for your own types);
@@ -133,7 +135,8 @@ Seeded by the `service_types` migration, so every environment has it. Names are 
 
 - Unit: `tests/Unit/Vehicles/NextServiceCalculatorTest.php` (km first, date first, OK, overdue by km and by date,
   the 1,000 km / 30 day edges, month ends, km-only and months-only intervals, no history, parked car),
-  `OdometerStatsTest.php`, `ServiceStatusTest.php`.
+  `OdometerStatsTest.php`, `ServiceStatusTest.php`, `UpcomingServicesTest.php` (which record counts as the last
+  service).
 - Feature: `tests/Feature/Vehicles/` covers cars, odometer readings, service records, schedules, custom types and
   the catalogue, including "another user's … → 404" for every route; `tests/Feature/DashboardTest.php` covers the
   Today card.

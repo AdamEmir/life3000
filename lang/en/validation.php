@@ -188,6 +188,12 @@ return [
         'serviced_on' => [
             'unique' => 'There is already a service on this day. Add the items to it instead.',
         ],
+        'total_cost' => [
+            'decimal' => 'The :attribute can have at most 2 decimal places.',
+        ],
+        'items.*.cost' => [
+            'decimal' => 'The :attribute can have at most 2 decimal places.',
+        ],
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
