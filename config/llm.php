@@ -29,13 +29,22 @@ return [
         'meal_text' => env('LLM_MODEL_MEAL_TEXT') ?: $defaultModel,
         'meal_photo' => env('LLM_MODEL_MEAL_PHOTO') ?: $defaultModel,
         'service_receipt' => env('LLM_MODEL_SERVICE_RECEIPT') ?: $defaultModel,
+        'weekly_insight' => env('LLM_MODEL_INSIGHTS') ?: $defaultModel,
+        'chat' => env('LLM_MODEL_CHAT') ?: $defaultModel,
     ],
 
-    // Calls per user per rolling hour.
+    // Calls per user per limit window (limit_windows, else a rolling hour).
     'limits' => [
         'meal_text' => 30,
         'meal_photo' => 20,
         'service_receipt' => 10,
+        'weekly_insight' => 3,
+        'chat' => 30,
+    ],
+
+    // Seconds a limit counts calls over, for tasks whose window is not one hour.
+    'limit_windows' => [
+        'weekly_insight' => 86400,
     ],
 
     'draft_stale_after_s' => 150,

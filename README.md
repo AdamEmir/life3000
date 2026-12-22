@@ -51,26 +51,27 @@ first and installs to the home screen as a Progressive Web App, while the same a
 
 AI logging (M5) removes typing: describe or photograph a meal to get its calories and macros, or scan a workshop
 receipt to create a service record. AI output is always shown as an editable draft and never saved without the
-user's confirmation. Reminders (M6) send a push notification when a car service is due, plus optional nudges to log your weight and food. Insights with a chat over your own history (M7) are still to come.
+user's confirmation. Reminders (M6) send a push notification when a car service is due, plus optional nudges to log your weight and food. Insights (M7) write a weekly summary of your food, weight and car logs and let you chat about them.
 
 ## Features
 
-Milestones 1–6 (foundation, weight, vehicles, nutrition, AI logging and reminders) are complete.
+Milestones 1–7 (foundation, weight, vehicles, nutrition, AI logging, reminders and insights) are complete.
 
-| Area                         | What it does                                                                                                                                                                                                                                                                                                                      |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Accounts**                 | Sign-up with email verification, password reset, two-factor authentication and passkeys.                                                                                                                                                                                                                                          |
-| **Language and region**      | English and Bahasa Melayu throughout, including validation messages and emails. Each user has a language and a time zone, so "today" is always the user's own day.                                                                                                                                                                |
-| **Today**                    | What you ate today against your daily calorie, protein, carb and fat targets, the latest weight and the 7-day change, the next car service, with a setup prompt for new users.                                                                                                                                                    |
-| **Body profile and targets** | Height, birth date, sex, activity level and goal produce daily targets using the Mifflin-St Jeor equation. Every target can be overridden by hand.                                                                                                                                                                                |
-| **Weight**                   | One entry per day, with optional body fat and a note. Includes a trend chart with a 7-day moving average, a goal line and 1M / 3M / 1Y / All ranges, plus a history you can edit or delete.                                                                                                                                       |
-| **Food**                     | Log meals as a list of foods with kcal and macros, save foods you eat often to re-add in a tap, and see each day (and the days before it) as a kcal ring and macro bars against your targets.                                                                                                                                     |
-| **Car**                      | Cars with odometer readings, a service catalogue and per-car schedules. Shows what is due next by km or date (whichever comes first), with an estimated date from your km per day, plus a service history with costs in ringgit.                                                                                                  |
-| **AI logging**               | Describe or photograph a meal to fill the food form, or photograph a workshop receipt to fill a service record. The AI only drafts: you check the numbers and press Save. "Fix with AI" corrects a meal estimate from a typed note, and each AI food can explain its numbers. See [`docs/features/llm.md`](docs/features/llm.md). |
-| **Reminders**                | Web push notifications on the devices you choose: a car service due soon or overdue, and optional daily nudges to log your weight or food at a time you pick. Tapping one opens the page; logging out turns them off for that browser. See [`docs/features/reminders.md`](docs/features/reminders.md).                            |
-| **Mobile-first UI**          | Bottom tabs on phones and a sidebar on desktop, light and dark themes, motion that respects _reduce motion_, and WCAG 2.2 AA targets.                                                                                                                                                                                             |
-| **Installable PWA**          | Web app manifest, service worker and offline page. Pages and user data are never cached on the device.                                                                                                                                                                                                                            |
-| **Landing page**             | What Life3000 does, with screenshots and install steps, in English or Bahasa Melayu (guests can switch).                                                                                                                                                                                                                          |
+| Area                         | What it does                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Accounts**                 | Sign-up with email verification, password reset, two-factor authentication and passkeys.                                                                                                                                                                                                                                                                                                          |
+| **Language and region**      | English and Bahasa Melayu throughout, including validation messages and emails. Each user has a language and a time zone, so "today" is always the user's own day.                                                                                                                                                                                                                                |
+| **Today**                    | What you ate today against your daily calorie, protein, carb and fat targets, the latest weight and the 7-day change, the next car service, with a setup prompt for new users.                                                                                                                                                                                                                    |
+| **Body profile and targets** | Height, birth date, sex, activity level and goal produce daily targets using the Mifflin-St Jeor equation. Every target can be overridden by hand.                                                                                                                                                                                                                                                |
+| **Weight**                   | One entry per day, with optional body fat and a note. Includes a trend chart with a 7-day moving average, a goal line and 1M / 3M / 1Y / All ranges, plus a history you can edit or delete.                                                                                                                                                                                                       |
+| **Food**                     | Log meals as a list of foods with kcal and macros, save foods you eat often to re-add in a tap, and see each day (and the days before it) as a kcal ring and macro bars against your targets.                                                                                                                                                                                                     |
+| **Car**                      | Cars with odometer readings, a service catalogue and per-car schedules. Shows what is due next by km or date (whichever comes first), with an estimated date from your km per day, plus a service history with costs in ringgit.                                                                                                                                                                  |
+| **AI logging**               | Describe or photograph a meal to fill the food form, or photograph a workshop receipt to fill a service record. Photos can be any common image format (HEIC included) or a PDF. The AI only drafts: you check the numbers and press Save. "Fix with AI" corrects a meal estimate from a typed note, and each AI food can explain its numbers. See [`docs/features/llm.md`](docs/features/llm.md). |
+| **Reminders**                | Web push notifications on the devices you choose: a car service due soon or overdue, and optional daily nudges to log your weight or food at a time you pick. Tapping one opens the page; logging out turns them off for that browser. See [`docs/features/reminders.md`](docs/features/reminders.md).                                                                                            |
+| **Insights**                 | A weekly AI summary of last week's food, weight and car logs (needs logs on at least 3 days), earlier weeks, and a chat to ask about your own data. A card on Today links to it, and a push says when it is ready. The AI never sees meal names, and its text is shown as plain text. See [`docs/features/insights.md`](docs/features/insights.md).                                               |
+| **Mobile-first UI**          | Bottom tabs on phones and a sidebar on desktop, light and dark themes, motion that respects _reduce motion_, and WCAG 2.2 AA targets.                                                                                                                                                                                                                                                             |
+| **Installable PWA**          | Web app manifest, service worker and offline page. Pages and user data are never cached on the device.                                                                                                                                                                                                                                                                                            |
+| **Landing page**             | What Life3000 does, with screenshots and install steps, in English or Bahasa Melayu (guests can switch).                                                                                                                                                                                                                                                                                          |
 
 <p align="center">
   <img src="docs/screenshots/weight-desktop.png" alt="Weight page on desktop with the trend chart and a saved confirmation" width="760">
@@ -86,7 +87,7 @@ Milestones 1–6 (foundation, weight, vehicles, nutrition, AI logging and remind
 | M4        | Nutrition: meals, food items, saved foods, daily totals against targets                         | ✅ Done                                                                                                              |
 | M5        | LLM layer: meal from text, meal from photo, receipt scan (provider-agnostic, OpenAI-compatible) | ✅ Done                                                                                                              |
 | M6        | Reminders: web push for services due and optional logging nudges                                | ✅ Done (the real-device push test is still pending, see [`docs/features/reminders.md`](docs/features/reminders.md)) |
-| M7        | Insights: weekly summary and chat over your own data                                            | Planned                                                                                                              |
+| M7        | Insights: weekly summary and chat over your own data                                            | ✅ Done (the real-server smoke test is run by hand, see [`docs/features/insights.md`](docs/features/insights.md))    |
 
 The full product design is in [`docs/superpowers/specs/2026-12-21-life3000-design.md`](docs/superpowers/specs/2026-12-21-life3000-design.md).
 
@@ -202,15 +203,15 @@ With `MAIL_MAILER=log`, verification and password-reset links are written to `st
 
 These are the settings beyond Laravel's defaults:
 
-| Variable          | Purpose                                                                                                                                                                      |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_URL`         | Public URL. Use `https://` in every non-local environment.                                                                                                                   |
-| `DB_*`            | PostgreSQL connection. For Supabase, use the Supavisor session pooler on port 5432.                                                                                          |
-| `TRUSTED_PROXIES` | `*` or a comma-separated list of proxy IPs/CIDRs. Required behind a load balancer or reverse proxy so HTTPS is detected.                                                     |
-| `MAIL_*`          | Outgoing mail for verification and password reset. Mail is sent in the user's language.                                                                                      |
-| `OLLAMA_*`        | The AI server (`BASE_URL`, `USERNAME`, `PASSWORD`, `MODEL`, `TIMEOUT_MS`). Unset: the AI features are hidden.                                                                |
-| `VAPID_*`         | `VAPID_SUBJECT` (`mailto:` address, required by Apple), `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. Created once by `php artisan webpush:vapid`. Unset: push is unavailable. |
-| `LLM_*`           | `LLM_DRIVER`, `LLM_FAKE_DELAY_MS`, `LLM_MAX_TOKENS` and a model per task. See [`docs/features/llm.md`](docs/features/llm.md).                                                |
+| Variable          | Purpose                                                                                                                                                                       |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`         | Public URL. Use `https://` in every non-local environment.                                                                                                                    |
+| `DB_*`            | PostgreSQL connection. For Supabase, use the Supavisor session pooler on port 5432.                                                                                           |
+| `TRUSTED_PROXIES` | `*` or a comma-separated list of proxy IPs/CIDRs. Required behind a load balancer or reverse proxy so HTTPS is detected.                                                      |
+| `MAIL_*`          | Outgoing mail for verification and password reset. Mail is sent in the user's language.                                                                                       |
+| `OLLAMA_*`        | The AI server (`BASE_URL`, `USERNAME`, `PASSWORD`, `MODEL`, `TIMEOUT_MS`). Unset: the AI features are hidden.                                                                 |
+| `VAPID_*`         | `VAPID_SUBJECT` (`mailto:` address, required by Apple), `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. Created once by `php artisan webpush:vapid`. Unset: push is unavailable.  |
+| `LLM_*`           | `LLM_DRIVER`, `LLM_FAKE_DELAY_MS`, `LLM_MAX_TOKENS` and a model per task (`LLM_MODEL_INSIGHTS`, `LLM_MODEL_CHAT` for M7). See [`docs/features/llm.md`](docs/features/llm.md). |
 
 ## Testing and quality
 
@@ -218,12 +219,20 @@ These are the settings beyond Laravel's defaults:
 php artisan test            # Pest; runs against life3000_test
 composer lint:check         # Pint
 composer types:check        # Larastan, PHPStan level 7
-npm run check               # format + lint (Vite+)
+npm run check               # format + lint (Vite+), then the JS tests
+npm run test:js             # JS tests only (vp test, built on Vitest)
+npm run test:js:watch       # JS tests, re-run on save
 npm run types:check         # vue-tsc
 npm run build               # production build
 ```
 
 `composer ci:check` runs everything above except the build.
+
+**JS tests** cover the browser-side logic in `resources/js/lib` (upload preparation, chat text, portions, nutrition
+parsing, the optimistic weight update). They live in `tests/js/`, mirroring `resources/js/` (`tests/js/lib/*.test.ts`),
+import from `vite-plus/test` (not `vitest`), and run in Node, so a module that touches `window` or `document` on import
+fails, which keeps it safe for SSR. Run one file with `npx vp test tests/js/lib/portion.test.ts`. A future component
+test that needs a DOM can add `happy-dom` and start with a `// @vitest-environment happy-dom` comment.
 
 The suite has two safety rails:
 
@@ -264,7 +273,8 @@ through Laravel's `s3` disk from M5.
   level 7 and Pint.
 - **UI** uses shadcn-vue components and SweetAlert2 for confirmations, never native `confirm()` or `alert()`. Pages
   must meet WCAG 2.2 AA in light and dark mode, at 390 px and desktop widths.
-- **Tests** are Pest feature tests for every endpoint, including an ownership test, and unit tests for calculators.
+- **Tests** are Pest feature tests for every endpoint, including an ownership test, unit tests for calculators, and
+  `vp test` (Vitest) tests for the plain TS logic in `resources/js/lib`.
 
 ## Security and privacy
 
@@ -285,6 +295,7 @@ To report a security issue, contact the maintainer privately rather than opening
 | [`docs/features/weight.md`](docs/features/weight.md)                   | Weight log, trend calculation, ranges                  |
 | [`docs/features/nutrition.md`](docs/features/nutrition.md)             | Meals, saved foods, how daily totals are read          |
 | [`docs/features/llm.md`](docs/features/llm.md)                         | AI estimates: the draft flow, limits, photos           |
+| [`docs/features/insights.md`](docs/features/insights.md)               | Weekly insights and chat: flow, safety, settings       |
 | [`docs/features/vehicles.md`](docs/features/vehicles.md)               | Cars, service schedules, the next-due rule             |
 | [`docs/features/reminders.md`](docs/features/reminders.md)             | Push reminders: engine, setup, security, adding a type |
 | [`docs/features/profile-targets.md`](docs/features/profile-targets.md) | Body profile and target formula                        |

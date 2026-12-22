@@ -5,6 +5,11 @@ namespace App\Concerns;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rules\Password;
 
+/**
+ * Shared password rules for registration, password reset, password change and account deletion.
+ *
+ * New passwords follow Password::defaults() (set in AppServiceProvider) and must be confirmed.
+ */
 trait PasswordValidationRules
 {
     /**

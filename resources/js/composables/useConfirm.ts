@@ -11,10 +11,10 @@ export type ConfirmOptions = {
 // Same classes as the shadcn Button (default / destructive / outline variants, incl. its 44 px minimum on phones and
 // touch screens).
 const buttonBase =
-    'inline-flex h-9 min-w-11 max-md:min-h-11 pointer-coarse:min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
-const confirmDefault = `${buttonBase} bg-primary text-primary-foreground hover:bg-primary/90`;
+    'inline-flex h-9 min-w-11 max-md:min-h-11 pointer-coarse:min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
+const confirmDefault = `${buttonBase} bg-primary text-primary-foreground hover:bg-primary-hover`;
 const confirmDanger = `${buttonBase} bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40`;
-const cancel = `${buttonBase} border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50`;
+const cancel = `${buttonBase} border bg-card shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50`;
 
 /**
  * The innermost open reka dialog (a bottom sheet), if any. A modal dialog sets

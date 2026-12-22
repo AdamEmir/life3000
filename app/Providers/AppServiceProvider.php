@@ -8,10 +8,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
+/**
+ * App-wide defaults: immutable dates, no destructive DB commands in production and stricter
+ * password rules in production.
+ */
 class AppServiceProvider extends ServiceProvider
 {
     /**
-     * Register any application services.
+     * Nothing to register: module services are bound in their own providers.
      */
     public function register(): void
     {
@@ -19,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bootstrap any application services.
+     * Apply the app-wide defaults.
      */
     public function boot(): void
     {
@@ -27,7 +31,8 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Configure default behaviors for production-ready applications.
+     * Use CarbonImmutable for dates, block destructive DB commands in production and require strong
+     * passwords (12+ characters, mixed case, numbers, symbols, not breached) in production only.
      */
     protected function configureDefaults(): void
     {

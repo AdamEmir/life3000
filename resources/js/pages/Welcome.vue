@@ -96,7 +96,7 @@ const comingNext = [
                     v-if="!signedIn"
                     role="group"
                     :aria-label="$t('Language')"
-                    class="flex rounded-md border border-border p-0.5 text-sm"
+                    class="flex rounded-lg border border-border p-0.5 text-sm"
                 >
                     <button
                         v-for="language in languages"
@@ -104,7 +104,7 @@ const comingNext = [
                         type="button"
                         :lang="language.code"
                         :aria-pressed="locale === language.code"
-                        class="min-h-10 rounded px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-pressed:bg-muted aria-pressed:font-medium aria-pressed:text-foreground"
+                        class="min-h-10 rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-pressed:bg-secondary aria-pressed:font-medium aria-pressed:text-foreground"
                         @click="setLocale(language.code)"
                     >
                         <span aria-hidden="true" class="sm:hidden">{{
@@ -124,7 +124,7 @@ const comingNext = [
                     </Button>
                     <Button
                         as-child
-                        class="bg-[#0F766E] text-white hover:bg-[#115E59] max-sm:hidden dark:bg-[#14B8A6] dark:text-[#042F2E] dark:hover:bg-[#2DD4BF]"
+                        class="bg-brand text-brand-foreground hover:bg-brand-hover max-sm:hidden"
                     >
                         <Link :href="register()">{{
                             $t('Create account')
@@ -138,7 +138,7 @@ const comingNext = [
             <!-- Hero: the logo's trend line, drawn once across the band under the hero, where nothing covers it. -->
             <section class="relative overflow-hidden">
                 <svg
-                    class="pointer-events-none absolute inset-x-0 bottom-4 h-24 w-full text-[#99F6E4] dark:text-[#115E59]"
+                    class="pointer-events-none absolute inset-x-0 bottom-4 h-24 w-full text-brand-line"
                     viewBox="0 0 1200 160"
                     preserveAspectRatio="none"
                     fill="none"
@@ -182,7 +182,7 @@ const comingNext = [
                                 v-if="signedIn"
                                 as-child
                                 size="lg"
-                                class="h-12 bg-[#0F766E] px-6 text-base text-white hover:bg-[#115E59] dark:bg-[#14B8A6] dark:text-[#042F2E] dark:hover:bg-[#2DD4BF]"
+                                class="h-12 rounded-xl bg-brand px-6 text-base text-brand-foreground hover:bg-brand-hover"
                             >
                                 <Link :href="dashboard()">{{
                                     $t('Open Life3000')
@@ -192,7 +192,7 @@ const comingNext = [
                                 <Button
                                     as-child
                                     size="lg"
-                                    class="h-12 bg-[#0F766E] px-6 text-base text-white hover:bg-[#115E59] dark:bg-[#14B8A6] dark:text-[#042F2E] dark:hover:bg-[#2DD4BF]"
+                                    class="h-12 rounded-xl bg-brand px-6 text-base text-brand-foreground hover:bg-brand-hover"
                                 >
                                     <Link :href="register()">{{
                                         $t('Create account')
@@ -202,7 +202,7 @@ const comingNext = [
                                     as-child
                                     size="lg"
                                     variant="outline"
-                                    class="h-12 bg-background px-6 text-base"
+                                    class="h-12 rounded-xl bg-background px-6 text-base"
                                 >
                                     <Link :href="login()">{{
                                         $t('Log in')
@@ -291,7 +291,7 @@ const comingNext = [
                                 class="flex gap-3 leading-relaxed"
                             >
                                 <span
-                                    class="mt-2.5 h-0.5 w-4 shrink-0 bg-[#0F766E] dark:bg-[#2DD4BF]"
+                                    class="mt-2.5 h-0.5 w-4 shrink-0 rounded-full bg-brand-accent"
                                     aria-hidden="true"
                                 />
                                 {{ $t(item) }}

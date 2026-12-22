@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\User;
 use App\Modules\Llm\Models\LlmRequest;
+use Carbon\CarbonInterface;
 
 it('refuses without a real provider', function () {
     $this->artisan('llm:smoke', ['--text' => '2 roti canai'])
@@ -43,4 +45,53 @@ it('needs a text estimate to fix', function () {
         ->assertExitCode(1);
 
     expect($fake->calls())->toBe([]);
+});
+
+it('writes a smoke insight and chat answer for a user', function () {
+    config(['llm.driver' => 'openai']);
+    $fake = fakeLlm();
+    $user = User::factory()->create(['locale' => 'ms']);
+
+    $this->artisan('llm:smoke', ['--insight' => true, '--user' => $user->id])
+        ->expectsOutputToContain('Task: weekly_insight')
+        ->expectsOutputToContain('Protein was short on most days')
+        ->assertExitCode(0);
+
+    $this->artisan('llm:smoke', ['--chat' => 'How am I doing?', '--user' => $user->id])
+        ->expectsOutputToContain('Task: chat')
+        ->expectsOutputToContain('From your logs')
+        ->assertExitCode(0);
+
+    $prefix = "Data from my logs for the week (JSON):\n";
+    $insight = $fake->calls()[0]['messages'];
+    $week = json_decode(substr($insight[1]->text, strlen($prefix)), true)['week'];
+    $chat = $fake->calls()[1]['messages'];
+
+    expect($week['from'])->toBe($user->today()->startOfWeek(CarbonInterface::MONDAY)->subWeek()->toDateString())
+        ->and($week['to'])->toBe($user->today()->startOfWeek(CarbonInterface::MONDAY)->subDay()->toDateString())
+        ->and($insight[0]->text)->toContain('Malay (Bahasa Melayu)')
+        ->and($chat[1]->text)->toStartWith('Data from my logs (JSON):')
+        ->and(end($chat)->text)->toBe('How am I doing?')
+        ->and(LlmRequest::query()->orderBy('id')->pluck('task')->all())->toBe(['weekly_insight', 'chat'])
+        ->and(LlmRequest::query()->pluck('user_id')->unique()->all())->toBe([$user->id]);
+});
+
+it('needs a user for insight and chat', function () {
+    config(['llm.driver' => 'openai']);
+    $fake = fakeLlm();
+
+    $this->artisan('llm:smoke', ['--insight' => true])
+        ->expectsOutputToContain('need --user')
+        ->assertExitCode(1);
+
+    $this->artisan('llm:smoke', ['--chat' => 'Hi'])
+        ->expectsOutputToContain('need --user')
+        ->assertExitCode(1);
+
+    $this->artisan('llm:smoke', ['--insight' => true, '--user' => 999999])
+        ->expectsOutputToContain('need --user')
+        ->assertExitCode(1);
+
+    expect($fake->calls())->toBe([])
+        ->and(LlmRequest::query()->count())->toBe(0);
 });

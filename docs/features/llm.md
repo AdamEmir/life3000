@@ -7,7 +7,7 @@ Pages and components: `resources/js/components/llm/`, `components/nutrition/AiMe
 
 ## What users can do
 
-- **Food, "Log food":** describe the meal ("2 roti canai and teh tarik") and press Estimate, or take a photo. The foods
+- **Food, "Log food":** describe the meal ("2 roti canai and teh tarik") and press Estimate, or add a photo. The foods
   appear below as editable rows with a banner ("AI estimate: check the amounts, then save."). A food the model was
   unsure about (confidence below 0.6) shows "Check this". The meal keeps its photo, shown when the meal is edited.
 - **Food, "Fix with AI":** once any row has something in it, a "Fix with AI" button asks "What should change?" (for
@@ -17,11 +17,13 @@ Pages and components: `resources/js/components/llm/`, `components/nutrition/AiMe
   meal and when editing a saved one.
 - **Food, "Why these numbers":** each AI-estimated food can open short notes: the portion ("2 pieces, about 200 g")
   and one line each for kcal, protein, carbs and fat. Editing a row's name or numbers removes its notes.
-- **Car, "Scan receipt":** take a photo of a workshop receipt. The "Log service" sheet opens with the date, km,
+- **Car, "Scan receipt":** add a photo or PDF of a workshop receipt. The "Log service" sheet opens with the date, km,
   workshop, total, the matching services (each with its cost) and notes filled in, under the banner "Read from your
   receipt: check it, then save." Lines that match no catalogue service go into the notes ("Also on the receipt: …").
   A record saved this way shows "View receipt" in the history.
 - Both are hidden when no provider is configured. Nothing is saved until the user presses Save.
+- **Files:** both take any common photo format (HEIC included) or a PDF (first 3 pages); `PhotoButton` turns every
+  file into one JPEG in the browser (`lib/prepareUpload.ts`), so the server still accepts only JPEG, PNG and WEBP up to 5 MB.
 
 ## The draft flow
 
@@ -145,6 +147,22 @@ Decisions made while building, which differ from the plan:
     and server).
 17. **Meal notes are stored** per food (`meal_items.ai_reasoning`), so they show again when a saved meal is edited.
 
+## Insights tasks (M7)
+
+Two more tasks use the same caller and are logged in `llm_requests`; see [Insights](insights.md).
+
+| Task             | Model key                                 | Limit                                               |
+| ---------------- | ----------------------------------------- | --------------------------------------------------- |
+| `weekly_insight` | `LLM_MODEL_INSIGHTS`, else `OLLAMA_MODEL` | 3 per user per 24 hours (`limit_windows`, 86,400 s) |
+| `chat`           | `LLM_MODEL_CHAT`, else `OLLAMA_MODEL`     | 30 per user per hour                                |
+
+- **`LlmLimiter`** counts a task's calls per user over its window (`limits`, and `limit_windows` for a task whose
+  window is not one hour). A refused chat retry does not count.
+- **Messages** gain an `assistant` role (`LlmMessage::assistant()`) for the chat history.
+- **The fake** answers both tasks; an input is failed when the newest user message contains `[fail]`.
+- **Smoke:** `llm:smoke --insight --user=<id>` writes a weekly insight and `llm:smoke --chat="…" --user=<id>` answers a
+  question from that user's logs; nothing is stored but the `llm_requests` rows. Run by the developer only.
+
 ## Running it
 
 The estimates run in the queue, so a worker must be running. In development `composer dev` already runs
@@ -162,7 +180,7 @@ deletes drafts, and so their typed text, results and unsaved photos, after 24 ho
 To try it without a provider, set `LLM_DRIVER=fake` (and `LLM_FAKE_DELAY_MS=4000` to see the waiting state) in a local
 `.env`: it answers canned meals, fixes and receipts, and an input containing `[fail]` fails (a fix too).
 
-`php artisan llm:smoke --text="2 roti canai" [--fix="only one roti"] [--photo=path] [--receipt=path]` runs each task once against the real
+`php artisan llm:smoke --text="2 roti canai" [--fix="only one roti"] [--photo=path] [--receipt=path] [--insight --user=<id>] [--chat="…" --user=<id>]` runs each task once against the real
 provider and prints the results. It is manual and never runs in CI.
 
 ## Tests

@@ -44,7 +44,7 @@ const handleDelete = () => {
                     <p class="font-medium tracking-tight">{{ passkey.name }}</p>
                     <span
                         v-if="passkey.authenticator"
-                        class="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase ring-1 ring-border ring-inset"
+                        class="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase ring-1 ring-border ring-inset"
                     >
                         {{ passkey.authenticator }}
                     </span>
@@ -64,7 +64,7 @@ const handleDelete = () => {
                 <Button
                     variant="ghost"
                     size="sm"
-                    class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    class="text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
                 >
                     <Trash2 class="h-4 w-4" />
                     <span class="sr-only">{{ $t('Remove') }}</span>

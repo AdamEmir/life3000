@@ -120,7 +120,7 @@ day through the user's own `meals()` relation and is used by both the Food page 
 ## AI logging (M5)
 
 The "Log food" sheet of a new meal starts with an AI panel (when a provider is configured): describe the meal and press
-Estimate, or take a photo. A queued job fills a draft that the page polls (see [AI logging](llm.md)); the estimated
+Estimate, or add a photo. A queued job fills a draft that the page polls (see [AI logging](llm.md)); the estimated
 foods replace the blank rows, under the banner "AI estimate: check the amounts, then save.", with "Check this" on any
 food below 0.6 confidence. The numbers are editable and nothing is saved before Save.
 
@@ -130,6 +130,9 @@ food below 0.6 confidence. The numbers are editable and nothing is saved before 
   form falls back to the foods as typed. `draft_id` is refused when editing.
 - **Photos:** `GET /food/meals/{meal}/photo` (`food.meals.photo`) serves the meal's photo to its owner only,
   private and never cached; the edit sheet shows it. It is deleted with the meal.
+- **Photo formats:** "Add a photo" opens the phone's chooser (camera, photos or files) and takes any common photo
+  (JPEG, PNG, WEBP, GIF, BMP, AVIF, HEIC/HEIF; TIFF where the browser reads it) or a PDF (its first 3 pages); the
+  browser turns it into a JPEG (long side 1024 px, 2000 px for a PDF, under 5 MB) before upload (`lib/prepareUpload.ts`).
 - **AI notes:** `meal_items.ai_reasoning` (nullable JSON) holds the notes behind a food: `portion` (up to 120
   characters), `kcal`, `protein`, `carbs` and `fat` (up to 200 each) and `scale` (a number 0.01-100). Any other key is
   refused. The form shows them under "Why these numbers" and drops them when the row's name or numbers are edited.

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Insights\Reminders\WeeklyInsightReady;
 use App\Modules\Nutrition\Reminders\MealLogNudge;
 use App\Modules\Vehicles\Reminders\ServiceDueReminders;
 use App\Modules\Weight\Reminders\WeighInNudge;
@@ -13,6 +14,7 @@ return [
         ServiceDueReminders::class,
         WeighInNudge::class,
         MealLogNudge::class,
+        WeeklyInsightReady::class,
     ],
 
     /*

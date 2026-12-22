@@ -83,7 +83,7 @@ class RunLlmDraft implements ShouldQueue
      *
      * @return array<string, mixed>
      *
-     * @throws LlmException
+     * @throws LlmException Error for a task that is never a draft (weekly insight, chat), or the task's failure
      */
     private function estimate(LlmDraft $draft): array
     {
@@ -102,6 +102,7 @@ class RunLlmDraft implements ShouldQueue
             LlmTask::RefineMeal => app(RefineMealEstimate::class)
                 ->run($user, (string) $draft->input_text, $this->foods($draft))
                 ->toArray(),
+            LlmTask::WeeklyInsight, LlmTask::Chat => throw LlmException::of(LlmFailure::Error),
         };
     }
 

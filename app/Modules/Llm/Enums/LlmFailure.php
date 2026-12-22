@@ -28,6 +28,7 @@ enum LlmFailure: string
                 LlmTask::MealPhoto => __('No food found in this photo. Try another one.'),
                 LlmTask::ServiceReceipt => __('No service found on this receipt. Try a clearer photo.'),
                 LlmTask::RefineMeal => __('No food left after that fix. Try describing the change differently.'),
+                LlmTask::WeeklyInsight, LlmTask::Chat => __("The AI gave an answer we couldn't read. Try again."),
             },
             default => __("The AI service isn't available right now. Try again later, or enter it yourself."),
         };

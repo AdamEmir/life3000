@@ -21,7 +21,7 @@ const locale = computed(() => page.props.locale as string);
     >
         {{ $t('This car tracks no services yet.') }}
     </p>
-    <ul v-else class="divide-y rounded-xl border">
+    <ul v-else class="divide-y rounded-2xl border bg-card">
         <li
             v-for="service in services"
             :key="service.serviceTypeId"

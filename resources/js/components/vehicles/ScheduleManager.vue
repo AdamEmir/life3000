@@ -271,7 +271,7 @@ async function removeCustom(type: ServiceType) {
                     <select
                         id="track-type"
                         v-model="toTrack"
-                        class="h-11 rounded-md border border-input bg-transparent px-3 text-sm dark:bg-input/30"
+                        class="h-11 rounded-lg border border-input bg-transparent px-3 text-sm dark:bg-input/30"
                     >
                         <option value="" disabled>
                             {{ $t('Choose a service') }}

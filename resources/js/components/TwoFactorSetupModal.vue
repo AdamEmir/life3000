@@ -165,7 +165,7 @@ watch(
                             >
                                 <div
                                     v-if="!qrCodeSvg"
-                                    class="absolute inset-0 z-10 flex aspect-square h-auto w-full animate-pulse items-center justify-center bg-background"
+                                    class="absolute inset-0 z-10 flex aspect-square h-auto w-full animate-pulse items-center justify-center bg-popover"
                                 >
                                     <Spinner class="size-6" />
                                 </div>
@@ -229,7 +229,7 @@ watch(
                                     >
                                         <Check
                                             v-if="copied"
-                                            class="w-4 text-green-500"
+                                            class="w-4 text-success-text"
                                         />
                                         <Copy v-else class="w-4" />
                                     </button>

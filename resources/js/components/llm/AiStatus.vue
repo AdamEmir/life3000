@@ -66,7 +66,7 @@ watch(
             </template>
             <span
                 v-else-if="phase === 'failed'"
-                class="text-red-600 dark:text-red-500"
+                class="text-destructive-text"
                 >{{ message }}</span
             >
         </div>

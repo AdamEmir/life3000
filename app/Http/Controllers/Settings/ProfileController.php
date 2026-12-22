@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Settings page for the user's name and email, plus account deletion.
+ */
 class ProfileController extends Controller
 {
     /**
@@ -26,7 +29,7 @@ class ProfileController extends Controller
     }
 
     /**
-     * Update the user's profile information.
+     * Save the user's name and email. Changing the email clears its verification.
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
@@ -44,7 +47,7 @@ class ProfileController extends Controller
     }
 
     /**
-     * Delete the user's profile.
+     * Delete the user's account, log them out and start a fresh session.
      */
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Insights\InsightsServiceProvider;
 use App\Modules\Llm\LlmServiceProvider;
 use App\Modules\ModuleServiceProvider;
 use App\Modules\Reminders\RemindersServiceProvider;
@@ -12,4 +13,5 @@ return [
     ModuleServiceProvider::class,
     LlmServiceProvider::class,
     RemindersServiceProvider::class,
+    InsightsServiceProvider::class,
 ];

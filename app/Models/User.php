@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Modules\Insights\Models\ChatMessage;
+use App\Modules\Insights\Models\Insight;
 use App\Modules\Llm\Models\LlmDraft;
 use App\Modules\Llm\Models\LlmRequest;
 use App\Modules\Nutrition\Models\Meal;
@@ -191,6 +193,26 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function reminderPreferences(): HasMany
     {
         return $this->hasMany(ReminderPreference::class);
+    }
+
+    /**
+     * The user's weekly AI insights, one per local week.
+     *
+     * @return HasMany<Insight, $this>
+     */
+    public function insights(): HasMany
+    {
+        return $this->hasMany(Insight::class);
+    }
+
+    /**
+     * The user's chat over their own logs: their questions and the model's answers.
+     *
+     * @return HasMany<ChatMessage, $this>
+     */
+    public function chatMessages(): HasMany
+    {
+        return $this->hasMany(ChatMessage::class);
     }
 
     /**

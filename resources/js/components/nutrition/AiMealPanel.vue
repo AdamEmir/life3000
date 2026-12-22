@@ -12,7 +12,7 @@ import { useLlmDraft } from '@/composables/useLlmDraft';
 import type { MealEstimate } from '@/types/llm';
 
 /**
- * The top of the "Log food" sheet while an AI provider is configured: describe the meal or take a photo of it, and
+ * The top of the "Log food" sheet while an AI provider is configured: describe the meal or add a photo of it, and
  * an AI estimate fills the foods below. Nothing is saved here: the estimate goes to the meal form, where the user
  * checks it and presses Save. Unmounting (closing the sheet) cancels an estimate still running.
  */
@@ -108,7 +108,7 @@ watch(phase, (now) => {
                 :placeholder="trans('e.g. 2 roti canai and a teh tarik')"
                 :aria-invalid="textError ? 'true' : undefined"
                 :aria-describedby="textDescribedBy"
-                class="min-h-11 w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:aria-invalid:ring-destructive/40"
+                class="min-h-11 w-full resize-y rounded-lg border border-input bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:aria-invalid:ring-destructive/40"
             />
             <div id="meal-ai-text-error" aria-live="polite">
                 <InputError :message="textError" />
@@ -128,7 +128,7 @@ watch(phase, (now) => {
             </Button>
             <PhotoButton
                 id="meal-ai-photo"
-                :label="trans('Take a photo')"
+                :label="trans('Add a photo')"
                 :disabled="estimating"
                 :aria-describedby="
                     photoError ? 'meal-ai-photo-error' : undefined

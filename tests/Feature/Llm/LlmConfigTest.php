@@ -34,3 +34,21 @@ it('gives a fix the meal text model and limit', function () {
         ->and(LlmTask::MealPhoto->settingsKey())->toBe('meal_photo')
         ->and(LlmTask::RefineMeal->photoFolder())->toBeNull();
 });
+
+it('gives insights and chat their own model and limit', function () {
+    expect(config('llm.models.weekly_insight'))->toBe('Muse-Glimmer-1.5')
+        ->and(config('llm.models.chat'))->toBe('Muse-Glimmer-1.5')
+        ->and(LlmTask::WeeklyInsight->hourlyLimit())->toBe(3)
+        ->and(LlmTask::WeeklyInsight->limitWindowSeconds())->toBe(86400)
+        ->and(LlmTask::WeeklyInsight->settingsKey())->toBe('weekly_insight')
+        ->and(LlmTask::WeeklyInsight->photoFolder())->toBeNull()
+        ->and(LlmTask::Chat->hourlyLimit())->toBe(30)
+        ->and(LlmTask::Chat->limitWindowSeconds())->toBe(3600)
+        ->and(LlmTask::Chat->settingsKey())->toBe('chat')
+        ->and(LlmTask::Chat->photoFolder())->toBeNull()
+        ->and(LlmTask::MealText->limitWindowSeconds())->toBe(3600)
+        ->and(LlmTask::RefineMeal->limitWindowSeconds())->toBe(3600);
+
+    config(['llm.models.chat' => 'chat-model']);
+    expect(LlmTask::Chat->model())->toBe('chat-model');
+});

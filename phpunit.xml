@@ -43,6 +43,8 @@
         <env name="LLM_MODEL_MEAL_TEXT" value="" force="true"/>
         <env name="LLM_MODEL_MEAL_PHOTO" value="" force="true"/>
         <env name="LLM_MODEL_SERVICE_RECEIPT" value="" force="true"/>
+        <env name="LLM_MODEL_INSIGHTS" value="" force="true"/>
+        <env name="LLM_MODEL_CHAT" value="" force="true"/>
         <env name="LLM_PHOTO_DISK" value="" force="true"/>
         <env name="VAPID_SUBJECT" value="" force="true"/>
         <env name="VAPID_PUBLIC_KEY" value="" force="true"/>
@@ -60,6 +62,8 @@
         <server name="LLM_MODEL_MEAL_TEXT" value=""/>
         <server name="LLM_MODEL_MEAL_PHOTO" value=""/>
         <server name="LLM_MODEL_SERVICE_RECEIPT" value=""/>
+        <server name="LLM_MODEL_INSIGHTS" value=""/>
+        <server name="LLM_MODEL_CHAT" value=""/>
         <server name="LLM_PHOTO_DISK" value=""/>
         <server name="VAPID_SUBJECT" value=""/>
         <server name="VAPID_PUBLIC_KEY" value=""/>

@@ -55,12 +55,12 @@ async function remove(record: ServiceRecord) {
     >
         {{ $t('No services logged yet.') }}
     </p>
-    <ul v-else class="divide-y rounded-xl border">
+    <ul v-else class="divide-y rounded-2xl border bg-card">
         <li
             v-for="record in records.data"
             :key="record.id"
             :data-record-id="record.id"
-            class="flex cursor-pointer items-center gap-2 bg-background p-3 first:rounded-t-xl last:rounded-b-xl hover:bg-accent/50"
+            class="flex cursor-pointer items-center gap-2 bg-card p-3 first:rounded-t-2xl last:rounded-b-2xl hover:bg-accent/50"
             @click="onRowClick(record, $event)"
         >
             <div class="min-w-0 flex-1">
@@ -90,7 +90,7 @@ async function remove(record: ServiceRecord) {
                 "
                 target="_blank"
                 rel="noopener"
-                class="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-link underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 data-receipt-link
             >
                 {{ $t('View receipt') }}

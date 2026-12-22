@@ -12,7 +12,7 @@ beforeEach(function () {
 
 it('shows the notification settings', function () {
     $device = pushDevice($this->user);
-    $defaults = [['service_due', 'event', true, null], ['weigh_in', 'nudge', false, '07:00'], ['meal_log', 'nudge', false, '20:00']];
+    $defaults = [['service_due', 'event', true, null], ['weigh_in', 'nudge', false, '07:00'], ['meal_log', 'nudge', false, '20:00'], ['weekly_insight', 'event', true, null]];
     $expected = collect(app(ReminderRegistry::class)->all())->values()->map(fn ($source, $i) => [
         'type' => $defaults[$i][0],
         'label' => $source->label(),
@@ -21,6 +21,7 @@ it('shows the notification settings', function () {
         'enabled' => $defaults[$i][2],
         'time' => $defaults[$i][3],
     ])->all();
+    expect($expected)->toHaveCount(count($defaults));
 
     $response = $this->actingAs($this->user)->get(route('notifications.edit'))
         ->assertOk()
@@ -53,12 +54,14 @@ it('saves reminder choices', function () {
         'service_due' => ['enabled' => 0],
         'weigh_in' => ['enabled' => 1, 'time' => '07:30'],
         'meal_log' => ['enabled' => 0, 'time' => '20:00'],
+        'weekly_insight' => ['enabled' => 0],
     ]])->assertRedirect(route('notifications.edit'));
 
     $rows = $this->user->reminderPreferences()->get()->keyBy('type');
     expect($rows['service_due']->enabled)->toBeFalse()->and($rows['service_due']->local_time)->toBeNull()
         ->and($rows['weigh_in']->enabled)->toBeTrue()->and($rows['weigh_in']->local_time)->toBe('07:30')
-        ->and($rows['meal_log']->enabled)->toBeFalse()->and($rows['meal_log']->local_time)->toBe('20:00');
+        ->and($rows['meal_log']->enabled)->toBeFalse()->and($rows['meal_log']->local_time)->toBe('20:00')
+        ->and($rows['weekly_insight']->enabled)->toBeFalse()->and($rows['weekly_insight']->local_time)->toBeNull();
 });
 
 it('refuses a time that is not a quarter hour', function (string $time) {
@@ -66,6 +69,7 @@ it('refuses a time that is not a quarter hour', function (string $time) {
         'service_due' => ['enabled' => 1],
         'weigh_in' => ['enabled' => 1, 'time' => $time],
         'meal_log' => ['enabled' => 0, 'time' => '20:00'],
+        'weekly_insight' => ['enabled' => 1],
     ]])->assertSessionHasErrors('types.weigh_in.time');
 
     expect($this->user->reminderPreferences()->count())->toBe(0);
@@ -76,6 +80,7 @@ it('allows an empty time when the nudge is off', function () {
         'service_due' => ['enabled' => 1],
         'weigh_in' => ['enabled' => 0, 'time' => ''],
         'meal_log' => ['enabled' => 0, 'time' => '20:00'],
+        'weekly_insight' => ['enabled' => 1],
     ]])->assertSessionHasNoErrors();
 });
 
@@ -84,6 +89,7 @@ it('ignores unknown types', function () {
         'service_due' => ['enabled' => 1],
         'weigh_in' => ['enabled' => 0, 'time' => '07:00'],
         'meal_log' => ['enabled' => 0, 'time' => '20:00'],
+        'weekly_insight' => ['enabled' => 1],
         'foo' => ['enabled' => 1],
     ]])->assertSessionHasNoErrors();
 
@@ -95,6 +101,7 @@ it('gives one message for a badly formatted time', function () {
         'service_due' => ['enabled' => 1],
         'weigh_in' => ['enabled' => 1, 'time' => '7:30am'],
         'meal_log' => ['enabled' => 0, 'time' => '20:00'],
+        'weekly_insight' => ['enabled' => 1],
     ]])->assertUnprocessable();
 
     expect($response->json('errors.types\\.weigh_in\\.time') ?? $response->json('errors')['types.weigh_in.time'])->toHaveCount(1);

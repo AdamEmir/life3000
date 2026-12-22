@@ -16,10 +16,14 @@ use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 
+/**
+ * Wires Fortify to the app: the registration and password reset actions, the Inertia auth pages,
+ * the logout response and the login, two-factor and passkey rate limits.
+ */
 class FortifyServiceProvider extends ServiceProvider
 {
     /**
-     * Register any application services.
+     * Bind the app's logout response, which also clears Inertia's browser history.
      */
     public function register(): void
     {
@@ -27,7 +31,7 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bootstrap any application services.
+     * Register Fortify's actions, Inertia auth pages and rate limiters.
      */
     public function boot(): void
     {
@@ -37,7 +41,7 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
-     * Configure Fortify actions.
+     * Use the app's registration and password reset actions.
      */
     private function configureActions(): void
     {
@@ -46,7 +50,7 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
-     * Configure Fortify views.
+     * Render Fortify's auth screens as Inertia pages.
      */
     private function configureViews(): void
     {
@@ -79,7 +83,8 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
-     * Configure rate limiting.
+     * Limit two-factor attempts to 5 a minute per login, logins to 5 a minute per email and IP, and passkey
+     * requests to 10 a minute per credential (or session) and IP.
      */
     private function configureRateLimiting(): void
     {

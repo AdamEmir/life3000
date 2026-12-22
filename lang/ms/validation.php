@@ -256,5 +256,6 @@ return [
         'keys.p256dh' => 'device key',
         'keys.auth' => 'device key',
         'content_encoding' => 'encoding',
+        'content' => 'message',
     ],
 ];

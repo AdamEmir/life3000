@@ -198,7 +198,7 @@ async function remove(entry: WeightEntry) {
             {{ $t('Start by logging your weight') }}
         </p>
 
-        <ul v-else ref="list" class="divide-y rounded-xl border">
+        <ul v-else ref="list" class="divide-y rounded-2xl border bg-card">
             <li
                 v-for="entry in entries.data"
                 :key="entry.id"
@@ -208,7 +208,7 @@ async function remove(entry: WeightEntry) {
                 :data-pending="pending(entry) ? '' : undefined"
                 :aria-busy="pending(entry) ? 'true' : undefined"
                 :class="[
-                    'flex items-center gap-2 bg-background p-3 first:rounded-t-xl last:rounded-b-xl',
+                    'flex items-center gap-2 bg-card p-3 first:rounded-t-2xl last:rounded-b-2xl',
                     pending(entry)
                         ? 'opacity-70'
                         : 'cursor-pointer hover:bg-accent/50',
@@ -315,7 +315,7 @@ async function remove(entry: WeightEntry) {
                     // Drag: a solid shadow copy below the sheet fills the gap while it is pulled up past open (it is
                     // off-screen at rest); a shadow, unlike ::after, is not clipped by the sheet's own scrolling.
                     mobile &&
-                        'shadow-[0_3rem_0_0_var(--background),0_10px_15px_-3px_rgb(0_0_0/0.1)]',
+                        'shadow-[0_3rem_0_0_var(--popover),0_10px_15px_-3px_rgb(0_0_0/0.1)]',
                 ]"
                 overlay-class="bg-black/50 backdrop-blur-[3px]"
                 :style="sheetStyle"

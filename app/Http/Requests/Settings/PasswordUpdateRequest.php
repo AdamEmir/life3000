@@ -6,6 +6,9 @@ use App\Concerns\PasswordValidationRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * Validates a password change: the current password plus a new, confirmed one.
+ */
 class PasswordUpdateRequest extends FormRequest
 {
     use PasswordValidationRules;
