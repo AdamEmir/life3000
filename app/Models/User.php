@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Modules\Profile\Models\Profile;
+use App\Modules\Vehicles\Models\ServiceType;
+use App\Modules\Vehicles\Models\Vehicle;
 use App\Modules\Weight\Models\WeightEntry;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
@@ -100,6 +102,26 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function latestWeightEntry(): HasOne
     {
         return $this->hasOne(WeightEntry::class)->latestOfMany('measured_on');
+    }
+
+    /**
+     * The user's cars.
+     *
+     * @return HasMany<Vehicle, $this>
+     */
+    public function vehicles(): HasMany
+    {
+        return $this->hasMany(Vehicle::class);
+    }
+
+    /**
+     * The user's own service types (the shared catalogue is not included; see ServiceType::visibleTo()).
+     *
+     * @return HasMany<ServiceType, $this>
+     */
+    public function serviceTypes(): HasMany
+    {
+        return $this->hasMany(ServiceType::class);
     }
 
     /**
