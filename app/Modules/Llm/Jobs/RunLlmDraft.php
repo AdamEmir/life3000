@@ -106,11 +106,12 @@ class RunLlmDraft implements ShouldQueue
     }
 
     /**
-     * The foods a fix starts from: the named array entries of the draft context as rows, else none.
+     * The foods a fix starts from: the array entries of the draft context as rows, else none.
      *
-     * RefineMealRequest wrote them in this shape; each is rebuilt so a stray value is null rather than sent as is.
+     * RefineMealRequest wrote them in this shape; each is rebuilt so a stray value is null rather than sent as is
+     * (a blank or non-string name is null), and a row left with no name and no number is dropped.
      *
-     * @return list<array{name: string, quantity: ?float, unit: ?string, kcal: ?int, protein_g: ?float, carbs_g: ?float, fat_g: ?float}>
+     * @return list<array{name: ?string, quantity: ?float, unit: ?string, kcal: ?int, protein_g: ?float, carbs_g: ?float, fat_g: ?float}>
      */
     private function foods(LlmDraft $draft): array
     {
@@ -122,19 +123,26 @@ class RunLlmDraft implements ShouldQueue
 
         $rows = [];
         foreach ($foods as $food) {
-            if (! is_array($food) || ! is_string($food['name'] ?? null)) {
+            if (! is_array($food)) {
                 continue;
             }
 
-            $rows[] = [
-                'name' => $food['name'],
+            $name = $food['name'] ?? null;
+            $row = [
+                'name' => is_string($name) && trim($name) !== '' ? $name : null,
                 'quantity' => self::decimal($food['quantity'] ?? null),
                 'unit' => is_string($food['unit'] ?? null) ? $food['unit'] : null,
-                'kcal' => is_int($food['kcal'] ?? null) ? $food['kcal'] : null,
+                'kcal' => self::wholeNumber($food['kcal'] ?? null),
                 'protein_g' => self::decimal($food['protein_g'] ?? null),
                 'carbs_g' => self::decimal($food['carbs_g'] ?? null),
                 'fat_g' => self::decimal($food['fat_g'] ?? null),
             ];
+
+            $numbers = [$row['quantity'], $row['kcal'], $row['protein_g'], $row['carbs_g'], $row['fat_g']];
+
+            if ($row['name'] !== null || array_filter($numbers, fn (float|int|null $n): bool => $n !== null) !== []) {
+                $rows[] = $row;
+            }
         }
 
         return $rows;
@@ -143,6 +151,18 @@ class RunLlmDraft implements ShouldQueue
     private static function decimal(mixed $value): ?float
     {
         return is_int($value) || is_float($value) ? (float) $value : null;
+    }
+
+    /**
+     * An int, or a float that is a whole number (jsonb may hand 90 back as 90.0); else null.
+     */
+    private static function wholeNumber(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+
+        return is_float($value) && is_finite($value) && floor($value) === $value ? (int) $value : null;
     }
 
     /**

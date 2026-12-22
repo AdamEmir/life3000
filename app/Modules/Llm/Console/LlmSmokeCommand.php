@@ -109,7 +109,7 @@ class LlmSmokeCommand extends Command
     /**
      * The foods of an estimate as the rows a fix starts from.
      *
-     * @return list<array{name: string, quantity: ?float, unit: ?string, kcal: ?int, protein_g: ?float, carbs_g: ?float, fat_g: ?float}>
+     * @return list<array{name: ?string, quantity: ?float, unit: ?string, kcal: ?int, protein_g: ?float, carbs_g: ?float, fat_g: ?float}>
      */
     private function rows(MealEstimate $estimate): array
     {

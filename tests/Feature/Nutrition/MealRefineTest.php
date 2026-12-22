@@ -94,11 +94,25 @@ it('refuses a correction that is too short or too long', function () {
         ->assertUnprocessable()->assertJsonValidationErrors('foods');
     $this->postJson(route('food.estimates.refine'), ['correction' => 'no egg', 'foods' => array_fill(0, 31, $this->rows[0])])
         ->assertUnprocessable()->assertJsonValidationErrors('foods');
-    $this->postJson(route('food.estimates.refine'), ['correction' => 'no egg', 'foods' => [['quantity' => '1', 'kcal' => '90']]])
-        ->assertUnprocessable()->assertJsonValidationErrors('foods.0.name');
 
     expect($user->llmDrafts()->count())->toBe(0);
 });
+
+it('sends a row without a name for the AI to name', function (string $name) {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $this->postJson(route('food.estimates.refine'), ['correction' => 'it was a curry puff', 'foods' => [
+        ['name' => $name, 'quantity' => '1', 'unit' => '', 'kcal' => '150'],
+        ['name' => $name, 'quantity' => '', 'unit' => 'piece', 'kcal' => 'abc', 'protein_g' => ''],
+        $this->rows[0],
+    ]])->assertStatus(202);
+
+    expect($user->llmDrafts()->sole()->context['foods'])->toEqual([
+        ['name' => null, 'quantity' => 1.0, 'unit' => null, 'kcal' => 150, 'protein_g' => null, 'carbs_g' => null, 'fat_g' => null],
+        ['name' => 'Nasi lemak', 'quantity' => 1.0, 'unit' => 'plate', 'kcal' => 650, 'protein_g' => 18.0, 'carbs_g' => 80.0, 'fat_g' => 28.0],
+    ]);
+})->with(['empty' => [''], 'spaces' => ['   '], 'tab and newline' => ["\t\n"]]);
 
 it('shares the meal text limit', function () {
     config(['llm.limits.meal_text' => 1]);

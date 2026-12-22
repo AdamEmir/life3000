@@ -10,6 +10,7 @@ use App\Modules\Llm\Jobs\RunLlmDraft;
 use App\Modules\Llm\Models\LlmDraft;
 use App\Modules\Llm\Services\LlmDrafts;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
@@ -276,9 +277,31 @@ it('runs a fix with an unreadable context as no foods', function () {
     $fake = fakeLlm();
     $user = User::factory()->create();
 
-    app(LlmDrafts::class)->start($user, LlmTask::RefineMeal, 'no egg', null, ['foods' => ['x', ['kcal' => 90], ['name' => 'Roti', 'kcal' => 'abc']]]);
+    app(LlmDrafts::class)->start($user, LlmTask::RefineMeal, 'no egg', null, ['foods' => [
+        'x',
+        ['kcal' => 90.0],
+        ['name' => 'Roti', 'kcal' => 'abc'],
+        ['name' => 7, 'kcal' => 90.5, 'unit' => 'piece'],
+        ['name' => '', 'quantity' => 'x'],
+    ]]);
     app(LlmDrafts::class)->start($user, LlmTask::RefineMeal, 'no egg', null, ['foods' => 'x']);
 
-    expect($fake->calls()[0]['messages'][1]->text)->toBe('Current foods:'."\n".'[{"name":"Roti","quantity":null,"unit":null,"kcal":null,"protein_g":null,"carbs_g":null,"fat_g":null}]')
-        ->and($fake->calls()[1]['messages'][1]->text)->toBe("Current foods:\n[]");
+    expect(json_decode(substr($fake->calls()[0]['messages'][1]->text, strlen("Current foods:\n")), true))->toBe([
+        ['name' => null, 'quantity' => null, 'unit' => null, 'kcal' => 90, 'protein_g' => null, 'carbs_g' => null, 'fat_g' => null],
+        ['name' => 'Roti', 'quantity' => null, 'unit' => null, 'kcal' => null, 'protein_g' => null, 'carbs_g' => null, 'fat_g' => null],
+    ])->and($fake->calls()[1]['messages'][1]->text)->toBe("Current foods:\n[]");
+});
+
+it('keeps a whole kcal the database hands back as a float', function () {
+    $fake = fakeLlm();
+    $draft = LlmDraft::factory()->for(User::factory()->create())->create([
+        'task' => LlmTask::RefineMeal, 'status' => LlmDraftStatus::Pending, 'input_text' => 'no egg', 'started_at' => now(),
+    ]);
+    DB::table('llm_drafts')->where('id', $draft->id)->update(['context' => '{"foods":[{"name":"Fried egg","kcal":90.0},{"name":"Roti","kcal":90.5}]}']);
+    expect($draft->refresh()->context['foods'][0]['kcal'])->toBe(90.0);
+
+    dispatch_sync(new RunLlmDraft($draft->id));
+
+    $sent = json_decode(substr($fake->calls()[0]['messages'][1]->text, strlen("Current foods:\n")), true);
+    expect(array_column($sent, 'kcal'))->toBe([90, null]);
 });

@@ -31,7 +31,7 @@ class LlmDrafts
     /**
      * Queue a new estimate, replacing the user's pending draft of the same task.
      *
-     * @param  array<string, mixed>  $context  Extra task input (service_receipt: services key => name, today Y-m-d)
+     * @param  array<string, mixed>  $context  Extra task input (service_receipt: services, today; refine_meal: foods)
      *
      * @throws LlmRateLimited When the task's hourly limit is used up (nothing is stored)
      */

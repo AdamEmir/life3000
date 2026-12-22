@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
  * Validates a typed correction and the meal's current food rows sent for Fix with AI.
  *
  * The rows are sent as the user sees them, half-typed numbers included: a number that cannot be read or is outside
- * the Save ranges becomes null (unknown) instead of a 422.
+ * the Save ranges becomes null (unknown) instead of a 422. A row may have no name yet; the model suggests one.
  */
 class RefineMealRequest extends FormRequest
 {
@@ -41,7 +41,8 @@ class RefineMealRequest extends FormRequest
     }
 
     /**
-     * Collapse whitespace in the correction and the food names; read each number, null when unreadable or out of range.
+     * Collapse whitespace in the correction and the food names (a blank name is null); read each number, null when
+     * unreadable or out of range.
      */
     protected function prepareForValidation(): void
     {
@@ -61,7 +62,8 @@ class RefineMealRequest extends FormRequest
             }
 
             if (is_string($food['name'] ?? null)) {
-                $foods[$i]['name'] = self::collapse($food['name']);
+                $name = self::collapse($food['name']);
+                $foods[$i]['name'] = $name === '' ? null : $name;
             }
 
             foreach (self::RANGES as $field => [$min, $max]) {
@@ -81,7 +83,7 @@ class RefineMealRequest extends FormRequest
             'correction' => ['required', 'string', 'min:2', 'max:500'],
             'foods' => ['required', 'array', 'min:1', 'max:30'],
             'foods.*' => ['array'],
-            'foods.*.name' => ['required', 'string', 'max:120'],
+            'foods.*.name' => ['nullable', 'string', 'max:120'],
             'foods.*.unit' => ['nullable', 'string', 'max:20'],
             'foods.*.quantity' => ['nullable', 'numeric'],
             'foods.*.kcal' => ['nullable', 'numeric'],
@@ -102,22 +104,44 @@ class RefineMealRequest extends FormRequest
     /**
      * The validated rows, in the shape RefineMealEstimate sends to the model; a blank unit is null.
      *
-     * @return list<array{name: string, quantity: ?float, unit: ?string, kcal: ?int, protein_g: ?float, carbs_g: ?float, fat_g: ?float}>
+     * A row with neither a name nor any number is left out, so the model never gets an empty food.
+     *
+     * @return list<array{name: ?string, quantity: ?float, unit: ?string, kcal: ?int, protein_g: ?float, carbs_g: ?float, fat_g: ?float}>
      */
     public function foods(): array
     {
         /** @var list<array<string, mixed>> $foods */
         $foods = array_values((array) $this->validated('foods'));
 
-        return array_map(fn (array $food): array => [
-            'name' => (string) $food['name'],
-            'quantity' => self::decimalOrNull($food['quantity'] ?? null),
-            'unit' => is_string($food['unit'] ?? null) && trim($food['unit']) !== '' ? trim($food['unit']) : null,
-            'kcal' => is_numeric($food['kcal'] ?? null) ? (int) $food['kcal'] : null,
-            'protein_g' => self::decimalOrNull($food['protein_g'] ?? null),
-            'carbs_g' => self::decimalOrNull($food['carbs_g'] ?? null),
-            'fat_g' => self::decimalOrNull($food['fat_g'] ?? null),
-        ], $foods);
+        $rows = [];
+        foreach ($foods as $food) {
+            $row = [
+                'name' => is_string($food['name'] ?? null) ? $food['name'] : null,
+                'quantity' => self::decimalOrNull($food['quantity'] ?? null),
+                'unit' => is_string($food['unit'] ?? null) && trim($food['unit']) !== '' ? trim($food['unit']) : null,
+                'kcal' => is_numeric($food['kcal'] ?? null) ? (int) $food['kcal'] : null,
+                'protein_g' => self::decimalOrNull($food['protein_g'] ?? null),
+                'carbs_g' => self::decimalOrNull($food['carbs_g'] ?? null),
+                'fat_g' => self::decimalOrNull($food['fat_g'] ?? null),
+            ];
+
+            if ($row['name'] !== null || array_filter(self::numbers($row), fn ($n) => $n !== null) !== []) {
+                $rows[] = $row;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The numbers of a row.
+     *
+     * @param  array<string, mixed>  $row
+     * @return list<mixed>
+     */
+    private static function numbers(array $row): array
+    {
+        return array_map(fn (string $field): mixed => $row[$field] ?? null, array_keys(self::RANGES));
     }
 
     private static function collapse(string $value): string
