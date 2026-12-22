@@ -185,6 +185,9 @@ return [
             'before_or_equal' => "The date can't be in the future.",
             'unique' => 'You already have a weight for that day.',
         ],
+        'serviced_on' => [
+            'unique' => 'There is already a service on this day. Add the items to it instead.',
+        ],
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
@@ -224,6 +227,18 @@ return [
         'make' => 'make',
         'model' => 'model',
         'year' => 'year',
+        'serviced_on' => 'service date',
+        'workshop' => 'workshop',
+        'total_cost' => 'total cost',
+        'items' => 'services',
+        'items.*.service_type_id' => 'service',
+        'items.*.cost' => 'cost',
+        'items.*.notes' => 'notes',
+        'interval_km' => 'interval in km',
+        'interval_months' => 'interval in months',
+        'default_interval_km' => 'interval in km',
+        'default_interval_months' => 'interval in months',
+        'notes' => 'notes',
     ],
 
 ];

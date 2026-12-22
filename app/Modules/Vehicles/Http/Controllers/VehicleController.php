@@ -4,6 +4,7 @@ namespace App\Modules\Vehicles\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Vehicles\Data\OdometerReadingData;
+use App\Modules\Vehicles\Data\ServiceRecordData;
 use App\Modules\Vehicles\Data\ServiceTypeData;
 use App\Modules\Vehicles\Data\VehicleData;
 use App\Modules\Vehicles\Http\Requests\StoreVehicleRequest;
@@ -68,7 +69,8 @@ class VehicleController extends Controller
     }
 
     /**
-     * Show a car: what's due, odometer readings and the services the user can pick.
+     * Show a car: what's due, its service history (newest first, 20 a page), odometer readings and the services the
+     * user can pick.
      *
      * Refused: 404 when the car is not the user's.
      */
@@ -87,6 +89,8 @@ class VehicleController extends Controller
             'upcoming' => $overview->services,
             'readings' => $car->odometerReadings->sortByDesc(fn ($r) => $r->read_on->toDateString())->take(20)
                 ->map(OdometerReadingData::fromReading(...))->values()->all(),
+            'records' => $car->serviceRecords()->with('items.serviceType')->orderByDesc('serviced_on')->paginate(20)
+                ->withQueryString()->through(ServiceRecordData::fromRecord(...)),
             'serviceTypes' => $types,
             'today' => $today->toDateString(),
         ]);

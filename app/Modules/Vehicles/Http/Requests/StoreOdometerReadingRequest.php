@@ -15,6 +15,8 @@ class StoreOdometerReadingRequest extends FormRequest
 {
     use NormalisesInteger;
 
+    private ?Vehicle $vehicle = null;
+
     /**
      * Any authenticated user may log readings for their own cars.
      */
@@ -49,6 +51,6 @@ class StoreOdometerReadingRequest extends FormRequest
      */
     public function vehicle(): Vehicle
     {
-        return $this->user()->vehicles()->findOrFail((int) $this->route('vehicle'));
+        return $this->vehicle ??= $this->user()->vehicles()->findOrFail((int) $this->route('vehicle'));
     }
 }

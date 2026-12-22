@@ -161,6 +161,9 @@ return [
             'before_or_equal' => 'Tarikh tidak boleh pada masa hadapan.',
             'unique' => 'Anda sudah ada rekod berat untuk hari itu.',
         ],
+        'serviced_on' => [
+            'unique' => 'Sudah ada servis pada hari tersebut. Tambahkan item pada servis itu.',
+        ],
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
@@ -197,5 +200,17 @@ return [
         'make' => 'jenama',
         'model' => 'model',
         'year' => 'tahun',
+        'serviced_on' => 'tarikh servis',
+        'workshop' => 'bengkel',
+        'total_cost' => 'jumlah kos',
+        'items' => 'servis',
+        'items.*.service_type_id' => 'servis',
+        'items.*.cost' => 'kos',
+        'items.*.notes' => 'catatan',
+        'interval_km' => 'selang km',
+        'interval_months' => 'selang bulan',
+        'default_interval_km' => 'selang km',
+        'default_interval_months' => 'selang bulan',
+        'notes' => 'catatan',
     ],
 ];
