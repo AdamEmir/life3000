@@ -25,7 +25,10 @@ void createInertiaApp({
     },
     withApp: (app, { page }) => {
         // WCAG 3.1.1: keep <html lang> in step with the language on first load and after every switch.
-        document.documentElement.lang = page.props.locale as string;
+        // Skipped during server-side rendering (Node has no document; the server writes <html lang> itself).
+        if (typeof document !== 'undefined') {
+            document.documentElement.lang = page.props.locale as string;
+        }
 
         app.use(i18nVue, {
             lang: page.props.locale,
