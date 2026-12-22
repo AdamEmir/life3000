@@ -7,6 +7,7 @@ import MealController from '@/actions/App/Modules/Nutrition/Http/Controllers/Mea
 import MealPhotoController from '@/actions/App/Modules/Nutrition/Http/Controllers/MealPhotoController';
 import InputError from '@/components/InputError.vue';
 import AiMealPanel from '@/components/nutrition/AiMealPanel.vue';
+import FixWithAiPanel from '@/components/nutrition/FixWithAiPanel.vue';
 import FoodRow from '@/components/nutrition/FoodRow.vue';
 import SaveButton from '@/components/SaveButton.vue';
 import { Button } from '@/components/ui/button';
@@ -166,8 +167,11 @@ const showPortion = computed(() => rows.value.some((r) => !isBlank(r.food)));
 /** Shows every row at `factor` of its base, snapshotting the rows as shown when there is no base yet. */
 function setPortion(factor: PortionFactor) {
     if (portionSnapshot.value === null) {
+        // A blank row keeps its default amount: it is never scaled behind the user's back.
         portionSnapshot.value = new Map(
-            rows.value.map((r) => [r.key, portionBase(r.food)]),
+            rows.value
+                .filter((r) => !isBlank(r.food))
+                .map((r) => [r.key, portionBase(r.food)]),
         );
     }
 
@@ -239,6 +243,24 @@ const isBlank = (food: FoodDraft) =>
         (value) => value.trim() === '',
     );
 
+// What "Fix with AI" is sent: every row that is not blank, as typed (an unnamed row is named by the AI).
+const fixFoods = computed(() =>
+    rows.value
+        .filter((r) => !isBlank(r.food))
+        .map((r) => ({
+            name: r.food.name,
+            quantity: r.food.quantity,
+            unit: r.food.unit,
+            kcal: r.food.kcal,
+            protein_g: r.food.protein_g,
+            carbs_g: r.food.carbs_g,
+            fat_g: r.food.fat_g,
+        })),
+);
+
+// Which AI result the banner is about, once one has filled the rows.
+const reviewing = ref<'estimate' | 'fix' | null>(null);
+
 function revokePhoto() {
     if (photoUrl.value) {
         URL.revokeObjectURL(photoUrl.value);
@@ -265,9 +287,30 @@ async function onEstimated(
             ? [...kept, ...added]
             : [row(blankFood())];
     draftId.value = id;
+    reviewing.value = 'estimate';
 
     revokePhoto();
     photoUrl.value = photo ? URL.createObjectURL(photo) : null;
+
+    await nextTick();
+    document.getElementById('meal-ai-banner')?.focus();
+}
+
+async function onRefined(estimate: MealEstimate, id: number) {
+    rebase();
+    const fixed = estimate.foods
+        .slice(0, MAX_FOODS)
+        .map((food) => row(foodFromEstimate(food)));
+
+    rows.value = fixed.length > 0 ? fixed : [row(blankFood())];
+
+    // A new meal's manual rows become an AI text meal; an existing estimate (and its photo) stays the source, and
+    // an edit never sends a draft.
+    if (!props.meal && draftId.value === null) {
+        draftId.value = id;
+    }
+
+    reviewing.value = 'fix';
 
     await nextTick();
     document.getElementById('meal-ai-banner')?.focus();
@@ -442,7 +485,7 @@ async function destroy() {
         <fieldset class="space-y-2">
             <legend class="mb-2 text-sm font-medium">{{ $t('Foods') }}</legend>
             <div
-                v-if="draftId !== null || errors.draft_id"
+                v-if="draftId !== null || reviewing !== null || errors.draft_id"
                 class="flex flex-wrap items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-400/40 dark:bg-amber-400/10"
             >
                 <p
@@ -450,7 +493,11 @@ async function destroy() {
                     tabindex="-1"
                     class="min-w-0 flex-1 text-sm font-medium text-amber-950 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-amber-100"
                 >
-                    {{ $t('AI estimate: check the amounts, then save.') }}
+                    {{
+                        reviewing === 'fix'
+                            ? $t('AI fix: check the amounts, then save.')
+                            : $t('AI estimate: check the amounts, then save.')
+                    }}
                 </p>
                 <img
                     v-if="photoUrl"
@@ -529,6 +576,12 @@ async function destroy() {
                 </label>
             </div>
         </fieldset>
+
+        <FixWithAiPanel
+            v-if="aiAvailable"
+            :foods="fixFoods"
+            @refined="onRefined"
+        />
 
         <div>
             <Button
