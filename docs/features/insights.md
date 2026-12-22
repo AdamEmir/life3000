@@ -5,6 +5,8 @@ A weekly AI insight about your own food, weight and car logs, and a chat to ask 
 (see [AI logging](llm.md)). Page: `resources/js/pages/insights/Index.vue`; components: `resources/js/components/insights/`.
 Related: [Reminders](reminders.md) · [Nutrition](nutrition.md) · [Weight](weight.md) · [Vehicles](vehicles.md).
 
+![Insights on a phone: this week's insight card, the chat with an answer and a question waiting, and earlier insights](../screenshots/insights-mobile.png)
+
 ## What users get
 
 - **Insights page** (`/insights`, in the sidebar and the phone's menu sheet; the phone's bottom bar keeps its five
