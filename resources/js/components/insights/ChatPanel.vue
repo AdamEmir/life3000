@@ -364,7 +364,11 @@ watch(
             </Button>
         </div>
 
-        <ChatComposer ref="composer" :pending="pendingAnswer !== null" />
+        <ChatComposer
+            ref="composer"
+            :pending="pendingAnswer !== null"
+            @sent="answerError = undefined"
+        />
 
         <div class="flex flex-wrap items-center justify-between gap-3">
             <p class="text-sm text-muted-foreground">

@@ -20,6 +20,8 @@ const props = defineProps<{
     /** An answer is being written: nothing can be sent until it is ready, failed or cancelled. */
     pending: boolean;
 }>();
+/** `sent`: the question was accepted, so an older error in the thread is stale. */
+const emit = defineEmits<{ sent: [] }>();
 
 const form = useForm({ content: '' });
 const root = ref<HTMLFormElement | null>(null);
@@ -58,7 +60,10 @@ function submit() {
 
     form.post(ChatMessageController.store.url(), {
         preserveScroll: true,
-        onSuccess: () => form.reset(),
+        onSuccess: () => {
+            form.reset();
+            emit('sent');
+        },
         onError: () => void focusFirstError(root.value),
     });
 }
