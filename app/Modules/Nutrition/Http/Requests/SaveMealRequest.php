@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Modules\Nutrition\Http\Requests;
+
+use App\Modules\Nutrition\Data\MealInput;
+use App\Modules\Nutrition\Data\MealItemInput;
+use App\Modules\Nutrition\Enums\MealSource;
+use App\Modules\Nutrition\Enums\MealType;
+use App\Modules\Nutrition\Models\Meal;
+use App\Support\NumberInput;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Enum;
+
+/**
+ * Validates a meal and its foods, for logging and for editing.
+ */
+class SaveMealRequest extends FormRequest
+{
+    private const array DECIMAL_FIELDS = ['quantity', 'protein_g', 'carbs_g', 'fat_g'];
+
+    private ?Meal $meal = null;
+
+    /**
+     * Any authenticated user may log their own meals.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Tidy each food row: collapse spaces in the name, read "1,200" kcal and "0,5" or "1,250.5" decimals.
+     */
+    protected function prepareForValidation(): void
+    {
+        $foods = $this->input('foods');
+        if (! is_array($foods)) {
+            return;
+        }
+
+        foreach ($foods as $i => $food) {
+            if (! is_array($food)) {
+                continue;
+            }
+
+            if (is_string($food['name'] ?? null)) {
+                $foods[$i]['name'] = trim((string) preg_replace('/\s+/u', ' ', $food['name']));
+            }
+
+            if (is_string($food['kcal'] ?? null)) {
+                $foods[$i]['kcal'] = NumberInput::integer($food['kcal']);
+            }
+
+            foreach (self::DECIMAL_FIELDS as $field) {
+                if (is_string($food[$field] ?? null)) {
+                    $foods[$i][$field] = NumberInput::decimal($food[$field]);
+                }
+            }
+        }
+
+        $this->merge(['foods' => $foods]);
+    }
+
+    /**
+     * Rules; when editing, the meal is looked up through the user first, so another user's is a 404.
+     *
+     * The client key is sent only when logging (it makes a retried Save idempotent). Kcal and macros are totals for
+     * the quantity eaten; blank macros are saved as 0.
+     *
+     * @return array<string, list<string|ValidationRule|Enum>>
+     */
+    public function rules(): array
+    {
+        $editing = $this->meal() !== null;
+
+        return [
+            ...($editing ? [] : ['client_key' => ['required', 'uuid']]),
+            'eaten_on' => [
+                'required', 'date', 'after_or_equal:2000-01-01',
+                'before_or_equal:'.$this->user()->today()->toDateString(),
+            ],
+            'meal_type' => ['required', Rule::enum(MealType::class)],
+            'notes' => ['nullable', 'string', 'max:500'],
+            'foods' => ['required', 'array', 'min:1', 'max:30'],
+            'foods.*.name' => ['required', 'string', 'max:120'],
+            'foods.*.quantity' => ['required', 'numeric', 'between:0.01,10000'],
+            'foods.*.unit' => ['nullable', 'string', 'max:20'],
+            'foods.*.kcal' => ['required', 'integer', 'between:0,5000'],
+            'foods.*.protein_g' => ['nullable', 'numeric', 'between:0,1000'],
+            'foods.*.carbs_g' => ['nullable', 'numeric', 'between:0,1000'],
+            'foods.*.fat_g' => ['nullable', 'numeric', 'between:0,1000'],
+        ];
+    }
+
+    /**
+     * The signed-in user's meal from the route (null when logging a new one).
+     */
+    public function meal(): ?Meal
+    {
+        $id = $this->route('meal');
+
+        return $id === null ? null : $this->meal ??= $this->user()->meals()->findOrFail((int) $id);
+    }
+
+    /**
+     * The validated input as a DTO for MealWriter; a manual meal.
+     */
+    public function toInput(): MealInput
+    {
+        $items = [];
+        foreach ($this->array('foods') as $food) {
+            $items[] = new MealItemInput(
+                (string) $food['name'],
+                (string) $food['quantity'],
+                ($food['unit'] ?? '') === '' ? null : (string) $food['unit'],
+                (int) $food['kcal'],
+                self::grams($food['protein_g'] ?? null),
+                self::grams($food['carbs_g'] ?? null),
+                self::grams($food['fat_g'] ?? null),
+            );
+        }
+
+        return new MealInput(
+            $this->meal() === null ? $this->string('client_key')->toString() : null,
+            $this->string('eaten_on')->toString(),
+            MealType::from($this->string('meal_type')->toString()),
+            $this->filled('notes') ? $this->string('notes')->toString() : null,
+            MealSource::Manual,
+            $items,
+        );
+    }
+
+    /**
+     * A macro as a decimal string; blank is 0.
+     */
+    private static function grams(mixed $value): string
+    {
+        return $value === null || $value === '' ? '0' : (string) $value;
+    }
+}

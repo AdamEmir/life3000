@@ -164,6 +164,15 @@ return [
         'serviced_on' => [
             'unique' => 'Sudah ada servis pada hari tersebut. Tambahkan item pada servis itu.',
         ],
+        'total_cost' => [
+            'decimal' => 'Ruangan :attribute boleh mempunyai paling banyak 2 tempat perpuluhan.',
+        ],
+        'items.*.cost' => [
+            'decimal' => 'Ruangan :attribute boleh mempunyai paling banyak 2 tempat perpuluhan.',
+        ],
+        'eaten_on' => [
+            'before_or_equal' => 'Tarikh tidak boleh pada masa hadapan.',
+        ],
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
@@ -212,5 +221,21 @@ return [
         'default_interval_km' => 'selang km',
         'default_interval_months' => 'selang bulan',
         'notes' => 'catatan',
+        'eaten_on' => 'tarikh',
+        'meal_type' => 'waktu makan',
+        'foods' => 'makanan',
+        'foods.*.name' => 'makanan',
+        'foods.*.quantity' => 'kuantiti',
+        'foods.*.unit' => 'unit',
+        'foods.*.kcal' => 'kalori',
+        'foods.*.protein_g' => 'protein',
+        'foods.*.carbs_g' => 'karbohidrat',
+        'foods.*.fat_g' => 'lemak',
+        'serving_quantity' => 'saiz hidangan',
+        'serving_unit' => 'unit',
+        'kcal' => 'kalori',
+        'protein_g' => 'protein',
+        'carbs_g' => 'karbohidrat',
+        'fat_g' => 'lemak',
     ],
 ];

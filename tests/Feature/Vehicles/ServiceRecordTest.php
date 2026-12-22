@@ -71,6 +71,21 @@ it('reads ringgit amounts', function (string $typed, string $stored) {
     ['1,250', '1250.00'],
 ]);
 
+it('refuses costs with more than 2 decimal places', function (string $locale, string $total, string $item) {
+    $user = User::factory()->create(['locale' => $locale]);
+    $vehicle = carWithOil($user, '2026-12-01', 49000);
+
+    $this->actingAs($user)->post(route('vehicles.records.store', $vehicle->id), servicePayload([
+        'total_cost' => '180.555',
+        'items' => [['service_type_id' => catalogueType('engine_oil')->id, 'cost' => 'RM 1,250.505']],
+    ]))->assertSessionHasErrors(['total_cost' => $total, 'items.0.cost' => $item]);
+
+    expect(ServiceRecord::count())->toBe(0);
+})->with([
+    ['en', 'The total cost can have at most 2 decimal places.', 'The cost can have at most 2 decimal places.'],
+    ['ms', 'Ruangan jumlah kos boleh mempunyai paling banyak 2 tempat perpuluhan.', 'Ruangan kos boleh mempunyai paling banyak 2 tempat perpuluhan.'],
+]);
+
 it('totals item costs when no total is given', function () {
     $user = User::factory()->create();
     $vehicle = carWithOil($user, '2026-12-01', 49000);
@@ -155,7 +170,7 @@ it('refuses a service km below an earlier point', function () {
 
     $this->actingAs($user)
         ->post(route('vehicles.records.store', $vehicle->id), servicePayload(['odometer_km' => 49000]))
-        ->assertSessionHasErrors(['odometer_km' => 'Must be at least 50,000 km: that was recorded on 2026-12-01.']);
+        ->assertSessionHasErrors(['odometer_km' => 'Must be at least 50,000 km: that was recorded on Dec 1, 2026.']);
 });
 
 it('editing a record does not conflict with itself', function () {
@@ -210,7 +225,7 @@ it('refuses a service km far from a reading on the same day', function () {
 
     $this->actingAs($user)
         ->post(route('vehicles.records.store', $vehicle->id), servicePayload(['odometer_km' => '4,500']))
-        ->assertSessionHasErrors(['odometer_km' => 'Must be close to 45,000 km: that was recorded on 2026-12-22.']);
+        ->assertSessionHasErrors(['odometer_km' => 'Must be close to 45,000 km: that was recorded on Dec 22, 2026.']);
 
     $this->actingAs($user)
         ->post(route('vehicles.records.store', $vehicle->id), servicePayload(['odometer_km' => '45,200']))

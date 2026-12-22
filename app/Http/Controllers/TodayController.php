@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Modules\Profile\Data\DailyTargets;
+use App\Modules\Nutrition\Services\FoodDiary;
 use App\Modules\Vehicles\Services\UpcomingServices;
 use App\Modules\Weight\Data\LatestWeight;
 use Illuminate\Http\Request;
@@ -10,23 +10,24 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The Today page: daily targets, latest weight and its 7-day change, and the most urgent car service.
+ * The Today page: what was eaten today against the daily targets, latest weight and its 7-day change, and the most urgent car service.
  */
 class TodayController extends Controller
 {
     /**
      * Show the Today page.
      *
-     * Props: targets (null until the body profile is saved), latestWeight (null without entries) and
+     * Props: day (today's totals, eaten against targets; targets are null until the body profile is saved), meals
+     * (today's, breakfast to snack), latestWeight (null without entries) and
      * weightChange7d: latest weight minus the newest entry dated at least 7 days before the latest entry's date
      * (null when no such entry exists); nextService: the most urgent car service with history (null without one) and
      * hasVehicles. Everything is read through the signed-in user's relations.
      */
-    public function __invoke(Request $request, UpcomingServices $upcoming): Response
+    public function __invoke(Request $request, UpcomingServices $upcoming, FoodDiary $diary): Response
     {
         $user = $request->user();
-        $profile = $user->profile;
         $latest = $user->latestWeightEntry;
+        $food = $diary->forDay($user, $user->today());
 
         $change = null;
         if ($latest !== null) {
@@ -39,12 +40,8 @@ class TodayController extends Controller
         }
 
         return Inertia::render('Dashboard', [
-            'targets' => $profile === null ? null : new DailyTargets(
-                $profile->target_kcal,
-                $profile->target_protein_g,
-                $profile->target_carbs_g,
-                $profile->target_fat_g,
-            ),
+            'day' => $food->day,
+            'meals' => $food->meals,
             'latestWeight' => LatestWeight::fromEntry($latest),
             'weightChange7d' => $change,
             'nextService' => $upcoming->mostUrgentFor($user),

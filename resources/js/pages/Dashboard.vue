@@ -1,32 +1,37 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import { edit as editBody } from '@/actions/App/Modules/Profile/Http/Controllers/BodyProfileController';
 import VehicleController from '@/actions/App/Modules/Vehicles/Http/Controllers/VehicleController';
 import { index as weightIndex } from '@/actions/App/Modules/Weight/Http/Controllers/WeightEntryController';
+import { index as foodIndex } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodDayController';
+import NutritionSummary from '@/components/nutrition/NutritionSummary.vue';
 import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
 import ServiceStatusBadge from '@/components/vehicles/ServiceStatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useReloadOnResume } from '@/composables/useReloadOnResume';
 import { useViewTransition } from '@/composables/useViewTransition';
 import { formatDate, formatKg } from '@/lib/format';
+import { formatKcal, MEAL_TYPE_LABELS } from '@/lib/nutrition';
 import { dueText } from '@/lib/vehicles';
 import { dashboard } from '@/routes';
+import type { DayProgress, Meal } from '@/types/nutrition';
 import type { NextVehicleService } from '@/types/vehicles';
 import type { LatestWeight } from '@/types/weight';
 
 const props = defineProps<{
-    targets: {
-        kcal: number;
-        proteinG: number;
-        carbsG: number;
-        fatG: number;
-    } | null;
+    day: DayProgress;
+    meals: Meal[];
     latestWeight: LatestWeight | null;
     weightChange7d: number | null;
     nextService: NextVehicleService | null;
     hasVehicles: boolean;
 }>();
+
+// Past midnight "today" moves: fetch the props again when the app is resumed.
+useReloadOnResume();
 
 defineOptions({
     layout: {
@@ -58,6 +63,16 @@ const viewTransition = useViewTransition();
 
 // Lands in the weight field (see weight/Index.vue).
 const logWeightHref = `${weightIndex().url}#log-weight`;
+
+// Opens the new meal sheet (see nutrition/Index.vue).
+const logFoodHref = `${foodIndex().url}#add-food`;
+
+const mealLine = (meal: Meal) =>
+    [
+        trans(MEAL_TYPE_LABELS[meal.mealType]),
+        meal.items.map((item) => item.name).join(', '),
+        `${formatKcal(meal.totals.kcal, locale.value)} kcal`,
+    ].join(' · ');
 </script>
 
 <template>
@@ -81,64 +96,37 @@ const logWeightHref = `${weightIndex().url}#log-weight`;
              which would read as focus). -->
         <div class="motion-stagger flex flex-col gap-4" data-motion="stagger">
             <Card
-                :class="targets ? undefined : 'border-l-4 border-l-primary'"
-                :data-emphasis="targets ? undefined : 'setup'"
+                :class="day.targets ? undefined : 'border-l-4 border-l-primary'"
+                :data-emphasis="day.targets ? undefined : 'setup'"
+                data-card="food"
                 style="--stagger-index: 0"
             >
                 <CardHeader>
-                    <CardTitle>{{ $t('Daily targets') }}</CardTitle>
+                    <CardTitle>{{ $t('Food today') }}</CardTitle>
                 </CardHeader>
-                <CardContent>
-                    <div v-if="targets" class="grid gap-4">
-                        <p class="text-3xl font-semibold">
-                            {{ targets.kcal }}
-                            <span
-                                class="text-base font-normal text-muted-foreground"
-                                >kcal</span
-                            >
-                        </p>
-                        <dl class="grid grid-cols-3 gap-3">
-                            <div class="rounded-lg border p-3">
-                                <dt class="text-sm text-muted-foreground">
-                                    {{ $t('Protein (g)') }}
-                                </dt>
-                                <dd class="text-lg font-semibold">
-                                    {{ targets.proteinG }}
-                                </dd>
-                            </div>
-                            <div class="rounded-lg border p-3">
-                                <dt class="text-sm text-muted-foreground">
-                                    {{ $t('Carbs (g)') }}
-                                </dt>
-                                <dd class="text-lg font-semibold">
-                                    {{ targets.carbsG }}
-                                </dd>
-                            </div>
-                            <div class="rounded-lg border p-3">
-                                <dt class="text-sm text-muted-foreground">
-                                    {{ $t('Fat (g)') }}
-                                </dt>
-                                <dd class="text-lg font-semibold">
-                                    {{ targets.fatG }}
-                                </dd>
-                            </div>
-                        </dl>
-                    </div>
-                    <div v-else class="grid gap-3">
-                        <p class="text-muted-foreground">
-                            {{
-                                $t(
-                                    'Set your height, age and goal to get daily calorie and macro targets',
-                                )
-                            }}
-                        </p>
-                        <div>
-                            <Button as-child variant="outline">
-                                <Link :href="editBody()" prefetch>{{
-                                    $t('Set up your targets')
-                                }}</Link>
-                            </Button>
-                        </div>
+                <CardContent class="grid gap-4">
+                    <p v-if="!day.targets" class="text-muted-foreground">
+                        {{
+                            $t(
+                                'Set your height, age and goal to get daily calorie and macro targets',
+                            )
+                        }}
+                    </p>
+                    <NutritionSummary :day="day" compact />
+                    <ul v-if="meals.length" class="grid gap-1 text-sm">
+                        <li v-for="meal in meals" :key="meal.id">
+                            {{ mealLine(meal) }}
+                        </li>
+                    </ul>
+                    <p v-else class="text-sm text-muted-foreground">
+                        {{ $t('Nothing logged yet') }}
+                    </p>
+                    <div>
+                        <Button as-child variant="outline" class="h-11">
+                            <Link :href="foodIndex()" prefetch>{{
+                                $t('Food')
+                            }}</Link>
+                        </Button>
                     </div>
                 </CardContent>
             </Card>
@@ -247,12 +235,7 @@ const logWeightHref = `${weightIndex().url}#log-weight`;
 
         <ThumbZoneAction>
             <Button as-child class="h-12 w-full text-base">
-                <Link
-                    :href="logWeightHref"
-                    prefetch
-                    :view-transition="viewTransition.enabled.value"
-                    >{{ $t('Log weight') }}</Link
-                >
+                <Link :href="logFoodHref" prefetch>{{ $t('Log food') }}</Link>
             </Button>
         </ThumbZoneAction>
     </div>

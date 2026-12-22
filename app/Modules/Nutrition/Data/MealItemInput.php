@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Modules\Nutrition\Data;
+
+/**
+ * One validated food of a submitted meal; kcal and macros are totals for the quantity eaten.
+ */
+final readonly class MealItemInput
+{
+    /**
+     * @param  string  $name  Food name, trimmed
+     * @param  string  $quantity  Decimal string, e.g. "1.5"
+     * @param  string|null  $unit  e.g. plate, cup, g
+     * @param  int  $kcal  Calories
+     * @param  string  $proteinG  Grams as a decimal string ("0" when left blank)
+     * @param  string  $carbsG  Grams as a decimal string ("0" when left blank)
+     * @param  string  $fatG  Grams as a decimal string ("0" when left blank)
+     */
+    public function __construct(
+        public string $name,
+        public string $quantity,
+        public ?string $unit,
+        public int $kcal,
+        public string $proteinG,
+        public string $carbsG,
+        public string $fatG,
+    ) {}
+}

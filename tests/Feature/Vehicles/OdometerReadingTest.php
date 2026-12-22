@@ -34,7 +34,7 @@ it('refuses a reading lower than an earlier one', function () {
 
     $this->actingAs($user)
         ->post(route('vehicles.odometer.store', $vehicle->id), ['read_on' => '2026-12-22', 'km' => '4,500'])
-        ->assertSessionHasErrors(['km' => 'Must be at least 50,000 km: that was recorded on 2026-12-01.']);
+        ->assertSessionHasErrors(['km' => 'Must be at least 50,000 km: that was recorded on Dec 1, 2026.']);
 
     expect($vehicle->odometerReadings()->count())->toBe(1);
 });
@@ -45,7 +45,16 @@ it('refuses a reading lower than an earlier service', function () {
 
     $this->actingAs($user)
         ->post(route('vehicles.odometer.store', $vehicle->id), ['read_on' => '2026-12-22', 'km' => 49000])
-        ->assertSessionHasErrors(['km' => 'Must be at least 50,000 km: that was recorded on 2026-12-10.']);
+        ->assertSessionHasErrors(['km' => 'Must be at least 50,000 km: that was recorded on Dec 10, 2026.']);
+});
+
+it('names the conflicting date the way the page shows it, in Malay too', function () {
+    $user = User::factory()->create(['locale' => 'ms']);
+    $vehicle = carWithOil($user, '2026-08-22', 50000);
+
+    $this->actingAs($user)
+        ->post(route('vehicles.odometer.store', $vehicle->id), ['read_on' => '2026-12-22', 'km' => 49000])
+        ->assertSessionHasErrors(['km' => 'Mesti sekurang-kurangnya 50,000 km: nilai itu direkodkan pada 22 Ogo 2026.']);
 });
 
 it('refuses a reading higher than a later one', function () {
@@ -54,7 +63,7 @@ it('refuses a reading higher than a later one', function () {
 
     $this->actingAs($user)
         ->post(route('vehicles.odometer.store', $vehicle->id), ['read_on' => '2026-12-01', 'km' => 51000])
-        ->assertSessionHasErrors(['km' => 'Must be at most 50,000 km: that was recorded on 2026-12-22.']);
+        ->assertSessionHasErrors(['km' => 'Must be at most 50,000 km: that was recorded on Dec 22, 2026.']);
 });
 
 it('refuses a future date', function () {
@@ -89,7 +98,7 @@ it('refuses a reading far from a service on the same day', function () {
 
     $this->actingAs($user)
         ->post(route('vehicles.odometer.store', $vehicle->id), ['read_on' => '2026-12-22', 'km' => '41,000'])
-        ->assertSessionHasErrors(['km' => 'Must be close to 45,000 km: that was recorded on 2026-12-22.']);
+        ->assertSessionHasErrors(['km' => 'Must be close to 45,000 km: that was recorded on Dec 22, 2026.']);
 
     $this->actingAs($user)
         ->post(route('vehicles.odometer.store', $vehicle->id), ['read_on' => '2026-12-22', 'km' => '45,100'])

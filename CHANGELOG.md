@@ -6,6 +6,33 @@ for how releases are made.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+Milestone M4 (Nutrition).
+
+### Added
+
+- Food (M4): log meals as a list of foods with kcal and optional protein, carbs and fat. Each day shows its meals and a
+  kcal ring and macro bars against your targets ("970 kcal left", "300 kcal over"), with previous and next day.
+- My foods: save foods you eat often and add them to a meal in a tap; logged meals keep their own copy.
+- Today shows a "Food today" card with the ring and today's meals, and the phone's main action is now "Log food".
+- A double-tapped or retried Save logs a meal only once.
+- The Food and Today pages move to the new day when the app is reopened after midnight.
+
+### Fixed
+
+- A number whose first thousands group is zero, such as `0,125`, is refused instead of being read as 125 (service
+  costs, and quantities and macros in Food).
+- Confirmation dialogs opened from a bottom sheet can be clicked and reached by keyboard.
+- Service costs with more than 2 decimal places are refused with a clear message, instead of being rounded.
+- The odometer conflict message shows the date as the pages do ("Dec 1, 2026", "1 Dis 2026"), not `2026-12-01`.
+- A custom service type can no longer copy a catalogue name or one of your own types in any case ("engine oil"),
+  so the service picker never lists a name twice.
+- In the service form, a ticked service stays visible when only tracked services are shown, so everything that
+  will be saved, and any error on it, is on screen.
+- Day and month counts use the right plural: "1 day late", "Every 1 month".
+- The weight chart's date labels no longer run into each other at the end of the range.
+
 ## [0.2.0] - 2026-12-22
 
 Milestone M3 (Vehicles), plus a new landing page.
@@ -63,7 +90,8 @@ The first development release, covering milestones M1–M2.
 - `TRUSTED_PROXIES` setting so HTTPS is detected behind a proxy.
 - The test suite refuses to run against any database whose name doesn't end in `_test`.
 
-[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.2.0...develop
+[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.3.0...develop
+[0.3.0]: https://github.com/AdamEmir/life3000/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AdamEmir/life3000/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/AdamEmir/life3000/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/AdamEmir/life3000/releases/tag/v0.1.0

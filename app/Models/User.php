@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Modules\Nutrition\Models\Meal;
+use App\Modules\Nutrition\Models\SavedFood;
 use App\Modules\Profile\Models\Profile;
 use App\Modules\Vehicles\Models\ServiceType;
 use App\Modules\Vehicles\Models\Vehicle;
@@ -112,6 +114,26 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function vehicles(): HasMany
     {
         return $this->hasMany(Vehicle::class);
+    }
+
+    /**
+     * The user's logged meals.
+     *
+     * @return HasMany<Meal, $this>
+     */
+    public function meals(): HasMany
+    {
+        return $this->hasMany(Meal::class);
+    }
+
+    /**
+     * The user's reusable foods.
+     *
+     * @return HasMany<SavedFood, $this>
+     */
+    public function savedFoods(): HasMany
+    {
+        return $this->hasMany(SavedFood::class);
     }
 
     /**

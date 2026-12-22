@@ -88,7 +88,7 @@ function isActive(item: NavItem): boolean {
                     :cache-for="NAV_CACHE_FOR"
                     :view-transition="viewTransition.enabled.value"
                     :aria-current="isActive(item) ? 'page' : undefined"
-                    class="flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset aria-[current=page]:text-foreground"
+                    class="flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 px-1 py-1.5 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset aria-[current=page]:text-foreground"
                 >
                     <!-- The active tab's icon cross-fades to a bolder, tinted ("filled") look. -->
                     <CrossfadeIcon
@@ -101,7 +101,11 @@ function isActive(item: NavItem): boolean {
                                 : 'size-5'
                         "
                     />
-                    <span>{{ $t(item.title) }}</span>
+                    <!-- Five tabs at 390 px leave ~76 px per label: the longest (BM "Berat badan") fits on one line; a
+                         larger text size wraps it onto two lines rather than truncating it. -->
+                    <span class="text-center leading-tight">{{
+                        $t(item.title)
+                    }}</span>
                 </Link>
             </li>
         </ul>

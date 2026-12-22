@@ -55,7 +55,7 @@ class SaveServiceRecordRequest extends FormRequest
      * Rules; the car (and the record when editing) are looked up through the user first, so another user's is a 404.
      *
      * One record per car per day; the km must fit the car's history; items may use the catalogue or the user's own
-     * types only.
+     * types only. Costs keep at most 2 decimals (sen), so nothing is rounded away by the decimal(10,2) columns.
      *
      * @return array<string, list<string|ValidationRule|Unique|Exists>>
      */
@@ -75,14 +75,14 @@ class SaveServiceRecordRequest extends FormRequest
                 new FitsOdometerHistory($vehicle, $this->input('serviced_on'), 'record', $record?->id),
             ],
             'workshop' => ['nullable', 'string', 'max:100'],
-            'total_cost' => ['nullable', 'numeric', 'between:0,100000'],
+            'total_cost' => ['nullable', 'numeric', 'decimal:0,2', 'between:0,100000'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1', 'max:20'],
             'items.*.service_type_id' => [
                 'required', 'integer', 'distinct',
                 Rule::exists('service_types', 'id')->where(fn ($q) => $q->where(fn ($q) => $q->whereNull('user_id')->orWhere('user_id', $userId))),
             ],
-            'items.*.cost' => ['nullable', 'numeric', 'between:0,100000'],
+            'items.*.cost' => ['nullable', 'numeric', 'decimal:0,2', 'between:0,100000'],
             'items.*.notes' => ['nullable', 'string', 'max:255'],
         ];
     }
