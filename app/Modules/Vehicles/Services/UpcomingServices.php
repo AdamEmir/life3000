@@ -2,7 +2,9 @@
 
 namespace App\Modules\Vehicles\Services;
 
+use App\Models\User;
 use App\Modules\Vehicles\Data\LastService;
+use App\Modules\Vehicles\Data\NextVehicleService;
 use App\Modules\Vehicles\Data\OdometerPoint;
 use App\Modules\Vehicles\Data\ServiceInterval;
 use App\Modules\Vehicles\Data\UpcomingServiceData;
@@ -71,6 +73,35 @@ class UpcomingServices
         $status = $known === [] ? ServiceStatus::Unknown : ServiceStatus::from(reset($known)->status);
 
         return new VehicleOverview($trend, $services, $status);
+    }
+
+    /**
+     * The most urgent service with history across the user's cars: lowest status rank, then the earliest of the due
+     * date and the estimated km date. Null without cars or without any service history.
+     */
+    public function mostUrgentFor(User $user): ?NextVehicleService
+    {
+        $today = $user->today();
+        $best = null;
+
+        foreach ($user->vehicles()->with(self::RELATIONS)->get() as $vehicle) {
+            $next = $this->forVehicle($vehicle, $today)->next();
+            if ($next !== null && ($best === null || self::urgency($next) < self::urgency($best->service))) {
+                $best = new NextVehicleService($vehicle->id, $vehicle->name, $next);
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * Sort key by urgency: status rank, then the first due date (none last).
+     *
+     * @return array{int, string}
+     */
+    private static function urgency(UpcomingServiceData $service): array
+    {
+        return [ServiceStatus::from($service->status)->rank(), self::firstDate($service) ?? '9999-12-31'];
     }
 
     /**

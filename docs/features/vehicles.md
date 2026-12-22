@@ -1,0 +1,137 @@
+# Vehicles
+
+Track your cars' servicing and see what is due next. Module: `app/Modules/Vehicles`; pages:
+`resources/js/pages/vehicles/Index.vue` and `Show.vue`; components: `resources/js/components/vehicles/`.
+
+## What it does
+
+- **Cars:** add a car with a name and the current odometer; make, model, year and plate are optional and sit behind
+  "More". The plate is stored in upper case with single spaces (`wxy  1234` → `WXY 1234`). Each car can be edited, and
+  deleting one (after a confirmation) removes its readings, schedules and service history.
+- **Odometer:** a quick update on the car page. Thousands separators are accepted (`45,000`, `45.000`, `45 000`).
+  Logging again on the same day replaces that day's reading. The last 20 readings are listed under
+  "Odometer history", each one deletable.
+- **What is due:** every tracked service, most urgent first, with a status badge (text and colour):
+  **Overdue**, **Due soon**, **OK** or **No record yet**. A due line reads, for example, "in 500 km · about 1 Jan 2027",
+  "by 10 Jan 2027 · 8,000 km left" or "200 km over · 12 days late". Rows with no record show their interval and a
+  "Log last service" button, which opens the service form with that service checked.
+- **Service history:** each visit records the date, odometer, the services done (each with an optional cost), the
+  workshop, a total and notes. Ringgit amounts are read as people type them (`RM 1,250.50`, `180,50`, `rm 99`).
+  Without a total, the sum of the item costs is shown. Visits are listed 20 to a page; tap one to edit it, or use the
+  bin to delete it after a confirmation.
+- **Schedule:** under "Manage schedule", change each service's interval (km, months or both), stop tracking a
+  service (its history stays), track another service from the catalogue, and add or delete your own service types.
+- **Car list:** each car shows its current km, its most urgent status and its next service.
+- **Today:** a "Next car service" card shows the most urgent service across all cars, linking to that car.
+
+## The next-due rule
+
+`Services/NextServiceCalculator` works on plain values: the interval, the last time the service was done, the car's
+odometer trend, and the user's today.
+
+```
+dueKm       = last km + interval km
+dueOn       = last date + interval months      (no overflow: 31 Aug + 6 months = 28 Feb)
+remainingKm = dueKm − current km               (negative when past it)
+daysLeft    = days from today to dueOn         (negative when past it)
+estimatedOn = today + ceil(remainingKm / km per day), while the km limit is ahead and km/day is known
+status      = Overdue   if remainingKm < 0 or daysLeft < 0
+              Due soon  if remainingKm ≤ 1,000 or daysLeft ≤ 30
+              OK        otherwise
+              No record yet when the service was never logged
+dueBy       = whichever of dueOn and estimatedOn comes first ('date' on a tie)
+```
+
+`Services/OdometerStats` gives the current km (the newest point; on a day with two, the higher one) and the average
+km per day over the last 365 days. A history shorter than 7 days, or no movement, gives no average and so no
+estimated date. Points come from odometer readings **and** service-record km.
+
+`Services/UpcomingServices` maps a car's loaded relations onto those services, sorts the services (status, then the
+earlier of `dueOn` / `estimatedOn`, then name) and picks the most urgent service for the car list and Today.
+
+## Business rules
+
+- **Odometer history must be in order.** `Rules/FitsOdometerHistory` refuses a value lower than any earlier point or
+  higher than any later one, naming the point: "Must be at least 50,000 km: that was recorded on 2026-12-01." Points
+  on the same day are skipped (a same-day reading is replaced), and an edited record is not compared with itself.
+- **One service record per car per day** (`unique(vehicle_id, serviced_on)`). A double-tapped Save cannot create two;
+  a second visit that day is added to the existing record. A record is never replaced silently.
+- **Services are picked from the catalogue or your own types.** Another user's type id is refused (422). Your own
+  types can be deleted only while no service record uses them.
+- **New services are tracked automatically.** Saving a record with a service the car does not track adds a schedule
+  with that type's default interval. Types without a default interval are not tracked.
+- **Ownership.** Every query starts at `$request->user()->vehicles()` (or `serviceTypes()` for your own types);
+  another user's car, reading, record or type is a 404, as is a record reached through the wrong car.
+- Dates are the user's own days (`users.timezone`), and may not be in the future.
+
+## Service catalogue
+
+Seeded by the `service_types` migration, so every environment has it. Names are English translation keys (Malay in
+`lang/ms.json`). ✓ = tracked by default on a new car.
+
+| Key               | Name             | Every (km) | Every (months) | Default |
+| ----------------- | ---------------- | ---------- | -------------- | ------- |
+| `engine_oil`      | Engine oil       | 10,000     | 6              | ✓       |
+| `oil_filter`      | Oil filter       | 10,000     | 6              | ✓       |
+| `air_filter`      | Air filter       | 20,000     | 12             | ✓       |
+| `cabin_filter`    | Cabin air filter | 20,000     | 12             |         |
+| `tyre_rotation`   | Tyre rotation    | 10,000     | 6              | ✓       |
+| `wheel_alignment` | Wheel alignment  | 10,000     | 12             |         |
+| `brake_pads`      | Brake pads       | 30,000     | 24             |         |
+| `brake_fluid`     | Brake fluid      | –          | 24             |         |
+| `battery`         | Battery          | –          | 24             | ✓       |
+| `aircond`         | Aircond service  | –          | 12             |         |
+| `spark_plugs`     | Spark plugs      | 40,000     | 36             |         |
+| `gearbox_oil`     | Gearbox oil      | 40,000     | 24             |         |
+| `coolant`         | Coolant          | 40,000     | 24             |         |
+| `timing_belt`     | Timing belt      | 100,000    | 60             |         |
+
+## Data
+
+| Table                       | Notes                                                                                                    |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `vehicles`                  | `user_id` (cascade), name, make, model, year, plate. No odometer column (see below).                     |
+| `odometer_readings`         | `vehicle_id` (cascade), `read_on`, `km`; unique per car per day                                          |
+| `service_types`             | `user_id` null for the catalogue, `key`, `name`, default intervals, `tracked_by_default`                 |
+| `vehicle_service_schedules` | `vehicle_id`, `service_type_id`, `interval_km`, `interval_months`; unique per car and type               |
+| `service_records`           | `vehicle_id`, `serviced_on`, `odometer_km`, workshop, `total_cost`, notes, `receipt_path` (M5), `source` |
+| `service_record_items`      | `service_record_id` (cascade), `service_type_id` (restrict), cost, notes                                 |
+
+## Design decisions (differences from the product design)
+
+1. **No `vehicles.current_odometer_km`.** The current km is derived from readings and service-record km, so deleting
+   a reading or a record can never leave a stale number.
+2. **`service_types` holds both the catalogue and user types** (`user_id` null = catalogue), with a `key` and a
+   `tracked_by_default` flag.
+3. **One service record per car per day**, as above.
+4. **A schedule holds its own intervals**, copied from the type's defaults when created; editing it is the per-car
+   override.
+5. **A service with no history is "No record yet"**, rather than guessing a due date from the car's first reading.
+
+## Routes
+
+| Method | Path                                     | Name                         |
+| ------ | ---------------------------------------- | ---------------------------- |
+| GET    | `/vehicles`                              | `vehicles.index`             |
+| POST   | `/vehicles`                              | `vehicles.store`             |
+| GET    | `/vehicles/{vehicle}`                    | `vehicles.show`              |
+| PUT    | `/vehicles/{vehicle}`                    | `vehicles.update`            |
+| DELETE | `/vehicles/{vehicle}`                    | `vehicles.destroy`           |
+| POST   | `/vehicles/{vehicle}/odometer`           | `vehicles.odometer.store`    |
+| DELETE | `/vehicles/{vehicle}/odometer/{reading}` | `vehicles.odometer.destroy`  |
+| POST   | `/vehicles/{vehicle}/records`            | `vehicles.records.store`     |
+| PUT    | `/vehicles/{vehicle}/records/{record}`   | `vehicles.records.update`    |
+| DELETE | `/vehicles/{vehicle}/records/{record}`   | `vehicles.records.destroy`   |
+| PUT    | `/vehicles/{vehicle}/schedules/{type}`   | `vehicles.schedules.update`  |
+| DELETE | `/vehicles/{vehicle}/schedules/{type}`   | `vehicles.schedules.destroy` |
+| POST   | `/service-types`                         | `service-types.store`        |
+| DELETE | `/service-types/{type}`                  | `service-types.destroy`      |
+
+## Tests
+
+- Unit: `tests/Unit/Vehicles/NextServiceCalculatorTest.php` (km first, date first, OK, overdue by km and by date,
+  the 1,000 km / 30 day edges, month ends, km-only and months-only intervals, no history, parked car),
+  `OdometerStatsTest.php`, `ServiceStatusTest.php`.
+- Feature: `tests/Feature/Vehicles/` covers cars, odometer readings, service records, schedules, custom types and
+  the catalogue, including "another user's … → 404" for every route; `tests/Feature/DashboardTest.php` covers the
+  Today card.

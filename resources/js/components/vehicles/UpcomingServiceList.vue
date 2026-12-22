@@ -3,7 +3,7 @@ import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import ServiceStatusBadge from '@/components/vehicles/ServiceStatusBadge.vue';
 import { Button } from '@/components/ui/button';
-import { dueText } from '@/lib/vehicles';
+import { dueText, intervalText } from '@/lib/vehicles';
 import type { UpcomingService } from '@/types/vehicles';
 
 /** The car's tracked services, most urgent first; services without history offer "Log last service". */
@@ -31,7 +31,11 @@ const locale = computed(() => page.props.locale as string);
             <div class="min-w-0 flex-1">
                 <p class="font-medium">{{ service.name }}</p>
                 <p class="text-sm text-muted-foreground">
-                    {{ dueText(service, locale) }}
+                    {{
+                        service.status === 'unknown'
+                            ? intervalText(service, locale)
+                            : dueText(service, locale)
+                    }}
                 </p>
             </div>
             <ServiceStatusBadge :status="service.status" />

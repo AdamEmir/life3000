@@ -11,6 +11,7 @@ document disagree, fix one of them in the same change.
   remembered per page.
 
 Related: [Git workflow](git-workflow.md) · [UI motion](features/ui-motion.md) · [Weight](features/weight.md) ·
+[Vehicles](features/vehicles.md) ·
 [Profile and targets](features/profile-targets.md) · [Product design](superpowers/specs/2026-12-21-life3000-design.md)
 
 ## 1. System overview
@@ -43,9 +44,11 @@ app/
 ├── Modules/                     one folder per feature (the default home for new code)
 │   ├── ModuleServiceProvider.php   loads every Modules/*/routes.php
 │   ├── Profile/                 body stats, daily targets
+│   ├── Vehicles/                cars, odometer, service schedules and records, next service due
 │   └── Weight/                  weight log, trend
 ├── Actions/Fortify/             sign-up and password reset (Fortify's extension points)
-├── Concerns/                    small traits shared by requests (NormalisesDecimalComma, …)
+├── Concerns/                    small traits shared by requests (NormalisesDecimalComma, NormalisesInteger,
+│                                NormalisesMoney)
 ├── Data/                        DTOs used across modules (AuthUser)
 ├── Enums/                       enums used across modules (Locale)
 ├── Http/
@@ -265,15 +268,11 @@ Using `Vehicles` (M3) as the example:
 9. Feature tests, including "another user's vehicle → 404".
 10. `docs/features/vehicles.md`, and README and CHANGELOG entries under `[Unreleased]`.
 
-## 10. Planned architecture (M3–M7)
+## 10. Planned architecture (M4–M7)
 
-These follow the same rules. The shapes below are the plan from the
-[product design](superpowers/specs/2026-12-21-life3000-design.md), not yet code.
+Vehicles (M3) is built; see [Vehicles](features/vehicles.md). The rest follow the same rules. The shapes below are
+the plan from the [product design](superpowers/specs/2026-12-21-life3000-design.md), not yet code.
 
-- **Vehicles (M3):**
-    - `NextServiceCalculator` combines the interval in km and the interval in months, whichever comes first.
-    - An average km/day from odometer readings turns a km limit into an estimated date.
-    - Each service type gets a status: ok, due soon or overdue.
 - **Nutrition (M4):** meals and meal items, saved foods, and daily totals compared with `DailyTargets`.
 - **LLM layer (M5), `app/Modules/Llm`:**
     - An `LlmClient` interface with `OpenAiCompatibleClient` (Hugging Face router, OpenAI, Ollama, …) and
@@ -305,4 +304,5 @@ These follow the same rules. The shapes below are the plan from the
 | Legacy time zones mapped by ICU (`TimeZoneName`) | Servers differ in their zone databases (Ubuntu dropped the aliases); ICU doesn't                | Never                                                                |
 | History encryption on HTTPS only                 | It needs a secure context; local http development stays simple                                  | Never                                                                |
 | TypeScript pinned to 5.9                         | TypeScript 7 breaks `vue-tsc` and the build                                                     | `vue-tsc` supports TypeScript 7                                      |
+| Odometer derived from readings + record km       | One source of truth: deleting a reading or a record can't leave a stale current km              | Odometer data comes from a connected car API                         |
 | Pest 5, Larastan level 7                         | Latest tools; level 7 catches null and union mistakes early                                     | Raise to level 8 once stable                                         |

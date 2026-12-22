@@ -74,3 +74,40 @@ it('never shows another user\'s data', function () {
     $this->actingAs(User::factory()->create())->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page->where('targets', null)->where('latestWeight', null));
 });
+
+it('shows the most urgent car service', function () {
+    $this->travelTo('2026-12-22 04:00:00');
+    $user = User::factory()->create();
+    carWithOil($user, '2026-12-22', 49500, ['2026-10-01', 40000], 'Axia');
+    $overdue = carWithOil($user, '2026-12-22', 41000, ['2026-05-01', 40000], 'Bezza');
+
+    $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('nextService.vehicleId', $overdue->id)
+        ->where('nextService.vehicleName', 'Bezza')
+        ->where('nextService.service.status', 'overdue')
+        ->where('nextService.service.name', 'Engine oil'));
+});
+
+it('skips cars with no history', function () {
+    $this->travelTo('2026-12-22 04:00:00');
+    $user = User::factory()->create();
+    carWithOil($user, '2026-12-22', 20000, null, 'Axia');
+
+    $this->actingAs($user)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('nextService', null)->where('hasVehicles', true));
+
+    carWithOil($user, '2026-12-22', 45500, ['2026-12-01', 45000], 'Bezza');
+
+    $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('nextService.vehicleName', 'Bezza')
+        ->where('nextService.service.status', 'ok'));
+});
+
+it('has no car service without cars', function () {
+    $this->travelTo('2026-12-22 04:00:00');
+    $user = User::factory()->create();
+    carWithOil(User::factory()->create(), '2026-12-22', 41000, ['2026-05-01', 40000]);
+
+    $this->actingAs($user)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('nextService', null)->where('hasVehicles', false));
+});

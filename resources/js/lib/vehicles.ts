@@ -62,3 +62,23 @@ export const statusLabels = {
     ok: 'OK',
     unknown: 'No record yet',
 } as const;
+
+/** How often a service is due: "Every 10,000 km or 6 months", "Every 24 months" or "Every 10,000 km". */
+export function intervalText(service: UpcomingService, locale: string): string {
+    const km =
+        service.intervalKm !== null
+            ? formatKm(service.intervalKm, locale)
+            : null;
+    const months =
+        service.intervalMonths !== null ? String(service.intervalMonths) : null;
+
+    if (km && months) {
+        return trans('Every :km or :months months', { km, months });
+    }
+
+    if (km) {
+        return trans('Every :km', { km });
+    }
+
+    return months ? trans('Every :months months', { months }) : '';
+}

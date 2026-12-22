@@ -133,8 +133,13 @@ async function deleteReading(reading: OdometerReading) {
                         }}
                         ·
                     </span>
-                    {{ formatKm(vehicle.currentKm, locale) }}
-                    <span v-if="vehicle.kmPerDay !== null">
+                    <span class="whitespace-nowrap">{{
+                        formatKm(vehicle.currentKm, locale)
+                    }}</span>
+                    <span
+                        v-if="vehicle.kmPerDay !== null"
+                        class="whitespace-nowrap"
+                    >
                         ·
                         {{
                             $t(':km a day', {
