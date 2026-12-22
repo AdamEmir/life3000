@@ -31,7 +31,7 @@ class LlmDrafts
     /**
      * Queue a new estimate, replacing the user's pending draft of the same task.
      *
-     * @param  array<string, mixed>  $context  Extra task input (service_receipt: services key => name, today Y-m-d)
+     * @param  array<string, mixed>  $context  Extra task input (service_receipt: services, today; refine_meal: foods)
      *
      * @throws LlmRateLimited When the task's hourly limit is used up (nothing is stored)
      */
@@ -107,13 +107,13 @@ class LlmDrafts
     }
 
     /**
-     * Count one call against the user's hourly limit for the task.
+     * Count one call against the user's hourly limit for the task (a fix shares the meal text limit).
      *
      * @throws LlmRateLimited
      */
     private function hit(User $user, LlmTask $task): void
     {
-        $key = "llm:{$task->value}:{$user->id}";
+        $key = "llm:{$task->settingsKey()}:{$user->id}";
 
         if (! RateLimiter::attempt($key, $task->hourlyLimit(), fn (): bool => true, 3600)) {
             throw new LlmRateLimited(RateLimiter::availableIn($key));

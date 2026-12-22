@@ -2,11 +2,14 @@
 
 namespace App\Modules\Llm\Console;
 
+use App\Modules\Llm\Data\FoodEstimate;
+use App\Modules\Llm\Data\MealEstimate;
 use App\Modules\Llm\Exceptions\LlmException;
 use App\Modules\Llm\Models\LlmRequest;
 use App\Modules\Llm\Tasks\EstimateMealFromPhoto;
 use App\Modules\Llm\Tasks\EstimateMealFromText;
 use App\Modules\Llm\Tasks\ParseServiceReceipt;
+use App\Modules\Llm\Tasks\RefineMealEstimate;
 use App\Modules\Vehicles\Models\ServiceType;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
@@ -16,7 +19,7 @@ use Illuminate\Console\Command;
  */
 class LlmSmokeCommand extends Command
 {
-    protected $signature = 'llm:smoke {--text= : Describe a meal} {--photo= : Path of a meal photo} {--receipt= : Path of a service receipt photo}';
+    protected $signature = 'llm:smoke {--text= : Describe a meal} {--fix= : A correction applied to the --text estimate} {--photo= : Path of a meal photo} {--receipt= : Path of a service receipt photo}';
 
     protected $description = 'Run the LLM tasks once against the configured provider';
 
@@ -25,6 +28,15 @@ class LlmSmokeCommand extends Command
      */
     public function handle(): int
     {
+        $text = is_string($this->option('text')) ? $this->option('text') : '';
+        $fix = is_string($this->option('fix')) ? $this->option('fix') : '';
+
+        if ($fix !== '' && $text === '') {
+            $this->error('--fix needs --text.');
+
+            return self::FAILURE;
+        }
+
         if (config('llm.driver') !== 'openai') {
             $this->error('No LLM provider configured. Set OLLAMA_BASE_URL first.');
 
@@ -33,8 +45,18 @@ class LlmSmokeCommand extends Command
 
         $status = self::SUCCESS;
 
-        if (is_string($text = $this->option('text')) && $text !== '') {
-            $status |= $this->step('meal_text', fn () => app(EstimateMealFromText::class)->run(null, $text)->toArray());
+        if ($text !== '') {
+            $estimate = null;
+            $status |= $this->step('meal_text', function () use ($text, &$estimate): array {
+                $estimate = app(EstimateMealFromText::class)->run(null, $text);
+
+                return $estimate->toArray();
+            });
+
+            if ($fix !== '' && $estimate instanceof MealEstimate) {
+                $foods = $this->rows($estimate);
+                $status |= $this->step('refine_meal', fn () => app(RefineMealEstimate::class)->run(null, $fix, $foods)->toArray());
+            }
         }
 
         if (is_string($photo = $this->option('photo')) && $photo !== '') {
@@ -82,6 +104,24 @@ class LlmSmokeCommand extends Command
         $this->line((string) json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The foods of an estimate as the rows a fix starts from.
+     *
+     * @return list<array{name: ?string, quantity: ?float, unit: ?string, kcal: ?int, protein_g: ?float, carbs_g: ?float, fat_g: ?float}>
+     */
+    private function rows(MealEstimate $estimate): array
+    {
+        return array_map(fn (FoodEstimate $food): array => [
+            'name' => $food->name,
+            'quantity' => $food->quantity,
+            'unit' => $food->unit,
+            'kcal' => $food->kcal,
+            'protein_g' => $food->proteinG,
+            'carbs_g' => $food->carbsG,
+            'fat_g' => $food->fatG,
+        ], $estimate->foods);
     }
 
     /**

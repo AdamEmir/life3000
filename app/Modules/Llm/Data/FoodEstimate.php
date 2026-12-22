@@ -16,6 +16,7 @@ final readonly class FoodEstimate
      * @param  float  $carbsG  0–1,000 g
      * @param  float  $fatG  0–1,000 g
      * @param  float|null  $confidence  0–1
+     * @param  FoodReasoning|null  $reasoning  The portion assumed and why each number, when the model gave any
      */
     public function __construct(
         public string $name,
@@ -26,6 +27,7 @@ final readonly class FoodEstimate
         public float $carbsG,
         public float $fatG,
         public ?float $confidence,
+        public ?FoodReasoning $reasoning = null,
     ) {}
 
     /**
@@ -55,6 +57,7 @@ final readonly class FoodEstimate
             self::grams($entry['carbs_g'] ?? null),
             self::grams($entry['fat_g'] ?? null),
             $confidence === null ? null : round(min(1.0, max(0.0, $confidence)), 2),
+            FoodReasoning::fromModelEntry($entry),
         );
     }
 
@@ -69,7 +72,7 @@ final readonly class FoodEstimate
     /**
      * The food as a plain array.
      *
-     * @return array{name: string, quantity: float, unit: ?string, kcal: int, proteinG: float, carbsG: float, fatG: float, confidence: ?float}
+     * @return array{name: string, quantity: float, unit: ?string, kcal: int, proteinG: float, carbsG: float, fatG: float, confidence: ?float, reasoning: ?array{portion: ?string, kcal: ?string, protein: ?string, carbs: ?string, fat: ?string, scale: float}}
      */
     public function toArray(): array
     {
@@ -82,6 +85,7 @@ final readonly class FoodEstimate
             'carbsG' => $this->carbsG,
             'fatG' => $this->fatG,
             'confidence' => $this->confidence,
+            'reasoning' => $this->reasoning?->toArray(),
         ];
     }
 }

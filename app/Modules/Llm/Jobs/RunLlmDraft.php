@@ -10,6 +10,7 @@ use App\Modules\Llm\Models\LlmDraft;
 use App\Modules\Llm\Tasks\EstimateMealFromPhoto;
 use App\Modules\Llm\Tasks\EstimateMealFromText;
 use App\Modules\Llm\Tasks\ParseServiceReceipt;
+use App\Modules\Llm\Tasks\RefineMealEstimate;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -98,7 +99,70 @@ class RunLlmDraft implements ShouldQueue
             LlmTask::ServiceReceipt => app(ParseServiceReceipt::class)
                 ->run($user, (string) $draft->photo_path, $this->services($draft), $this->today($draft))
                 ->toArray(),
+            LlmTask::RefineMeal => app(RefineMealEstimate::class)
+                ->run($user, (string) $draft->input_text, $this->foods($draft))
+                ->toArray(),
         };
+    }
+
+    /**
+     * The foods a fix starts from: the array entries of the draft context as rows, else none.
+     *
+     * RefineMealRequest wrote them in this shape; each is rebuilt so a stray value is null rather than sent as is
+     * (a blank or non-string name is null), and a row left with no name and no number is dropped.
+     *
+     * @return list<array{name: ?string, quantity: ?float, unit: ?string, kcal: ?int, protein_g: ?float, carbs_g: ?float, fat_g: ?float}>
+     */
+    private function foods(LlmDraft $draft): array
+    {
+        $foods = $draft->context['foods'] ?? [];
+
+        if (! is_array($foods)) {
+            return [];
+        }
+
+        $rows = [];
+        foreach ($foods as $food) {
+            if (! is_array($food)) {
+                continue;
+            }
+
+            $name = $food['name'] ?? null;
+            $row = [
+                'name' => is_string($name) && trim($name) !== '' ? $name : null,
+                'quantity' => self::decimal($food['quantity'] ?? null),
+                'unit' => is_string($food['unit'] ?? null) ? $food['unit'] : null,
+                'kcal' => self::wholeNumber($food['kcal'] ?? null),
+                'protein_g' => self::decimal($food['protein_g'] ?? null),
+                'carbs_g' => self::decimal($food['carbs_g'] ?? null),
+                'fat_g' => self::decimal($food['fat_g'] ?? null),
+            ];
+
+            $numbers = [$row['quantity'], $row['kcal'], $row['protein_g'], $row['carbs_g'], $row['fat_g']];
+
+            if ($row['name'] !== null || array_filter($numbers, fn (float|int|null $n): bool => $n !== null) !== []) {
+                $rows[] = $row;
+            }
+        }
+
+        return $rows;
+    }
+
+    private static function decimal(mixed $value): ?float
+    {
+        return is_int($value) || is_float($value) ? (float) $value : null;
+    }
+
+    /**
+     * An int, or a float that is a whole number (jsonb may hand 90 back as 90.0); else null.
+     */
+    private static function wholeNumber(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+
+        return is_float($value) && is_finite($value) && floor($value) === $value ? (int) $value : null;
     }
 
     /**

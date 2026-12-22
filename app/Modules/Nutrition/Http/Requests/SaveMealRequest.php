@@ -2,6 +2,7 @@
 
 namespace App\Modules\Nutrition\Http\Requests;
 
+use App\Modules\Llm\Data\FoodReasoning;
 use App\Modules\Llm\Enums\LlmDraftStatus;
 use App\Modules\Llm\Enums\LlmTask;
 use App\Modules\Llm\Models\LlmDraft;
@@ -86,7 +87,7 @@ class SaveMealRequest extends FormRequest
                 'nullable', 'integer',
                 Rule::exists('llm_drafts', 'id')
                     ->where('user_id', $this->user()->id)
-                    ->whereIn('task', [LlmTask::MealText->value, LlmTask::MealPhoto->value])
+                    ->whereIn('task', [LlmTask::MealText->value, LlmTask::MealPhoto->value, LlmTask::RefineMeal->value])
                     ->where('status', LlmDraftStatus::Ready->value),
             ],
             'eaten_on' => [
@@ -104,6 +105,13 @@ class SaveMealRequest extends FormRequest
             'foods.*.carbs_g' => ['nullable', 'numeric', 'between:0,1000'],
             'foods.*.fat_g' => ['nullable', 'numeric', 'between:0,1000'],
             'foods.*.ai_confidence' => ['nullable', 'numeric', 'between:0,1'],
+            'foods.*.ai_reasoning' => ['nullable', 'array:portion,kcal,protein,carbs,fat,scale'],
+            'foods.*.ai_reasoning.portion' => ['nullable', 'string', 'max:120'],
+            'foods.*.ai_reasoning.kcal' => ['nullable', 'string', 'max:200'],
+            'foods.*.ai_reasoning.protein' => ['nullable', 'string', 'max:200'],
+            'foods.*.ai_reasoning.carbs' => ['nullable', 'string', 'max:200'],
+            'foods.*.ai_reasoning.fat' => ['nullable', 'string', 'max:200'],
+            'foods.*.ai_reasoning.scale' => ['nullable', 'numeric', 'between:0.01,100'],
         ];
     }
 
@@ -118,7 +126,7 @@ class SaveMealRequest extends FormRequest
     }
 
     /**
-     * The user's ready meal estimate named by draft_id, if any (validated to exist, so only the user's own).
+     * The user's ready meal estimate or fix named by draft_id, if any (validated to exist, so only the user's own).
      */
     public function draft(): ?LlmDraft
     {
@@ -133,6 +141,7 @@ class SaveMealRequest extends FormRequest
 
     /**
      * The validated input as a DTO for MealWriter: a text_ai / photo_ai meal when it comes from a draft, else manual.
+     * A fix draft (refine_meal) of rows typed by hand saves as text_ai; it has no photo to hand over.
      *
      * The draft's photo is only offered here (MealWriter decides who gets it), and the confidences are kept only for
      * a draft or when editing an AI meal.
@@ -153,6 +162,7 @@ class SaveMealRequest extends FormRequest
                 self::grams($food['carbs_g'] ?? null),
                 self::grams($food['fat_g'] ?? null),
                 $keepConfidence && ($food['ai_confidence'] ?? '') !== '' ? (string) $food['ai_confidence'] : null,
+                FoodReasoning::fromArray($food['ai_reasoning'] ?? null),
             );
         }
 
@@ -162,7 +172,7 @@ class SaveMealRequest extends FormRequest
             MealType::from($this->string('meal_type')->toString()),
             $this->filled('notes') ? $this->string('notes')->toString() : null,
             match ($draft?->task) {
-                LlmTask::MealText => MealSource::TextAi,
+                LlmTask::MealText, LlmTask::RefineMeal => MealSource::TextAi,
                 LlmTask::MealPhoto => MealSource::PhotoAi,
                 default => MealSource::Manual,
             },

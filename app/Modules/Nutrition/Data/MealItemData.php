@@ -2,6 +2,7 @@
 
 namespace App\Modules\Nutrition\Data;
 
+use App\Modules\Llm\Data\FoodReasoning;
 use App\Modules\Nutrition\Models\MealItem;
 
 /**
@@ -19,6 +20,7 @@ final readonly class MealItemData
      * @param  float  $carbsG  Carbohydrate in grams
      * @param  float  $fatG  Fat in grams
      * @param  float|null  $aiConfidence  The model's confidence from 0 to 1; null when not from an AI estimate
+     * @param  FoodReasoning|null  $aiReasoning  The portion and per-number notes; null when there are none
      */
     public function __construct(
         public int $id,
@@ -30,6 +32,7 @@ final readonly class MealItemData
         public float $carbsG,
         public float $fatG,
         public ?float $aiConfidence,
+        public ?FoodReasoning $aiReasoning,
     ) {}
 
     /**
@@ -47,6 +50,7 @@ final readonly class MealItemData
             (float) $item->carbs_g,
             (float) $item->fat_g,
             $item->ai_confidence === null ? null : (float) $item->ai_confidence,
+            FoodReasoning::fromArray($item->ai_reasoning),
         );
     }
 }

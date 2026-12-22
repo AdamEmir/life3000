@@ -57,19 +57,19 @@ user's confirmation. Reminders (M6) and insights with a chat over your own histo
 
 Milestones 1–5 (foundation, weight, vehicles, nutrition and AI logging) are complete.
 
-| Area                         | What it does                                                                                                                                                                                                                     |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Accounts**                 | Sign-up with email verification, password reset, two-factor authentication and passkeys.                                                                                                                                         |
-| **Language and region**      | English and Bahasa Melayu throughout, including validation messages and emails. Each user has a language and a time zone, so "today" is always the user's own day.                                                               |
-| **Today**                    | What you ate today against your daily calorie, protein, carb and fat targets, the latest weight and the 7-day change, the next car service, with a setup prompt for new users.                                                   |
-| **Body profile and targets** | Height, birth date, sex, activity level and goal produce daily targets using the Mifflin-St Jeor equation. Every target can be overridden by hand.                                                                               |
-| **Weight**                   | One entry per day, with optional body fat and a note. Includes a trend chart with a 7-day moving average, a goal line and 1M / 3M / 1Y / All ranges, plus a history you can edit or delete.                                      |
-| **Food**                     | Log meals as a list of foods with kcal and macros, save foods you eat often to re-add in a tap, and see each day (and the days before it) as a kcal ring and macro bars against your targets.                                    |
-| **Car**                      | Cars with odometer readings, a service catalogue and per-car schedules. Shows what is due next by km or date (whichever comes first), with an estimated date from your km per day, plus a service history with costs in ringgit. |
-| **AI logging**               | Describe or photograph a meal to fill the food form, or photograph a workshop receipt to fill a service record. The AI only drafts: you check the numbers and press Save. See [`docs/features/llm.md`](docs/features/llm.md).    |
-| **Mobile-first UI**          | Bottom tabs on phones and a sidebar on desktop, light and dark themes, motion that respects _reduce motion_, and WCAG 2.2 AA targets.                                                                                            |
-| **Installable PWA**          | Web app manifest, service worker and offline page. Pages and user data are never cached on the device.                                                                                                                           |
-| **Landing page**             | What Life3000 does, with screenshots and install steps, in English or Bahasa Melayu (guests can switch).                                                                                                                         |
+| Area                         | What it does                                                                                                                                                                                                                                                                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Accounts**                 | Sign-up with email verification, password reset, two-factor authentication and passkeys.                                                                                                                                                                                                                                          |
+| **Language and region**      | English and Bahasa Melayu throughout, including validation messages and emails. Each user has a language and a time zone, so "today" is always the user's own day.                                                                                                                                                                |
+| **Today**                    | What you ate today against your daily calorie, protein, carb and fat targets, the latest weight and the 7-day change, the next car service, with a setup prompt for new users.                                                                                                                                                    |
+| **Body profile and targets** | Height, birth date, sex, activity level and goal produce daily targets using the Mifflin-St Jeor equation. Every target can be overridden by hand.                                                                                                                                                                                |
+| **Weight**                   | One entry per day, with optional body fat and a note. Includes a trend chart with a 7-day moving average, a goal line and 1M / 3M / 1Y / All ranges, plus a history you can edit or delete.                                                                                                                                       |
+| **Food**                     | Log meals as a list of foods with kcal and macros, save foods you eat often to re-add in a tap, and see each day (and the days before it) as a kcal ring and macro bars against your targets.                                                                                                                                     |
+| **Car**                      | Cars with odometer readings, a service catalogue and per-car schedules. Shows what is due next by km or date (whichever comes first), with an estimated date from your km per day, plus a service history with costs in ringgit.                                                                                                  |
+| **AI logging**               | Describe or photograph a meal to fill the food form, or photograph a workshop receipt to fill a service record. The AI only drafts: you check the numbers and press Save. "Fix with AI" corrects a meal estimate from a typed note, and each AI food can explain its numbers. See [`docs/features/llm.md`](docs/features/llm.md). |
+| **Mobile-first UI**          | Bottom tabs on phones and a sidebar on desktop, light and dark themes, motion that respects _reduce motion_, and WCAG 2.2 AA targets.                                                                                                                                                                                             |
+| **Installable PWA**          | Web app manifest, service worker and offline page. Pages and user data are never cached on the device.                                                                                                                                                                                                                            |
+| **Landing page**             | What Life3000 does, with screenshots and install steps, in English or Bahasa Melayu (guests can switch).                                                                                                                                                                                                                          |
 
 <p align="center">
   <img src="docs/screenshots/weight-desktop.png" alt="Weight page on desktop with the trend chart and a saved confirmation" width="760">
@@ -193,14 +193,14 @@ With `MAIL_MAILER=log`, verification and password-reset links are written to `st
 
 These are the settings beyond Laravel's defaults:
 
-| Variable          | Purpose                                                                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `APP_URL`         | Public URL. Use `https://` in every non-local environment.                                                               |
-| `DB_*`            | PostgreSQL connection. For Supabase, use the Supavisor session pooler on port 5432.                                      |
-| `TRUSTED_PROXIES` | `*` or a comma-separated list of proxy IPs/CIDRs. Required behind a load balancer or reverse proxy so HTTPS is detected. |
-| `MAIL_*`          | Outgoing mail for verification and password reset. Mail is sent in the user's language.                                  |
-| `OLLAMA_*`        | The AI server (`BASE_URL`, `USERNAME`, `PASSWORD`, `MODEL`, `TIMEOUT_MS`). Unset: the AI features are hidden.            |
-| `LLM_*`           | `LLM_DRIVER`, `LLM_FAKE_DELAY_MS` and a model per task. See [`docs/features/llm.md`](docs/features/llm.md).              |
+| Variable          | Purpose                                                                                                                       |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`         | Public URL. Use `https://` in every non-local environment.                                                                    |
+| `DB_*`            | PostgreSQL connection. For Supabase, use the Supavisor session pooler on port 5432.                                           |
+| `TRUSTED_PROXIES` | `*` or a comma-separated list of proxy IPs/CIDRs. Required behind a load balancer or reverse proxy so HTTPS is detected.      |
+| `MAIL_*`          | Outgoing mail for verification and password reset. Mail is sent in the user's language.                                       |
+| `OLLAMA_*`        | The AI server (`BASE_URL`, `USERNAME`, `PASSWORD`, `MODEL`, `TIMEOUT_MS`). Unset: the AI features are hidden.                 |
+| `LLM_*`           | `LLM_DRIVER`, `LLM_FAKE_DELAY_MS`, `LLM_MAX_TOKENS` and a model per task. See [`docs/features/llm.md`](docs/features/llm.md). |
 
 ## Testing and quality
 

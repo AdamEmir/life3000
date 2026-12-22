@@ -7,6 +7,7 @@ import MealController from '@/actions/App/Modules/Nutrition/Http/Controllers/Mea
 import MealPhotoController from '@/actions/App/Modules/Nutrition/Http/Controllers/MealPhotoController';
 import InputError from '@/components/InputError.vue';
 import AiMealPanel from '@/components/nutrition/AiMealPanel.vue';
+import FixWithAiPanel from '@/components/nutrition/FixWithAiPanel.vue';
 import FoodRow from '@/components/nutrition/FoodRow.vue';
 import SaveButton from '@/components/SaveButton.vue';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,15 @@ import {
     parseKcal,
 } from '@/lib/nutrition';
 import { focusFirstError } from '@/lib/focusFirstError';
+import {
+    applyPortion,
+    PORTION_FACTORS,
+    PORTION_LABELS,
+    PORTION_TEXT,
+    portionBase,
+    scalePortion,
+} from '@/lib/portion';
+import type { PortionBase, PortionFactor } from '@/lib/portion';
 import type { MealEstimate } from '@/types/llm';
 import type { FoodDraft, Meal, MealType, SavedFood } from '@/types/nutrition';
 
@@ -37,6 +47,9 @@ import type { FoodDraft, Meal, MealType, SavedFood } from '@/types/nutrition';
  * A new meal, while an AI provider is configured, starts with the AI panel: its estimate replaces the blank rows and
  * is appended as foods to check, and Save sends the draft's id so the meal keeps its source (and photo). Editing a
  * meal with a photo shows it.
+ *
+ * "Portion" scales every food's amount, kcal and macros from a 1× base taken when a factor is first picked, so
+ * ½× then 2× is twice the base, not the half. Any typed number or change to the rows makes what is shown the new 1×.
  */
 const props = defineProps<{
     meal?: Meal;
@@ -56,6 +69,14 @@ const FIELDS: (keyof FoodDraft)[] = [
     'name',
     'quantity',
     'unit',
+    'kcal',
+    'protein_g',
+    'carbs_g',
+    'fat_g',
+];
+// Typing in one of these makes the rows as shown the new portion base.
+const PORTION_FIELDS: (keyof FoodDraft)[] = [
+    'quantity',
     'kcal',
     'protein_g',
     'carbs_g',
@@ -88,6 +109,7 @@ const rows = ref<Row[]>(
                       item.aiConfidence === null
                           ? ''
                           : String(item.aiConfidence),
+                  ai_reasoning: item.aiReasoning,
               }),
           )
         : [row(blankFood())],
@@ -111,21 +133,73 @@ const sentKeys = ref<number[]>([]);
 function rowErrors(key: number): Partial<Record<keyof FoodDraft, string>> {
     const index = sentKeys.value.indexOf(key);
 
-    return index === -1
-        ? {}
-        : Object.fromEntries(
-              FIELDS.map((field) => [
-                  field,
-                  errors.value[`foods.${index}.${field}`],
-              ]),
-          );
+    if (index === -1) {
+        return {};
+    }
+
+    // The notes' errors arrive on their own keys (foods.N.ai_reasoning.kcal); the row shows the first.
+    const notesPrefix = `foods.${index}.ai_reasoning`;
+    const notesKey = Object.keys(errors.value).find(
+        (key) => key.startsWith(notesPrefix) && errors.value[key],
+    );
+
+    return {
+        ...Object.fromEntries(
+            FIELDS.map((field) => [
+                field,
+                errors.value[`foods.${index}.${field}`],
+            ]),
+        ),
+        ai_reasoning: notesKey ? errors.value[notesKey] : undefined,
+    };
 }
 
 const total = computed(() =>
     rows.value.reduce((sum, r) => sum + (parseKcal(r.food.kcal) ?? 0), 0),
 );
 
+// The portion picked and each row's 1× numbers (by row key), taken on the first pick, when there is no base yet.
+const portion = ref<PortionFactor>(1);
+const portionSnapshot = ref<Map<number, PortionBase> | null>(null);
+
+const showPortion = computed(() => rows.value.some((r) => !isBlank(r.food)));
+
+/** Shows every row at `factor` of its base, snapshotting the rows as shown when there is no base yet. */
+function setPortion(factor: PortionFactor) {
+    if (portionSnapshot.value === null) {
+        // A blank row keeps its default amount: it is never scaled behind the user's back.
+        portionSnapshot.value = new Map(
+            rows.value
+                .filter((r) => !isBlank(r.food))
+                .map((r) => [r.key, portionBase(r.food)]),
+        );
+    }
+
+    for (const r of rows.value) {
+        const base = portionSnapshot.value.get(r.key);
+
+        if (base) {
+            r.food = applyPortion(r.food, scalePortion(base, factor));
+        }
+    }
+
+    portion.value = factor;
+}
+
+/** Makes the rows as shown the new 1×: called whenever the numbers or the rows change by other means. */
+function rebase() {
+    portionSnapshot.value = null;
+    portion.value = 1;
+}
+
+function onRowEdited(field: keyof FoodDraft) {
+    if (PORTION_FIELDS.includes(field)) {
+        rebase();
+    }
+}
+
 async function addRow() {
+    rebase();
     const added = row(blankFood());
     rows.value.push(added);
     await nextTick();
@@ -133,6 +207,7 @@ async function addRow() {
 }
 
 function removeRow(key: number) {
+    rebase();
     rows.value = rows.value.filter((r) => r.key !== key);
 }
 
@@ -147,6 +222,7 @@ const chips = computed(() => {
 });
 
 function addSaved(food: SavedFood) {
+    rebase();
     const only = rows.value.length === 1 ? rows.value[0] : undefined;
 
     if (only && only.food.name === '' && only.food.kcal === '') {
@@ -167,6 +243,24 @@ const isBlank = (food: FoodDraft) =>
         (value) => value.trim() === '',
     );
 
+// What "Fix with AI" is sent: every row that is not blank, as typed (an unnamed row is named by the AI).
+const fixFoods = computed(() =>
+    rows.value
+        .filter((r) => !isBlank(r.food))
+        .map((r) => ({
+            name: r.food.name,
+            quantity: r.food.quantity,
+            unit: r.food.unit,
+            kcal: r.food.kcal,
+            protein_g: r.food.protein_g,
+            carbs_g: r.food.carbs_g,
+            fat_g: r.food.fat_g,
+        })),
+);
+
+// Which AI result the banner is about, once one has filled the rows.
+const reviewing = ref<'estimate' | 'fix' | null>(null);
+
 function revokePhoto() {
     if (photoUrl.value) {
         URL.revokeObjectURL(photoUrl.value);
@@ -181,6 +275,7 @@ async function onEstimated(
     id: number,
     photo: File | null,
 ) {
+    rebase();
     const kept = rows.value.filter((r) => !isBlank(r.food));
     const room = Math.max(0, MAX_FOODS - kept.length);
     const added = estimate.foods
@@ -192,9 +287,30 @@ async function onEstimated(
             ? [...kept, ...added]
             : [row(blankFood())];
     draftId.value = id;
+    reviewing.value = 'estimate';
 
     revokePhoto();
     photoUrl.value = photo ? URL.createObjectURL(photo) : null;
+
+    await nextTick();
+    document.getElementById('meal-ai-banner')?.focus();
+}
+
+async function onRefined(estimate: MealEstimate, id: number) {
+    rebase();
+    const fixed = estimate.foods
+        .slice(0, MAX_FOODS)
+        .map((food) => row(foodFromEstimate(food)));
+
+    rows.value = fixed.length > 0 ? fixed : [row(blankFood())];
+
+    // A new meal's manual rows become an AI text meal; an existing estimate (and its photo) stays the source, and
+    // an edit never sends a draft.
+    if (!props.meal && draftId.value === null) {
+        draftId.value = id;
+    }
+
+    reviewing.value = 'fix';
 
     await nextTick();
     document.getElementById('meal-ai-banner')?.focus();
@@ -211,6 +327,7 @@ function submit() {
         foods: rows.value.map((r) => ({
             ...r.food,
             ai_confidence: r.food.ai_confidence ?? '',
+            ai_reasoning: r.food.ai_reasoning ?? null,
         })),
     })).submit(
         props.meal
@@ -368,7 +485,7 @@ async function destroy() {
         <fieldset class="space-y-2">
             <legend class="mb-2 text-sm font-medium">{{ $t('Foods') }}</legend>
             <div
-                v-if="draftId !== null || errors.draft_id"
+                v-if="draftId !== null || reviewing !== null || errors.draft_id"
                 class="flex flex-wrap items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-400/40 dark:bg-amber-400/10"
             >
                 <p
@@ -376,7 +493,11 @@ async function destroy() {
                     tabindex="-1"
                     class="min-w-0 flex-1 text-sm font-medium text-amber-950 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-amber-100"
                 >
-                    {{ $t('AI estimate: check the amounts, then save.') }}
+                    {{
+                        reviewing === 'fix'
+                            ? $t('AI fix: check the amounts, then save.')
+                            : $t('AI estimate: check the amounts, then save.')
+                    }}
                 </p>
                 <img
                     v-if="photoUrl"
@@ -403,6 +524,7 @@ async function destroy() {
                 :can-remove="rows.length > 1"
                 :low-confidence="isLowConfidence(r.food)"
                 @remove="removeRow(r.key)"
+                @edited="onRowEdited"
             />
             <InputError
                 id="meal-foods-error"
@@ -421,6 +543,45 @@ async function destroy() {
                 {{ $t('Add food') }}
             </Button>
         </fieldset>
+
+        <fieldset v-if="showPortion" aria-describedby="meal-portion-hint">
+            <legend class="text-sm font-medium">{{ $t('Portion') }}</legend>
+            <p
+                id="meal-portion-hint"
+                class="mb-2 text-sm text-muted-foreground"
+            >
+                {{ $t("Scales every food's amount, kcal and macros.") }}
+            </p>
+            <div class="grid grid-cols-4 gap-2">
+                <label
+                    v-for="factor in PORTION_FACTORS"
+                    :key="factor"
+                    class="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border px-2 text-center text-sm font-medium tabular-nums has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+                >
+                    <input
+                        type="radio"
+                        name="meal_portion"
+                        :value="factor"
+                        :checked="portion === factor"
+                        class="sr-only"
+                        :aria-label="$t(PORTION_LABELS[factor])"
+                        @change="setPortion(factor)"
+                    />
+                    <Check
+                        v-if="portion === factor"
+                        class="size-4 shrink-0"
+                        aria-hidden="true"
+                    />
+                    {{ PORTION_TEXT[factor] }}
+                </label>
+            </div>
+        </fieldset>
+
+        <FixWithAiPanel
+            v-if="aiAvailable"
+            :foods="fixFoods"
+            @refined="onRefined"
+        />
 
         <div>
             <Button

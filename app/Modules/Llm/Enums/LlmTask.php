@@ -4,19 +4,30 @@ namespace App\Modules\Llm\Enums;
 
 /**
  * What an LLM call is for; decides its model, hourly limit and photo folder.
+ *
+ * A fix of a meal estimate (refine_meal) uses the meal text model and counts against the meal text limit.
  */
 enum LlmTask: string
 {
     case MealText = 'meal_text';
     case MealPhoto = 'meal_photo';
     case ServiceReceipt = 'service_receipt';
+    case RefineMeal = 'refine_meal';
+
+    /**
+     * The key of this task's model and hourly limit under llm.models and llm.limits.
+     */
+    public function settingsKey(): string
+    {
+        return $this === self::RefineMeal ? self::MealText->value : $this->value;
+    }
 
     /**
      * The model name configured for this task.
      */
     public function model(): string
     {
-        return (string) config("llm.models.{$this->value}");
+        return (string) config("llm.models.{$this->settingsKey()}");
     }
 
     /**
@@ -24,7 +35,7 @@ enum LlmTask: string
      */
     public function hourlyLimit(): int
     {
-        return (int) config("llm.limits.{$this->value}");
+        return (int) config("llm.limits.{$this->settingsKey()}");
     }
 
     /**
@@ -33,7 +44,7 @@ enum LlmTask: string
     public function photoFolder(): ?string
     {
         return match ($this) {
-            self::MealText => null,
+            self::MealText, self::RefineMeal => null,
             self::MealPhoto => 'meals',
             self::ServiceReceipt => 'receipts',
         };

@@ -20,10 +20,11 @@ return [
     'password' => env('OLLAMA_PASSWORD') ?: null,
     'timeout_ms' => (int) (env('OLLAMA_TIMEOUT_MS') ?: 60000),
 
-    // Reasoning tokens count against this; below ~4000 the answer can come back empty.
-    'max_tokens' => 6000,
+    // Reasoning tokens count against this; below ~4000 the answer can come back empty, so it never goes lower.
+    'max_tokens' => max(4000, (int) (env('LLM_MAX_TOKENS') ?: 6000)),
     'temperature' => 0.2,
 
+    // refine_meal (Fix with AI) has no keys of its own: it uses the meal_text model and limit.
     'models' => [
         'meal_text' => env('LLM_MODEL_MEAL_TEXT') ?: $defaultModel,
         'meal_photo' => env('LLM_MODEL_MEAL_PHOTO') ?: $defaultModel,

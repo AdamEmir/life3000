@@ -19,16 +19,15 @@ export type UseLlmDraftReturn<T> = {
     errors: Ref<Record<string, string>>;
     /** Whole seconds since the estimate started, while estimating. */
     elapsed: Ref<number>;
-    start(
-        target: UrlMethodPair,
-        data: Record<string, string | File>,
-    ): Promise<void>;
+    start(target: UrlMethodPair, data: LlmInput): Promise<void>;
     retry(): Promise<void>;
     cancel(): Promise<void>;
     reset(): void;
 };
 
-type Body = Record<string, string | File>;
+/** What an estimate is started with: strings, a File (multipart) or a list of rows (JSON). */
+export type LlmInput = Record<string, string | File | Record<string, string>[]>;
+type Body = LlmInput;
 type Kind = 'start' | 'poll' | 'other';
 
 const POLL_MS = 2000;

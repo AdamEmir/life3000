@@ -9,11 +9,13 @@ use App\Modules\Llm\Exceptions\LlmRateLimited;
 use App\Modules\Llm\Services\LlmDrafts;
 use App\Modules\Nutrition\Http\Requests\EstimateMealPhotoRequest;
 use App\Modules\Nutrition\Http\Requests\EstimateMealTextRequest;
+use App\Modules\Nutrition\Http\Requests\RefineMealRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Starts an AI estimate of a meal from a description or a photo; the page polls the draft it gets back.
+ * Starts an AI estimate of a meal from a description, a photo or a correction of its rows; the page polls the draft
+ * it gets back.
  *
  * Nothing is saved as a meal here: the user reviews the draft and presses Save.
  */
@@ -50,6 +52,27 @@ class MealEstimateController extends Controller
             $draft = $drafts->start($request->user(), LlmTask::MealPhoto, null, $request->file('photo'));
         } catch (LlmRateLimited $e) {
             throw $this->limited('photo', $e);
+        }
+
+        return response()->json(LlmDraftData::fromDraft($draft), 202);
+    }
+
+    /**
+     * Fix the meal's current rows with a typed correction (202 with the draft). No photo is sent or stored.
+     *
+     * Refused: 404 without an AI provider; 422 on validation or over the hourly limit, which a fix shares with the
+     * text estimate (errors.correction).
+     *
+     * @throws ValidationException
+     */
+    public function refine(RefineMealRequest $request, LlmDrafts $drafts): JsonResponse
+    {
+        try {
+            $draft = $drafts->start($request->user(), LlmTask::RefineMeal, $request->correction(), null, [
+                'foods' => $request->foods(),
+            ]);
+        } catch (LlmRateLimited $e) {
+            throw $this->limited('correction', $e);
         }
 
         return response()->json(LlmDraftData::fromDraft($draft), 202);

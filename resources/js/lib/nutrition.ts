@@ -51,11 +51,12 @@ export function blankFood(): FoodDraft {
     };
 }
 
-const round = (value: number, places: number) => {
+/** A number rounded half up to `places` decimals (round(2.345, 1) is 2.3, round(0.25, 1) is 0.3). */
+export function round(value: number, places: number): number {
     const factor = 10 ** places;
 
     return Math.round(value * factor) / factor;
-};
+}
 
 /**
  * A food row from a saved food: `servings` servings of it. Quantity is servings × the serving size (2 dp), kcal is
@@ -78,7 +79,8 @@ export const LOW_CONFIDENCE = 0.6;
 
 /**
  * A food row from an AI estimate: its numbers as strings (kcal whole, grams 1 dp, quantity 2 dp, as the server
- * clamped them), unit '' when none, and its confidence kept in ai_confidence ('' when the model gave none).
+ * clamped them), unit '' when none, its confidence kept in ai_confidence ('' when the model gave none) and its notes
+ * in ai_reasoning.
  */
 export function foodFromEstimate(food: FoodEstimate): FoodDraft {
     return {
@@ -90,6 +92,7 @@ export function foodFromEstimate(food: FoodEstimate): FoodDraft {
         carbs_g: String(round(food.carbsG, 1)),
         fat_g: String(round(food.fatG, 1)),
         ai_confidence: food.confidence === null ? '' : String(food.confidence),
+        ai_reasoning: food.reasoning,
     };
 }
 
@@ -112,6 +115,22 @@ export function parseKcal(text: string): number | null {
     }
 
     return /^\d+$/.test(value) ? Number(value) : null;
+}
+
+/**
+ * A decimal as typed, read the way the server reads it (App\Support\NumberInput::decimal): "1,250.50" is
+ * thousands (1250.5) and "180,50" a decimal comma (180.5); anything that is not a plain decimal is null.
+ */
+export function parseDecimal(text: string): number | null {
+    let value = text.trim();
+
+    if (/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(value)) {
+        value = value.replace(/,/g, '');
+    } else if (/^\d+,\d{1,2}$/.test(value)) {
+        value = value.replace(',', '.');
+    }
+
+    return /^\d+(\.\d+)?$/.test(value) ? Number(value) : null;
 }
 
 /** Whole kcal, grouped in the user's locale ("1,130"). */

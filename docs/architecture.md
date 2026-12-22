@@ -286,7 +286,7 @@ Vehicles (M3), Nutrition (M4) and the LLM layer (M5) are built; see [Vehicles](f
     - An `LlmClient` interface with `OpenAiCompatibleClient` (a self-hosted Ollama or vLLM, basic auth, JSON-object
       mode) and `FakeLlmClient` for tests and local work. The provider and the model per task live in
       `config/llm.php` / `.env`; with no provider the AI is hidden in production.
-    - Task classes (`EstimateMealFromText`, `EstimateMealFromPhoto`, `ParseServiceReceipt`) return DTOs and clamp the
+    - Task classes (`EstimateMealFromText`, `EstimateMealFromPhoto`, `RefineMealEstimate`, `ParseServiceReceipt`) return DTOs and clamp the
       model's JSON.
     - A start creates an `llm_drafts` row and queues `RunLlmDraft`; the page polls the draft. AI output is always an
       editable draft that the user saves, and the save claims the draft atomically.
