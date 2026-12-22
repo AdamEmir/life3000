@@ -17,7 +17,7 @@ final class NumberReader
     public static function read(mixed $value): ?float
     {
         if (is_int($value) || is_float($value)) {
-            return is_finite((float) $value) ? (float) $value : null;
+            return self::finite((float) $value);
         }
 
         if (! is_string($value)) {
@@ -29,7 +29,15 @@ final class NumberReader
         $text = trim((string) preg_replace('/^RM/iu', '', $text));
         $text = NumberInput::decimal($text);
 
-        return is_numeric($text) ? (float) $text : null;
+        return is_numeric($text) ? self::finite((float) $text) : null;
+    }
+
+    /**
+     * The number, or null for INF and NaN.
+     */
+    private static function finite(float $number): ?float
+    {
+        return is_finite($number) ? $number : null;
     }
 
     /**

@@ -40,3 +40,9 @@ it('has no foods for an answer without a food list', function () {
     expect(mealFoods(['answer' => 'x']))->toBe([])
         ->and(mealFoods(['foods' => 'x']))->toBe([]);
 });
+
+it('never crashes on numbers that are not finite', function () {
+    $food = mealFoods(['foods' => [['name' => 'x', 'kcal' => '1e999', 'quantity' => 1e30, 'protein_g' => '1e999']]])[0];
+
+    expect($food['kcal'])->toBe(0)->and($food['quantity'])->toBe(10000.0)->and($food['proteinG'])->toBe(0.0);
+});

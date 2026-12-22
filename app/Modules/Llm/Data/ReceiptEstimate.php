@@ -3,6 +3,7 @@
 namespace App\Modules\Llm\Data;
 
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 
 /**
  * What the model read off a service receipt; out-of-range values are left blank rather than clamped.
@@ -36,7 +37,7 @@ final readonly class ReceiptEstimate
     public static function fromModelJson(array $json, array $serviceKeys, CarbonImmutable $today, string $otherPrefix): self
     {
         $odometer = NumberReader::read($json['odometer_km'] ?? null);
-        $odometer = $odometer === null ? null : (int) round($odometer);
+        $odometer = $odometer !== null && $odometer >= 0 && $odometer <= 2000000 ? (int) round($odometer) : null;
 
         [$items, $extras] = self::items($json['items'] ?? null, $serviceKeys);
 
@@ -50,7 +51,7 @@ final readonly class ReceiptEstimate
 
         return new self(
             self::date($json['serviced_on'] ?? null, $today),
-            $odometer !== null && $odometer >= 0 && $odometer <= 2000000 ? $odometer : null,
+            $odometer,
             NumberReader::text($json['workshop'] ?? null, 100),
             self::cost($json['total_cost'] ?? null),
             $extras === [] ? null : mb_substr($otherPrefix.' '.implode(', ', $extras), 0, 1000),
@@ -92,11 +93,15 @@ final readonly class ReceiptEstimate
      */
     private static function date(mixed $value, CarbonImmutable $today): ?string
     {
-        if (! is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+        if (! is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}\z/', $value) !== 1) {
             return null;
         }
 
-        $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
+        try {
+            $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
+        } catch (InvalidFormatException) {
+            return null;
+        }
 
         if ($date?->format('Y-m-d') !== $value) {
             return null;

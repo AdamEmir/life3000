@@ -43,3 +43,15 @@ it('is empty when nothing was read', function () {
     expect(receipt([])->isEmpty())->toBeTrue()
         ->and(receipt(['workshop' => 'X'])->isEmpty())->toBeFalse();
 });
+
+it('never crashes on an odometer that is huge or not finite', function (mixed $km) {
+    expect(receipt(['odometer_km' => $km])->odometerKm)->toBeNull();
+})->with([1e30, '1e999', 9.3e18, -5]);
+
+it('never crashes on a date with trailing data', function (string $date) {
+    expect(receipt(['serviced_on' => $date])->servicedOn)->toBeNull();
+})->with(["2026-12-20\n", '2026-12-20 extra']);
+
+it('still reads a valid date', function () {
+    expect(receipt(['serviced_on' => '2026-12-20'])->servicedOn)->toBe('2026-12-20');
+});
