@@ -1,0 +1,161 @@
+# AI logging (LLM)
+
+Describe or photograph a meal, or photograph a workshop receipt, and an AI fills the form for you to check. Module:
+`app/Modules/Llm` (the provider, drafts, photos); the tasks' own pages are Food (`Nutrition`) and Car (`Vehicles`).
+Pages and components: `resources/js/components/llm/`, `components/nutrition/AiMealPanel.vue`,
+`components/vehicles/AiReceiptPanel.vue`; the state machine is `composables/useLlmDraft.ts`.
+
+## What users can do
+
+- **Food, "Log food":** describe the meal ("2 roti canai and teh tarik") and press Estimate, or take a photo. The foods
+  appear below as editable rows with a banner ("AI estimate: check the amounts, then save."). A food the model was
+  unsure about (confidence below 0.6) shows "Check this". The meal keeps its photo, shown when the meal is edited.
+- **Car, "Scan receipt":** take a photo of a workshop receipt. The "Log service" sheet opens with the date, km,
+  workshop, total, the matching services (each with its cost) and notes filled in, under the banner "Read from your
+  receipt: check it, then save." Lines that match no catalogue service go into the notes ("Also on the receipt: …").
+  A record saved this way shows "View receipt" in the history.
+- Both are hidden when no provider is configured. Nothing is saved until the user presses Save.
+
+## The draft flow
+
+1. **Start.** The page posts the text or photo (`useHttp`, multipart for a photo) to a start endpoint
+   (`food.estimates.text`, `food.estimates.photo`, `vehicles.receipts.store`). It validates, counts against the
+   rate limit, stores the photo, creates an `llm_drafts` row (`pending`) and queues `RunLlmDraft`. The answer is
+   **202** with the draft.
+2. **Queued job.** `RunLlmDraft` (`$tries = 1`, `$timeout = ceil(OLLAMA_TIMEOUT_MS / 1000) + 20` = 80 s) calls the
+   task, validates and clamps the JSON into a DTO, and stores it as the draft's `result` (`ready`) or a failure code
+   (`failed`).
+3. **Poll.** The page asks `llm.drafts.show` every **2 s**, one request at a time. A draft still pending **150 s** after
+   `started_at` is reported failed (`timeout`). The page's own backstop is **180 s**: it cancels the draft and shows
+   "The estimate took too long. Try again."
+4. **Review.** A ready draft fills the form; the banner takes the focus. The user edits and presses Save.
+5. **Save.** The form posts `draft_id` with the usual fields. The save claims the draft **atomically inside its
+   transaction** (see deviations): only the save that claims it keeps the photo and records the `source`
+   (`text_ai`, `photo_ai`, `receipt_ai`). A draft that is not the user's, not ready or for another task is a 422 on
+   `draft_id`; the form then drops its draft id and the next Save sends the fields as typed.
+
+Cancel (`DELETE llm.drafts.destroy`) and Try again (`POST llm.drafts.retry`, which counts against the limit) work on the
+user's own drafts only; another user's draft is a 404. Closing the sheet cancels an estimate still running. Drafts older
+than 24 h are removed by `model:prune` together with an unsaved photo.
+
+These are the only JSON endpoints in the app (start, poll, cancel, retry); every Save is an ordinary Inertia form post.
+
+## Configuration
+
+Keys are read from `.env` (names only here; an empty value counts as unset, so each is read with `env('X') ?: default`):
+
+| Key                                                                                        | Purpose                                                                  |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `OLLAMA_BASE_URL`, `OLLAMA_USERNAME`, `OLLAMA_PASSWORD`                                    | The OpenAI-compatible server (the URL already ends in `/v1`); basic auth |
+| `OLLAMA_MODEL`, `LLM_MODEL_MEAL_TEXT`, `LLM_MODEL_MEAL_PHOTO`, `LLM_MODEL_SERVICE_RECEIPT` | Model: the task's key, else `OLLAMA_MODEL`, else `Muse-Glimmer-1.5`      |
+| `OLLAMA_TIMEOUT_MS`                                                                        | Request timeout (default 60000)                                          |
+| `LLM_DRIVER`, `LLM_FAKE_DELAY_MS`                                                          | Force the fake driver; delay its answers (to see the waiting state)      |
+| `DB_TIMEZONE`                                                                              | Database session zone (default `UTC`), see deviations                    |
+
+**Driver rules:** `openai` when `OLLAMA_BASE_URL` is set, otherwise `fake`; but `fake` only when `APP_ENV` is `local` or
+`testing`, so production without a provider has no driver (the AI is hidden and its endpoints 404). `LLM_DRIVER=fake`
+forces the fake, again only in local/testing. The client sends `max_tokens` 6000 (reasoning tokens count against it; it
+must stay at least 4000), temperature 0.2 and `response_format: {"type": "json_object"}`. A null, empty or blank
+`content` is a failed call. Exceptions carry only a failure code and an HTTP status; a request body (it holds the image)
+is never logged.
+
+## Ranges and clamping
+
+The model's JSON is validated and clamped into DTOs before the user sees it.
+
+- **Meals** (clamped): kcal integer 0–5,000 per food; protein, carbs and fat 0–1,000 g (1 dp); quantity 0.01–10,000
+  (2 dp); 1–30 foods; name up to 120, unit up to 20; confidence 0–1 (2 dp).
+- **Receipts** (out-of-range numbers become blank, because a clamped km would be wrong data): date 2000-01-01 up to the
+  user's today; odometer 0–2,000,000 km; costs 0–100,000 MYR (2 dp); workshop up to 100; notes up to 1,000; 1–20 items,
+  distinct service types. Items map to **catalogue types only** (by `service_types.key`).
+
+## Rate limits
+
+Per user and task, in a **fixed hourly window** (`RateLimiter`, key `llm:{task}:{userId}`): `meal_text` 30,
+`meal_photo` 20, `service_receipt` 10. A start or a retry counts. Over the limit the start answers 422 on the field
+("You've reached the limit of AI estimates for now. Try again in N min.").
+
+## Photos
+
+The browser resizes a photo to at most 1024 px on the long side, JPEG quality 0.82, before upload (this also removes its
+EXIF). The server accepts JPEG, PNG and WebP up to 5,120 KB. They are stored on `FILESYSTEM_DISK` (`local` is
+`storage/app/private` in development; s3 or Supabase Storage is a config change) under
+`users/{userId}/meals/{uuid}.{ext}` and `users/{userId}/receipts/{uuid}.{ext}`.
+
+Photos are served only through owner-checked routes (`food.meals.photo`, `vehicles.records.receipt`) with
+`Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`; another user's, or a missing, photo is a 404.
+They are deleted with the meal, the record, the car (its records' receipts first), the account (the `users/{id}` folder)
+and an unsaved draft. There is no separate "remove photo".
+
+## Tables
+
+- **`llm_requests`:** the append-only cost log: user, task, model, tokens in and out, milliseconds, status. It holds no
+  user content and is kept.
+- **`llm_drafts`:** the polled estimate: user, task, status (`pending`, `ready`, `failed`), input text, photo path,
+  context, result, error code, `started_at`, `consumed_at` (set when a save claims it). It holds user content and is
+  pruned after 24 hours.
+
+## Deviations from the product design
+
+1. **Queued, not synchronous.** The design says the calls are synchronous with a loading state. Measured latency is
+   about 30 s against a 60 s server timeout, too close to a request cycle, so a queued job fills a draft and the page
+   polls it, showing "Estimating…" with Cancel, and failure and timeout states with Try again.
+2. **An `llm_drafts` table** beside `llm_requests`, so a permanent cost log is not mixed with short-lived personal data.
+3. **Small JSON endpoints** (start, poll, cancel, retry): an exception to "no REST API". They are same-origin,
+   session-authenticated and CSRF-protected through Inertia's `useHttp`.
+4. **Provider settings are `OLLAMA_*` keys** with HTTP basic auth (vLLM), not `base_url` plus `api_key`. A bearer-key
+   provider needs one more key later.
+5. **JSON-object mode, not JSON-schema output:** the server supports `json_object`; the DTOs enforce the shape.
+6. **Receipt services map to catalogue types only;** other lines go into the notes. Out-of-range receipt numbers become
+   blank, not clamped. Meal numbers are clamped.
+7. **No separate "remove photo":** a photo goes with its meal, record, car or account.
+8. **English-first strings:** the new strings are in `lang/en.json` and, as English placeholders, in `lang/ms.json`; a
+   translation pass replaces them.
+
+Decisions made while building, which differ from the plan:
+
+9. **A draft is claimed atomically inside the save transaction** (`UPDATE llm_drafts SET consumed_at … WHERE consumed_at
+   IS NULL`). Only the save that claims it gets the photo and the AI source; there is no post-commit "mark consumed",
+   so two saves of one draft cannot share a photo.
+10. **The database session runs in UTC** (`config/database.php`, pgsql `timezone`, env `DB_TIMEZONE`, default `UTC`)
+    because the drafts use `timestamptz`.
+11. **`phpunit.xml` forces every LLM and OLLAMA variable** (both `<env force="true">` and `<server>`), so a test can never
+    reach a real server whatever `.env` holds.
+12. **A missing photo file answers 404,** and a car's receipt photos are deleted before the car (the database cascade
+    fires no model events).
+13. **Rate limits are a fixed hourly window** (`RateLimiter`), not a rolling one.
+
+## Running it
+
+The estimates run in the queue, so a worker must be running. In development `composer dev` already runs
+`queue:listen --tries=1 --timeout=0`. In production:
+
+```bash
+php artisan queue:work --tries=1 --timeout=90
+```
+
+Keep `DB_QUEUE_RETRY_AFTER` (default 90) above the job timeout; raise it if `OLLAMA_TIMEOUT_MS` grows. The daily
+`model:prune` removes old drafts.
+
+To try it without a provider, set `LLM_DRIVER=fake` (and `LLM_FAKE_DELAY_MS=4000` to see the waiting state) in a local
+`.env`: it answers canned meals and receipts, and an input containing `[fail]` fails.
+
+`php artisan llm:smoke --text="2 roti canai" [--photo=path] [--receipt=path]` runs each task once against the real
+provider and prints the results. It is manual and never runs in CI.
+
+## Tests
+
+No test calls a real server. Client tests build `OpenAiCompatibleClient` by hand against `Http::fake()`; tests that
+touch photos call `Storage::fake('local')`, and tests that need a pending draft call `Queue::fake()` (otherwise the
+`sync` queue runs the job inside the request).
+
+- Unit: `tests/Unit/Llm/` (driver rules, meal and receipt estimate clamping).
+- Feature: `tests/Feature/Llm/` (config, client, caller, drafts and their endpoints, tasks, photo store, smoke command),
+  plus the estimate, save and photo tests in `tests/Feature/Nutrition/` and `tests/Feature/Vehicles/`.
+
+## Known limits
+
+- An estimate takes about 30 s.
+- A photo the browser cannot resize is sent as it is and keeps its EXIF.
+- The new strings are English in Bahasa Melayu until the translation pass.
+- Receipt lines are matched to the catalogue only, not to the user's own service types.

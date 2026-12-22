@@ -1,18 +1,24 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
-import { computed, reactive, ref } from 'vue';
+import { computed, nextTick, reactive, ref } from 'vue';
 import ServiceRecordController from '@/actions/App/Modules/Vehicles/Http/Controllers/ServiceRecordController';
 import InputError from '@/components/InputError.vue';
 import SaveButton from '@/components/SaveButton.vue';
+import AiReceiptPanel from '@/components/vehicles/AiReceiptPanel.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSaveState } from '@/composables/useSaveState';
+import type { ReceiptEstimate } from '@/types/llm';
 import type { ServiceRecord, ServiceType } from '@/types/vehicles';
 
 /**
  * Log or edit a visit: date, km, the services done (tracked ones listed first, the rest behind "Show all
  * services"; a checked one is always listed), an optional cost per service, workshop, total and notes.
+ *
+ * A new record opened with a receipt photo shows the AI panel: its estimate fills the fields it read (the rest stay
+ * as they are) and checks the matching services, and Save sends the draft's id so the record keeps its source and
+ * the photo. Nothing is saved until the user presses Save.
  */
 const props = defineProps<{
     vehicleId: number;
@@ -23,6 +29,8 @@ const props = defineProps<{
     record?: ServiceRecord;
     /** Service type ids to check when the form opens ("Log last service"). */
     preselect?: number[];
+    /** A receipt photo to read with the AI (a new record only). */
+    receipt?: File;
 }>();
 const emit = defineEmits<{ saved: [] }>();
 
@@ -96,14 +104,79 @@ const form = useForm({
 const sentOrder = ref<number[]>([]);
 const save = useSaveState();
 
+// The AI read the fields came from; Save sends it so the record keeps its source and receipt photo.
+const draftId = ref<number | null>(null);
+// A read that found nothing usable: the user is told, and no draft is kept (nothing was filled in from it).
+const readNothing = ref(false);
+const errors = computed(
+    () => form.errors as Record<string, string | undefined>,
+);
+
+async function onEstimated(estimate: ReceiptEstimate, id: number) {
+    const matched = estimate.items.flatMap((item) => {
+        const type = props.serviceTypes.find((t) => t.key === item.serviceKey);
+
+        return type ? [{ type, cost: item.cost }] : [];
+    });
+    const filled =
+        estimate.servicedOn !== null ||
+        estimate.odometerKm !== null ||
+        estimate.workshop !== null ||
+        estimate.totalCost !== null ||
+        estimate.notes !== null ||
+        matched.length > 0;
+
+    readNothing.value = !filled;
+
+    if (!filled) {
+        return;
+    }
+
+    if (estimate.servicedOn !== null) {
+        form.serviced_on = estimate.servicedOn;
+    }
+
+    if (estimate.odometerKm !== null) {
+        form.odometer_km = String(estimate.odometerKm);
+    }
+
+    if (estimate.workshop !== null) {
+        form.workshop = estimate.workshop;
+    }
+
+    if (estimate.totalCost !== null) {
+        form.total_cost = String(estimate.totalCost);
+    }
+
+    if (estimate.notes !== null) {
+        form.notes = estimate.notes;
+    }
+
+    for (const { type, cost } of matched) {
+        const pick = picks[type.id];
+
+        if (pick) {
+            pick.checked = true;
+            pick.cost = cost !== null ? String(cost) : '';
+        }
+
+        // A service this car does not track is behind "Show all services": open it so the checked one is seen.
+        if (!props.trackedIds.includes(type.id)) {
+            showAll.value = true;
+        }
+    }
+
+    draftId.value = id;
+    await nextTick();
+    document.getElementById('receipt-ai-banner')?.focus();
+}
+
 function itemError(
     typeId: number,
     field: 'service_type_id' | 'cost',
 ): string | undefined {
     const index = sentOrder.value.indexOf(typeId);
-    const errors = form.errors as Record<string, string | undefined>;
-
-    return index === -1 ? undefined : errors[`items.${index}.${field}`];
+    return index === -1 ? undefined : errors.value[`items.${index}.${field}`];
 }
 
 function submit() {
@@ -117,6 +190,7 @@ function submit() {
 
     form.transform((data) => ({
         ...data,
+        ...(props.record ? {} : { draft_id: draftId.value }),
         items: sentOrder.value.map((id) => ({
             service_type_id: id,
             cost: picks[id]?.cost ?? '',
@@ -128,6 +202,12 @@ function submit() {
             save.succeed();
             emit('saved');
         },
+        onError: (refused) => {
+            // The read expired (or was taken by another record): the next Save sends the fields as typed.
+            if (refused.draft_id) {
+                draftId.value = null;
+            }
+        },
         onFinish: save.finish,
     });
 }
@@ -135,6 +215,38 @@ function submit() {
 
 <template>
     <form class="space-y-4" @submit.prevent="submit">
+        <AiReceiptPanel
+            v-if="receipt && !record"
+            :vehicle-id="vehicleId"
+            :receipt="receipt"
+            @estimated="onEstimated"
+        />
+
+        <p
+            v-if="readNothing && draftId === null"
+            role="status"
+            class="text-sm text-muted-foreground"
+        >
+            {{
+                $t(
+                    'Nothing could be read from this receipt. Enter it yourself.',
+                )
+            }}
+        </p>
+        <div
+            v-if="draftId !== null || errors.draft_id"
+            class="flex flex-wrap items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-400/40 dark:bg-amber-400/10"
+        >
+            <p
+                id="receipt-ai-banner"
+                tabindex="-1"
+                class="min-w-0 flex-1 text-sm font-medium text-amber-950 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-amber-100"
+            >
+                {{ $t('Read from your receipt: check it, then save.') }}
+            </p>
+            <InputError class="w-full" :message="errors.draft_id" />
+        </div>
+
         <div class="grid gap-4 sm:grid-cols-2">
             <div class="grid gap-2">
                 <Label for="record-date">{{ $t('Service date') }}</Label>

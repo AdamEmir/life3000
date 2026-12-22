@@ -19,6 +19,13 @@ Track your cars' servicing and see what is due next. Module: `app/Modules/Vehicl
   workshop, a total and notes. Ringgit amounts are read as people type them (`RM 1,250.50`, `180,50`, `rm 99`);
   more than 2 decimal places is refused rather than rounded. Without a total, the sum of the item costs is shown.
   Visits are listed 20 to a page; tap one to edit it, or use the bin to delete it after a confirmation.
+- **Scan receipt:** with an AI provider configured, "Scan receipt" (beside "Log service") takes a photo of a workshop
+  receipt and opens the service sheet filled in from it: date (else today), km, workshop, total, notes, and the services
+  whose catalogue `key` matches a line, each with its cost ("Show all services" opens when one is not tracked). Lines
+  that match no catalogue service go into the notes ("Also on the receipt: …"). The user checks it under the banner
+  "Read from your receipt: check it, then save."; a field the receipt did not give stays as it was, and the km stays
+  required. Save posts `draft_id`; the record gets `source = receipt_ai` and keeps the photo (`receipt_path`), which
+  the history offers as "View receipt" (a new tab, owner only, private and never cached). See [AI logging](llm.md).
 - **Schedule:** under "Manage schedule", change each service's interval (km, months or both), stop tracking a
   service (its history stays), track another service (its default interval is filled in, and you can change it), and add or delete your own service types.
 - **Car list:** each car shows its current km, its most urgent status and its next service.
@@ -114,22 +121,24 @@ Seeded by the `service_types` migration, so every environment has it. Names are 
 
 ## Routes
 
-| Method | Path                                     | Name                         |
-| ------ | ---------------------------------------- | ---------------------------- |
-| GET    | `/vehicles`                              | `vehicles.index`             |
-| POST   | `/vehicles`                              | `vehicles.store`             |
-| GET    | `/vehicles/{vehicle}`                    | `vehicles.show`              |
-| PUT    | `/vehicles/{vehicle}`                    | `vehicles.update`            |
-| DELETE | `/vehicles/{vehicle}`                    | `vehicles.destroy`           |
-| POST   | `/vehicles/{vehicle}/odometer`           | `vehicles.odometer.store`    |
-| DELETE | `/vehicles/{vehicle}/odometer/{reading}` | `vehicles.odometer.destroy`  |
-| POST   | `/vehicles/{vehicle}/records`            | `vehicles.records.store`     |
-| PUT    | `/vehicles/{vehicle}/records/{record}`   | `vehicles.records.update`    |
-| DELETE | `/vehicles/{vehicle}/records/{record}`   | `vehicles.records.destroy`   |
-| PUT    | `/vehicles/{vehicle}/schedules/{type}`   | `vehicles.schedules.update`  |
-| DELETE | `/vehicles/{vehicle}/schedules/{type}`   | `vehicles.schedules.destroy` |
-| POST   | `/service-types`                         | `service-types.store`        |
-| DELETE | `/service-types/{type}`                  | `service-types.destroy`      |
+| Method | Path                                           | Name                         |
+| ------ | ---------------------------------------------- | ---------------------------- |
+| GET    | `/vehicles`                                    | `vehicles.index`             |
+| POST   | `/vehicles`                                    | `vehicles.store`             |
+| GET    | `/vehicles/{vehicle}`                          | `vehicles.show`              |
+| PUT    | `/vehicles/{vehicle}`                          | `vehicles.update`            |
+| DELETE | `/vehicles/{vehicle}`                          | `vehicles.destroy`           |
+| POST   | `/vehicles/{vehicle}/odometer`                 | `vehicles.odometer.store`    |
+| DELETE | `/vehicles/{vehicle}/odometer/{reading}`       | `vehicles.odometer.destroy`  |
+| POST   | `/vehicles/{vehicle}/records`                  | `vehicles.records.store`     |
+| PUT    | `/vehicles/{vehicle}/records/{record}`         | `vehicles.records.update`    |
+| DELETE | `/vehicles/{vehicle}/records/{record}`         | `vehicles.records.destroy`   |
+| PUT    | `/vehicles/{vehicle}/schedules/{type}`         | `vehicles.schedules.update`  |
+| DELETE | `/vehicles/{vehicle}/schedules/{type}`         | `vehicles.schedules.destroy` |
+| POST   | `/vehicles/{vehicle}/receipts`                 | `vehicles.receipts.store`    |
+| GET    | `/vehicles/{vehicle}/records/{record}/receipt` | `vehicles.records.receipt`   |
+| POST   | `/service-types`                               | `service-types.store`        |
+| DELETE | `/service-types/{type}`                        | `service-types.destroy`      |
 
 ## Tests
 

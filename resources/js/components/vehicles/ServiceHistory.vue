@@ -3,13 +3,17 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { Pencil, Trash2 } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
+import ServiceReceiptController from '@/actions/App/Modules/Vehicles/Http/Controllers/ServiceReceiptController';
 import ServiceRecordController from '@/actions/App/Modules/Vehicles/Http/Controllers/ServiceRecordController';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/composables/useConfirm';
 import { formatDate, formatKm, formatMoney } from '@/lib/format';
 import type { Paginated, ServiceRecord } from '@/types/vehicles';
 
-/** A car's visits, newest first: tap or the pencil edits, the bin deletes after a confirm. */
+/**
+ * A car's visits, newest first: tap or the pencil edits, the bin deletes after a confirm. A visit with a receipt photo
+ * links to it (a new tab).
+ */
 const props = defineProps<{
     vehicleId: number;
     records: Paginated<ServiceRecord>;
@@ -79,6 +83,21 @@ async function remove(record: ServiceRecord) {
                     }}</span>
                 </p>
             </div>
+            <a
+                v-if="record.hasReceipt"
+                :href="
+                    ServiceReceiptController.show.url([vehicleId, record.id])
+                "
+                target="_blank"
+                rel="noopener"
+                class="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                data-receipt-link
+            >
+                {{ $t('View receipt') }}
+                <span class="sr-only">
+                    {{ formatDate(record.servicedOn, locale) }}</span
+                >
+            </a>
             <Button
                 variant="ghost"
                 size="icon"

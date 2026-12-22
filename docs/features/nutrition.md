@@ -53,7 +53,8 @@ day through the user's own `meals()` relation and is used by both the Food page 
   logs once.
 - **Ownership.** Every query starts at `$request->user()->meals()` or `savedFoods()`; another user's meal or saved food
   is a 404, and another user's meals never count in your totals.
-- **No AI numbers are saved without review.** M4 writes only `source = manual`.
+- **No AI numbers are saved without review.** A meal is `source = manual` unless it was saved from an AI estimate
+  (`text_ai`, `photo_ai`); the estimate only fills the form, and Save is always the user's.
 
 ## Differences from the product design
 
@@ -99,10 +100,20 @@ day through the user's own `meals()` relation and is used by both the Food page 
   validation) and saved foods, including "another user's ... 404"; `tests/Feature/DashboardTest.php` covers the Today
   card (today's totals, the user's own day, other users' meals).
 
-## What M5 adds
+## AI logging (M5)
 
-Meal text and photo estimates become an editable draft in the meal sheet, saved through `MealWriter::create` with
-`MealSource::TextAi` / `PhotoAi`. M5 adds `meals.photo_path` use and `meal_items.ai_confidence`; the numbers are never
-saved before the user reviews them.
+The "Log food" sheet of a new meal starts with an AI panel (when a provider is configured): describe the meal and press
+Estimate, or take a photo. A queued job fills a draft that the page polls (see [AI logging](llm.md)); the estimated
+foods replace the blank rows, under the banner "AI estimate: check the amounts, then save.", with "Check this" on any
+food below 0.6 confidence. The numbers are editable and nothing is saved before Save.
+
+- **Save** posts `draft_id` beside the usual fields. `MealWriter::create` claims the draft inside its transaction; the
+  meal gets `source = text_ai` or `photo_ai`, and for a photo estimate the draft's photo becomes `meals.photo_path`.
+  Each food keeps its `ai_confidence`. An expired draft, or one another meal has taken, is a 422 on `draft_id` and the
+  form falls back to the foods as typed. `draft_id` is refused when editing.
+- **Photos:** `GET /food/meals/{meal}/photo` (`food.meals.photo`) serves the meal's photo to its owner only,
+  private and never cached; the edit sheet shows it. It is deleted with the meal.
+- **Routes:** `POST food.estimates.text` and `food.estimates.photo` start an estimate (404 without a
+  provider; 422 over the hourly limit).
 
 ![Food page on a phone: the day's ring, meals and macro bars](../screenshots/food-mobile.png)
