@@ -10,6 +10,7 @@ use App\Modules\Nutrition\Enums\MealType;
 use App\Modules\Nutrition\Models\Meal;
 use App\Modules\Vehicles\Models\ServiceType;
 use App\Modules\Vehicles\Models\Vehicle;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use NotificationChannels\WebPush\PushSubscription;
@@ -115,6 +116,18 @@ function logMeal(User $user, string $on, MealType $type, array $foods): Meal
     }
 
     return $meal;
+}
+
+/**
+ * One 500 kcal breakfast on each of the first $days days of the week starting on $monday (Y-m-d).
+ */
+function weekOfLogs(User $user, string $monday, int $days = 3): void
+{
+    $start = CarbonImmutable::parse($monday);
+
+    for ($i = 0; $i < $days; $i++) {
+        logMeal($user, $start->addDays($i)->toDateString(), MealType::Breakfast, [['Breakfast', 500]]);
+    }
 }
 
 /**

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Insights\Models\Insight;
 use App\Modules\Llm\Models\LlmDraft;
 use App\Modules\Reminders\Models\SentReminder;
 use Illuminate\Foundation\Inspiring;
@@ -11,8 +12,11 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 // AI estimate drafts hold user content: drop them (and unsaved photos) after llm.draft_ttl_hours; the reminder
-// send-once log after reminders.log_ttl_days.
-Schedule::command('model:prune', ['--model' => [LlmDraft::class, SentReminder::class]])->daily();
+// send-once log after reminders.log_ttl_days; weekly insights after insights.keep_weeks.
+Schedule::command('model:prune', ['--model' => [LlmDraft::class, SentReminder::class, Insight::class]])->daily();
 
 // Queue due web push reminders; each user's windows are in their own time zone, so this runs all day.
 Schedule::command('reminders:dispatch')->everyFifteenMinutes()->withoutOverlapping(14)->onOneServer();
+
+// Queue the weekly insights due now; each user's Monday 06:00 is in their own time zone, so this runs every hour.
+Schedule::command('insights:generate')->hourly()->withoutOverlapping(55)->onOneServer();

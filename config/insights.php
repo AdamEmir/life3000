@@ -32,7 +32,7 @@ return [
     'chat_shown' => 50,
 
     /*
-    | A service due within this many days is worth a push in the insight notification.
+    | Days after an insight became ready during which its "ready" push may still be sent.
     */
     'push_within_days' => 3,
 
