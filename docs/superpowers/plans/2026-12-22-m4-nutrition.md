@@ -202,7 +202,7 @@ it('has no remaining without targets', /* targets null → targets null, remaini
       `date`), `meals.store` POST `meals`, `meals.update` PUT `meals/{meal}`, `meals.destroy` DELETE `meals/{meal}`.
     - `App\Support\NumberInput` (static, framework-free): `integer(string $value): string` — trim, then a strict
       thousands grouping `/^\d{1,3}([.,\s]\d{3})+$/u` loses its separators (today's `NormalisesInteger` logic);
-      `decimal(string $value): string` — trim, then `/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/` drops commas, else
+      `decimal(string $value): string` — trim, then `/^\d{1,3}(,\d{3})+(\.\d+)?$/` drops commas (any number of decimals, as `NormalisesMoney` already does since the M3 follow-up fixes, so the `decimal:0,2` rule, not `numeric`, refuses extra places), else
       `/^\d+,\d{1,2}$/` turns the comma into a dot, else as typed. `NormalisesMoney::money()` becomes "strip `RM` and
       spaces, then `NumberInput::decimal()`".
     - `DailyTargets::fromProfile(?Profile $profile): ?self`; `NutritionTotals::fromItem(MealItem $item): self`.
