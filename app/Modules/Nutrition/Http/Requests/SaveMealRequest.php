@@ -2,6 +2,9 @@
 
 namespace App\Modules\Nutrition\Http\Requests;
 
+use App\Modules\Llm\Enums\LlmDraftStatus;
+use App\Modules\Llm\Enums\LlmTask;
+use App\Modules\Llm\Models\LlmDraft;
 use App\Modules\Nutrition\Data\MealInput;
 use App\Modules\Nutrition\Data\MealItemInput;
 use App\Modules\Nutrition\Enums\MealSource;
@@ -21,6 +24,8 @@ class SaveMealRequest extends FormRequest
     private const array DECIMAL_FIELDS = ['quantity', 'protein_g', 'carbs_g', 'fat_g'];
 
     private ?Meal $meal = null;
+
+    private ?LlmDraft $draft = null;
 
     /**
      * Any authenticated user may log their own meals.
@@ -77,6 +82,13 @@ class SaveMealRequest extends FormRequest
 
         return [
             ...($editing ? [] : ['client_key' => ['required', 'uuid']]),
+            'draft_id' => $editing ? ['prohibited'] : [
+                'nullable', 'integer',
+                Rule::exists('llm_drafts', 'id')
+                    ->where('user_id', $this->user()->id)
+                    ->whereIn('task', [LlmTask::MealText->value, LlmTask::MealPhoto->value])
+                    ->where('status', LlmDraftStatus::Ready->value),
+            ],
             'eaten_on' => [
                 'required', 'date', 'after_or_equal:2000-01-01',
                 'before_or_equal:'.$this->user()->today()->toDateString(),
@@ -91,6 +103,7 @@ class SaveMealRequest extends FormRequest
             'foods.*.protein_g' => ['nullable', 'numeric', 'between:0,1000'],
             'foods.*.carbs_g' => ['nullable', 'numeric', 'between:0,1000'],
             'foods.*.fat_g' => ['nullable', 'numeric', 'between:0,1000'],
+            'foods.*.ai_confidence' => ['nullable', 'numeric', 'between:0,1'],
         ];
     }
 
@@ -105,10 +118,30 @@ class SaveMealRequest extends FormRequest
     }
 
     /**
-     * The validated input as a DTO for MealWriter; a manual meal.
+     * The user's ready meal estimate named by draft_id, if any (validated to exist, so only the user's own).
+     */
+    public function draft(): ?LlmDraft
+    {
+        $id = $this->input('draft_id');
+
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        return $this->draft ??= $this->user()->llmDrafts()->find((int) $id);
+    }
+
+    /**
+     * The validated input as a DTO for MealWriter: a text_ai / photo_ai meal when it comes from a draft, else manual.
+     *
+     * The draft's photo is only offered here (MealWriter decides who gets it), and the confidences are kept only for
+     * a draft or when editing an AI meal.
      */
     public function toInput(): MealInput
     {
+        $draft = $this->draft();
+        $keepConfidence = $draft !== null || ($this->meal() !== null && $this->meal()->source !== MealSource::Manual);
+
         $items = [];
         foreach ($this->array('foods') as $food) {
             $items[] = new MealItemInput(
@@ -119,6 +152,7 @@ class SaveMealRequest extends FormRequest
                 self::grams($food['protein_g'] ?? null),
                 self::grams($food['carbs_g'] ?? null),
                 self::grams($food['fat_g'] ?? null),
+                $keepConfidence && ($food['ai_confidence'] ?? '') !== '' ? (string) $food['ai_confidence'] : null,
             );
         }
 
@@ -127,8 +161,14 @@ class SaveMealRequest extends FormRequest
             $this->string('eaten_on')->toString(),
             MealType::from($this->string('meal_type')->toString()),
             $this->filled('notes') ? $this->string('notes')->toString() : null,
-            MealSource::Manual,
+            match ($draft?->task) {
+                LlmTask::MealText => MealSource::TextAi,
+                LlmTask::MealPhoto => MealSource::PhotoAi,
+                default => MealSource::Manual,
+            },
             $items,
+            $draft?->photo_path,
+            $draft?->id,
         );
     }
 

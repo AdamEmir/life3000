@@ -15,6 +15,7 @@ final readonly class MealItemInput
      * @param  string  $proteinG  Grams as a decimal string ("0" when left blank)
      * @param  string  $carbsG  Grams as a decimal string ("0" when left blank)
      * @param  string  $fatG  Grams as a decimal string ("0" when left blank)
+     * @param  string|null  $aiConfidence  The model's confidence from 0 to 1 as a decimal string; null for manual foods
      */
     public function __construct(
         public string $name,
@@ -24,5 +25,6 @@ final readonly class MealItemInput
         public string $proteinG,
         public string $carbsG,
         public string $fatG,
+        public ?string $aiConfidence = null,
     ) {}
 }

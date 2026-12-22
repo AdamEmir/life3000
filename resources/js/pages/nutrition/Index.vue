@@ -26,6 +26,8 @@ const props = defineProps<{
     day: DayProgress;
     savedFoods: SavedFood[];
     suggestedMealType: MealType;
+    /** Whether an AI provider is configured: the meal sheet then offers "Describe what you ate" and a photo. */
+    aiAvailable: boolean;
 }>();
 
 defineOptions({
@@ -68,6 +70,15 @@ function onDeleted(type: MealType) {
     returnFocus.value = `add-${type}`;
     mealOpen.value = false;
 }
+
+// A new meal opens on the AI description when it is offered, else on the first food's name.
+const mealFocus = computed(() => {
+    if (editingMeal.value) {
+        return undefined;
+    }
+
+    return props.aiAvailable ? 'meal-ai-text' : 'meal-food-1-name';
+});
 
 const mealTitle = computed(() =>
     editingMeal.value ? trans('Edit meal') : trans('Log food'),
@@ -140,7 +151,7 @@ onMounted(() => {
             v-model:open="mealOpen"
             :title="mealTitle"
             :description="trans('Kcal and macros are for the amount eaten.')"
-            :focus="editingMeal ? undefined : 'meal-food-1-name'"
+            :focus="mealFocus"
             :return-focus="returnFocus"
         >
             <MealForm
@@ -150,6 +161,7 @@ onMounted(() => {
                 :date="date"
                 :today="today"
                 :saved-foods="savedFoods"
+                :ai-available="aiAvailable"
                 @done="mealOpen = false"
                 @deleted="onDeleted"
             />

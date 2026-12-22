@@ -17,6 +17,9 @@ class ServiceRecordController extends Controller
     /**
      * Log a visit with its services.
      *
+     * A draft_id from a ready receipt scan of the user makes it a receipt_ai record and hands over the draft's photo
+     * (once; ServiceRecordWriter claims the draft).
+     *
      * Refused: 404 when the car is not the user's; 422 on validation (a visit already on that day, km out of order
      * with the history, another user's service type, duplicate or missing items).
      */

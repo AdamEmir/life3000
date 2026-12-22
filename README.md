@@ -49,13 +49,13 @@ Life3000 helps people keep track of the recurring parts of their life without sp
 trending, what they eat against a daily target, and when the car is next due for a service. It is built for phones
 first and installs to the home screen as a Progressive Web App, while the same app works on a desktop browser.
 
-Later milestones add an LLM assistant that removes typing: describe or photograph a meal to get its calories and
-macros, scan a workshop receipt to create a service record, and ask questions about your own history. AI output is
-always shown as an editable draft and never saved without the user's confirmation.
+AI logging (M5) removes typing: describe or photograph a meal to get its calories and macros, or scan a workshop
+receipt to create a service record. AI output is always shown as an editable draft and never saved without the
+user's confirmation. Reminders (M6) and insights with a chat over your own history (M7) are still to come.
 
 ## Features
 
-Milestones 1–4 (foundation, weight, vehicles and nutrition) are complete.
+Milestones 1–5 (foundation, weight, vehicles, nutrition and AI logging) are complete.
 
 | Area                         | What it does                                                                                                                                                                                                                     |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -66,6 +66,7 @@ Milestones 1–4 (foundation, weight, vehicles and nutrition) are complete.
 | **Weight**                   | One entry per day, with optional body fat and a note. Includes a trend chart with a 7-day moving average, a goal line and 1M / 3M / 1Y / All ranges, plus a history you can edit or delete.                                      |
 | **Food**                     | Log meals as a list of foods with kcal and macros, save foods you eat often to re-add in a tap, and see each day (and the days before it) as a kcal ring and macro bars against your targets.                                    |
 | **Car**                      | Cars with odometer readings, a service catalogue and per-car schedules. Shows what is due next by km or date (whichever comes first), with an estimated date from your km per day, plus a service history with costs in ringgit. |
+| **AI logging**               | Describe or photograph a meal to fill the food form, or photograph a workshop receipt to fill a service record. The AI only drafts: you check the numbers and press Save. See [`docs/features/llm.md`](docs/features/llm.md).    |
 | **Mobile-first UI**          | Bottom tabs on phones and a sidebar on desktop, light and dark themes, motion that respects _reduce motion_, and WCAG 2.2 AA targets.                                                                                            |
 | **Installable PWA**          | Web app manifest, service worker and offline page. Pages and user data are never cached on the device.                                                                                                                           |
 | **Landing page**             | What Life3000 does, with screenshots and install steps, in English or Bahasa Melayu (guests can switch).                                                                                                                         |
@@ -82,7 +83,7 @@ Milestones 1–4 (foundation, weight, vehicles and nutrition) are complete.
 | M2        | Weight log, trend chart, history                                                                | ✅ Done |
 | M3        | Vehicles: odometer, service schedules, service records, next service due by km or date          | ✅ Done |
 | M4        | Nutrition: meals, food items, saved foods, daily totals against targets                         | ✅ Done |
-| M5        | LLM layer: meal from text, meal from photo, receipt scan (provider-agnostic, OpenAI-compatible) | Planned |
+| M5        | LLM layer: meal from text, meal from photo, receipt scan (provider-agnostic, OpenAI-compatible) | ✅ Done |
 | M6        | Reminders: web push for services due and optional logging nudges                                | Planned |
 | M7        | Insights: weekly summary and chat over your own data                                            | Planned |
 
@@ -182,6 +183,10 @@ composer dev                    # app server, queue worker and Vite with hot rel
 With Herd, the site is served at `http://life3000.test`. Service workers and Inertia history encryption need a secure
 context, so to test the PWA locally, enable HTTPS with `herd secure life3000` and set `APP_URL` to `https://`.
 
+AI estimates run in the queue, so the queue listener started by `composer dev` must be running (in production:
+`php artisan queue:work --tries=1 --timeout=85`). Without `OLLAMA_BASE_URL` the AI features are hidden in production; in
+local development `LLM_DRIVER=fake` answers with canned results.
+
 With `MAIL_MAILER=log`, verification and password-reset links are written to `storage/logs/laravel.log`.
 
 ## Configuration
@@ -194,6 +199,8 @@ These are the settings beyond Laravel's defaults:
 | `DB_*`            | PostgreSQL connection. For Supabase, use the Supavisor session pooler on port 5432.                                      |
 | `TRUSTED_PROXIES` | `*` or a comma-separated list of proxy IPs/CIDRs. Required behind a load balancer or reverse proxy so HTTPS is detected. |
 | `MAIL_*`          | Outgoing mail for verification and password reset. Mail is sent in the user's language.                                  |
+| `OLLAMA_*`        | The AI server (`BASE_URL`, `USERNAME`, `PASSWORD`, `MODEL`, `TIMEOUT_MS`). Unset: the AI features are hidden.            |
+| `LLM_*`           | `LLM_DRIVER`, `LLM_FAKE_DELAY_MS` and a model per task. See [`docs/features/llm.md`](docs/features/llm.md).              |
 
 ## Testing and quality
 
@@ -227,8 +234,8 @@ A production checklist:
     php artisan migrate --force
     php artisan config:cache && php artisan route:cache && php artisan view:cache
     ```
-4. Run a queue worker (`php artisan queue:work`). From M6 onwards, also run the scheduler (`php artisan schedule:run`
-   every minute).
+4. Run a queue worker (`php artisan queue:work --tries=1 --timeout=85`) and the scheduler (`php artisan schedule:run`
+   every minute); M5 uses it to prune AI drafts (typed text, results, unsaved photos) daily after 24 hours.
 
 **Supabase.** Supabase works as the PostgreSQL database while Laravel keeps authentication. Connect through the
 Supavisor session pooler on port 5432. Supabase Storage is S3-compatible and can hold meal and receipt photos
@@ -264,6 +271,7 @@ To report a security issue, contact the maintainer privately rather than opening
 | [`docs/architecture.md`](docs/architecture.md)                         | Structure, rules for new code, decisions            |
 | [`docs/features/weight.md`](docs/features/weight.md)                   | Weight log, trend calculation, ranges               |
 | [`docs/features/nutrition.md`](docs/features/nutrition.md)             | Meals, saved foods, how daily totals are read       |
+| [`docs/features/llm.md`](docs/features/llm.md)                         | AI estimates: the draft flow, limits, photos        |
 | [`docs/features/vehicles.md`](docs/features/vehicles.md)               | Cars, service schedules, the next-due rule          |
 | [`docs/features/profile-targets.md`](docs/features/profile-targets.md) | Body profile and target formula                     |
 | [`docs/features/ui-motion.md`](docs/features/ui-motion.md)             | Motion tokens, effects and reduced-motion behaviour |

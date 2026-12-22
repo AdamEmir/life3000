@@ -6,6 +6,18 @@ for how releases are made.
 
 ## [Unreleased]
 
+Milestone M5 (AI logging).
+
+### Added
+
+- Food: describe a meal or take a photo of it, and an AI estimates the foods and their kcal and macros. You check and
+  edit them, then Save; a food the AI was unsure about says "Check this". The meal keeps its photo.
+- Car: "Scan receipt" reads a workshop receipt photo into the service form (date, km, workshop, total, the services
+  and their costs, other lines in the notes). The saved record has a "View receipt" link.
+- Estimates run in the background with a waiting state, Cancel and Try again, and are limited per user per hour.
+  Photos are private to their owner and deleted with the meal, record, car or account.
+- [AI logging](docs/features/llm.md) documents the flow, settings and limits.
+
 ## [0.3.0] - 2026-12-22
 
 Milestone M4 (Nutrition).

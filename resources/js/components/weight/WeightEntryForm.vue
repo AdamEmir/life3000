@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSaveState } from '@/composables/useSaveState';
+import { focusFirstError } from '@/lib/focusFirstError';
 import {
     formText,
     optimisticWeightProps,
@@ -115,6 +116,10 @@ function onError(errors: Record<string, string>) {
     if (hiddenFields.some((field) => field in errors)) {
         showMore.value = true;
     }
+
+    void focusFirstError(
+        document.getElementById(`${props.idPrefix}-weight`)?.closest('form'),
+    );
 }
 
 function onNetworkError() {
@@ -160,6 +165,12 @@ function onNetworkError() {
                     autocomplete="off"
                     class="h-11 text-center text-lg"
                     required
+                    :aria-invalid="errors.weight_kg ? 'true' : undefined"
+                    :aria-describedby="
+                        errors.weight_kg
+                            ? `${idPrefix}-weight-error`
+                            : undefined
+                    "
                 />
                 <Button
                     type="button"
@@ -175,7 +186,10 @@ function onNetworkError() {
                     <Plus />
                 </Button>
             </div>
-            <InputError :message="errors.weight_kg" />
+            <InputError
+                :id="`${idPrefix}-weight-error`"
+                :message="errors.weight_kg"
+            />
         </div>
 
         <Button
@@ -204,8 +218,17 @@ function onNetworkError() {
                     class="h-11"
                     :max="today"
                     required
+                    :aria-invalid="errors.measured_on ? 'true' : undefined"
+                    :aria-describedby="
+                        errors.measured_on
+                            ? `${idPrefix}-date-error`
+                            : undefined
+                    "
                 />
-                <InputError :message="errors.measured_on" />
+                <InputError
+                    :id="`${idPrefix}-date-error`"
+                    :message="errors.measured_on"
+                />
             </div>
 
             <div class="grid gap-2">
@@ -217,8 +240,17 @@ function onNetworkError() {
                     autocomplete="off"
                     class="h-11"
                     :default-value="entry?.bodyFatPct ?? ''"
+                    :aria-invalid="errors.body_fat_pct ? 'true' : undefined"
+                    :aria-describedby="
+                        errors.body_fat_pct
+                            ? `${idPrefix}-fat-error`
+                            : undefined
+                    "
                 />
-                <InputError :message="errors.body_fat_pct" />
+                <InputError
+                    :id="`${idPrefix}-fat-error`"
+                    :message="errors.body_fat_pct"
+                />
             </div>
 
             <div class="grid gap-2 sm:col-span-2">
@@ -229,8 +261,15 @@ function onNetworkError() {
                     maxlength="255"
                     class="h-11"
                     :default-value="entry?.note ?? ''"
+                    :aria-invalid="errors.note ? 'true' : undefined"
+                    :aria-describedby="
+                        errors.note ? `${idPrefix}-note-error` : undefined
+                    "
                 />
-                <InputError :message="errors.note" />
+                <InputError
+                    :id="`${idPrefix}-note-error`"
+                    :message="errors.note"
+                />
             </div>
         </div>
 

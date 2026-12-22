@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Modules\Llm\Models\LlmDraft;
+use App\Modules\Llm\Models\LlmRequest;
 use App\Modules\Nutrition\Models\Meal;
 use App\Modules\Nutrition\Models\SavedFood;
 use App\Modules\Profile\Models\Profile;
@@ -124,6 +126,26 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function meals(): HasMany
     {
         return $this->hasMany(Meal::class);
+    }
+
+    /**
+     * The user's LLM calls (the cost log).
+     *
+     * @return HasMany<LlmRequest, $this>
+     */
+    public function llmRequests(): HasMany
+    {
+        return $this->hasMany(LlmRequest::class);
+    }
+
+    /**
+     * The user's AI estimate drafts (short-lived, pruned after a day).
+     *
+     * @return HasMany<LlmDraft, $this>
+     */
+    public function llmDrafts(): HasMany
+    {
+        return $this->hasMany(LlmDraft::class);
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Modules\Nutrition\Models;
 
 use App\Models\User;
+use App\Modules\Llm\Services\PhotoStore;
 use App\Modules\Nutrition\Enums\MealSource;
 use App\Modules\Nutrition\Enums\MealType;
 use Carbon\CarbonImmutable;
@@ -28,12 +29,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $client_key Per-Save UUID that makes a retried Save idempotent
  * @property-read Collection<int, MealItem> $items
  */
-#[Fillable(['eaten_on', 'meal_type', 'source', 'notes', 'client_key'])]
+#[Fillable(['eaten_on', 'meal_type', 'source', 'photo_path', 'notes', 'client_key'])]
 #[UseFactory(MealFactory::class)]
 class Meal extends Model
 {
     /** @use HasFactory<MealFactory> */
     use HasFactory;
+
+    /**
+     * Delete the photo together with the meal.
+     */
+    protected static function booted(): void
+    {
+        static::deleted(fn (Meal $meal) => app(PhotoStore::class)->delete($meal->photo_path));
+    }
 
     /**
      * Attribute casts.

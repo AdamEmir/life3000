@@ -11,7 +11,7 @@ document disagree, fix one of them in the same change.
   remembered per page.
 
 Related: [Git workflow](git-workflow.md) · [UI motion](features/ui-motion.md) · [Weight](features/weight.md) ·
-[Vehicles](features/vehicles.md) · [Nutrition](features/nutrition.md) ·
+[Vehicles](features/vehicles.md) · [Nutrition](features/nutrition.md) · [AI logging](features/llm.md) ·
 [Profile and targets](features/profile-targets.md) · [Product design](superpowers/specs/2026-12-21-life3000-design.md)
 
 ## 1. System overview
@@ -43,6 +43,7 @@ hard-codes a URL.
 app/
 ├── Modules/                     one folder per feature (the default home for new code)
 │   ├── ModuleServiceProvider.php   loads every Modules/*/routes.php
+│   ├── Llm/                     AI estimates: provider client, drafts, photos, usage log
 │   ├── Nutrition/               meals, foods, saved foods, daily totals against targets
 │   ├── Profile/                 body stats, daily targets
 │   ├── Vehicles/                cars, odometer, service schedules and records, next service due
@@ -227,15 +228,17 @@ policy.
 
 ## 7. Cross-cutting concerns
 
-| Concern                              | Where                                                                                                                                            |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Sign-in, verification, 2FA, passkeys | Fortify (`FortifyServiceProvider`, `app/Actions/Fortify`). Module routes require `auth` + `verified`.                                            |
-| Language                             | `SetLocale` middleware, the `Locale` enum, `lang/*.json`, `User::preferredLocale()`                                                              |
-| Time zone                            | `users.timezone`, `User::today()`, `TimeZoneName`                                                                                                |
-| Shared page data                     | `HandleInertiaRequests::share()`: `auth.user` (`AuthUser`), `locale`, `name`                                                                     |
-| Privacy on shared phones             | `sw.js` never caches HTML or Inertia responses; history is encrypted on HTTPS (`HandleInertiaRequests`) and cleared on logout (`LogoutResponse`) |
-| Proxies                              | `TRUSTED_PROXIES` → `config/trustedproxy.php`                                                                                                    |
-| PWA                                  | `public/manifest.webmanifest`, `public/sw.js`, `public/offline.html`, `lib/registerServiceWorker.ts`                                             |
+| Concern                              | Where                                                                                                                                                                              |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in, verification, 2FA, passkeys | Fortify (`FortifyServiceProvider`, `app/Actions/Fortify`). Module routes require `auth` + `verified`.                                                                              |
+| Language                             | `SetLocale` middleware, the `Locale` enum, `lang/*.json`, `User::preferredLocale()`                                                                                                |
+| Time zone                            | `users.timezone`, `User::today()`, `TimeZoneName`                                                                                                                                  |
+| Shared page data                     | `HandleInertiaRequests::share()`: `auth.user` (`AuthUser`), `locale`, `name`                                                                                                       |
+| Privacy on shared phones             | `sw.js` never caches HTML or Inertia responses; history is encrypted on HTTPS (`HandleInertiaRequests`) and cleared on logout (`LogoutResponse`)                                   |
+| Proxies                              | `TRUSTED_PROXIES` → `config/trustedproxy.php`                                                                                                                                      |
+| LLM                                  | `app/Modules/Llm`: `LlmClient` (OpenAI-compatible or fake), `config/llm.php`, queued `RunLlmDraft`, the `llm_drafts` and `llm_requests` tables. See [AI logging](features/llm.md). |
+| Photos                               | `PhotoStore` on `config('llm.photo_disk')`, in `users/{id}/…`; served by owner-checked routes, deleted with their owner.                                                           |
+| PWA                                  | `public/manifest.webmanifest`, `public/sw.js`, `public/offline.html`, `lib/registerServiceWorker.ts`                                                                               |
 
 ## 8. Testing
 
@@ -271,23 +274,25 @@ Using `Vehicles` (M3) as the example:
 
 ## 10. Built and planned architecture (M4–M7)
 
-Vehicles (M3) and Nutrition (M4) are built; see [Vehicles](features/vehicles.md) and
-[Nutrition](features/nutrition.md). The rest follow the same rules. The shapes below are the plan from the
-[product design](superpowers/specs/2026-12-21-life3000-design.md), not yet code.
+Vehicles (M3), Nutrition (M4) and the LLM layer (M5) are built; see [Vehicles](features/vehicles.md),
+[Nutrition](features/nutrition.md) and [AI logging](features/llm.md). The rest follow the same rules. The shapes below are the plan from the
+[product design](superpowers/specs/2026-12-21-life3000-design.md), not yet code, except M5.
 
 - **Nutrition (M4, built):** meals and meal items, saved foods, and daily totals compared with `DailyTargets`
   (`DailyTotals`, `FoodDiary`). `MealWriter::create(User, MealInput)` with a `MealSource` is the single entry point for
   saving a meal; M5's text and photo estimates call it with `MealSource::TextAi` / `PhotoAi` after the user reviews the
   draft.
-- **LLM layer (M5), `app/Modules/Llm`:**
-    - An `LlmClient` interface with `OpenAiCompatibleClient` (Hugging Face router, OpenAI, Ollama, …) and
-      `FakeLlmClient` for tests and local work. The provider and the model per task live in `config/llm.php` / `.env`.
-    - Task classes (`EstimateMealFromText`, `EstimateMealFromPhoto`, `ParseServiceReceipt`, …) return DTOs and clamp
-      the model's JSON.
-    - AI output is always an editable draft that the user saves.
-    - Per-user rate limits, plus an `llm_requests` log for cost.
-    - Photos are resized in the browser, kept on a private disk (Supabase Storage through the `s3` driver) and
-      deleted with the account.
+- **LLM layer (M5, built), `app/Modules/Llm`:**
+    - An `LlmClient` interface with `OpenAiCompatibleClient` (a self-hosted Ollama or vLLM, basic auth, JSON-object
+      mode) and `FakeLlmClient` for tests and local work. The provider and the model per task live in
+      `config/llm.php` / `.env`; with no provider the AI is hidden in production.
+    - Task classes (`EstimateMealFromText`, `EstimateMealFromPhoto`, `ParseServiceReceipt`) return DTOs and clamp the
+      model's JSON.
+    - A start creates an `llm_drafts` row and queues `RunLlmDraft`; the page polls the draft. AI output is always an
+      editable draft that the user saves, and the save claims the draft atomically.
+    - Per-user hourly rate limits, plus an `llm_requests` log for cost.
+    - Photos are resized in the browser, kept on a private disk (`s3` later, a config change) and deleted with their
+      owner.
 - **Reminders (M6):**
     - The scheduler runs daily checks, and queued notifications go out through a web push channel (VAPID).
     - Messages use the user's language through `preferredLocale()`.
@@ -296,20 +301,24 @@ Vehicles (M3) and Nutrition (M4) are built; see [Vehicles](features/vehicles.md)
 
 ## 11. Decisions
 
-| Decision                                         | Why                                                                                             | Revisit when                                                         |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Modular monolith, not microservices              | One small team and one database; modules give the separation without network calls              | A module needs separate scaling                                      |
-| Inertia + Vue, no REST API                       | One codebase, server-side routing and auth, typed routes through Wayfinder; a PWA covers mobile | Native store apps are needed (then add an API module beside Inertia) |
-| Ownership by relation, not policies              | Every record has exactly one owner; the relation is the whole rule and can't be forgotten       | Data is shared between users                                         |
-| Readonly DTOs for props                          | Typed, explicit pages; no accidental leaks of model attributes                                  | Never                                                                |
-| No repository layer                              | Eloquent relations and scopes already isolate queries; repositories would only wrap them        | Never, unless a second data store appears                            |
-| PostgreSQL                                       | Strong types and constraints; a direct path to Supabase                                         | Never                                                                |
-| Unique indexes + `updateOrCreate`                | Duplicates are impossible, not merely unlikely                                                  | Never                                                                |
-| UTC app clock + per-user `today()`               | Users in any time zone get their own day                                                        | Never                                                                |
-| Legacy time zones mapped by ICU (`TimeZoneName`) | Servers differ in their zone databases (Ubuntu dropped the aliases); ICU doesn't                | Never                                                                |
-| History encryption on HTTPS only                 | It needs a secure context; local http development stays simple                                  | Never                                                                |
-| TypeScript pinned to 5.9                         | TypeScript 7 breaks `vue-tsc` and the build                                                     | `vue-tsc` supports TypeScript 7                                      |
-| Odometer derived from readings + record km       | One source of truth: deleting a reading or a record can't leave a stale current km              | Odometer data comes from a connected car API                         |
-| A meal day is a date (`meals.eaten_on`)          | Totals are per day of the user's life; a UTC moment would need a zone conversion in every query | Insights needs the time of day (then add `eaten_at`)                 |
-| Client key for non-unique writes                 | Meals are not unique per day, so the sheet's `client_key` makes a retried Save find its meal    | Never                                                                |
-| Pest 5, Larastan level 7                         | Latest tools; level 7 catches null and union mistakes early                                     | Raise to level 8 once stable                                         |
+| Decision                                          | Why                                                                                                            | Revisit when                                                         |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Modular monolith, not microservices               | One small team and one database; modules give the separation without network calls                             | A module needs separate scaling                                      |
+| Inertia + Vue, no REST API                        | One codebase, server-side routing and auth, typed routes through Wayfinder; a PWA covers mobile                | Native store apps are needed (then add an API module beside Inertia) |
+| Ownership by relation, not policies               | Every record has exactly one owner; the relation is the whole rule and can't be forgotten                      | Data is shared between users                                         |
+| Readonly DTOs for props                           | Typed, explicit pages; no accidental leaks of model attributes                                                 | Never                                                                |
+| No repository layer                               | Eloquent relations and scopes already isolate queries; repositories would only wrap them                       | Never, unless a second data store appears                            |
+| PostgreSQL                                        | Strong types and constraints; a direct path to Supabase                                                        | Never                                                                |
+| Unique indexes + `updateOrCreate`                 | Duplicates are impossible, not merely unlikely                                                                 | Never                                                                |
+| UTC app clock + per-user `today()`                | Users in any time zone get their own day                                                                       | Never                                                                |
+| Legacy time zones mapped by ICU (`TimeZoneName`)  | Servers differ in their zone databases (Ubuntu dropped the aliases); ICU doesn't                               | Never                                                                |
+| History encryption on HTTPS only                  | It needs a secure context; local http development stays simple                                                 | Never                                                                |
+| TypeScript pinned to 5.9                          | TypeScript 7 breaks `vue-tsc` and the build                                                                    | `vue-tsc` supports TypeScript 7                                      |
+| Odometer derived from readings + record km        | One source of truth: deleting a reading or a record can't leave a stale current km                             | Odometer data comes from a connected car API                         |
+| A meal day is a date (`meals.eaten_on`)           | Totals are per day of the user's life; a UTC moment would need a zone conversion in every query                | Insights needs the time of day (then add `eaten_at`)                 |
+| Client key for non-unique writes                  | Meals are not unique per day, so the sheet's `client_key` makes a retried Save find its meal                   | Never                                                                |
+| LLM calls in a queued job, the page polls a draft | A call takes about 30 s, too long for a request; the draft also gives Cancel, Try again and a timeout          | Calls get fast enough, or the app gets websockets                    |
+| Drafts separate from the usage log                | `llm_requests` is a permanent cost log with no content; drafts hold personal content and are pruned after 24 h | Never                                                                |
+| JSON endpoints only for the draft lifecycle       | Start, poll, cancel and retry are not page visits; every Save stays an Inertia form post                       | Other features need background work                                  |
+| Photos in a per-user folder                       | `users/{id}/…` serves owner checks, deletion with the account and a later move to s3 as config                 | Never                                                                |
+| Pest 5, Larastan level 7                          | Latest tools; level 7 catches null and union mistakes early                                                    | Raise to level 8 once stable                                         |

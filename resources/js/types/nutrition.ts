@@ -1,7 +1,7 @@
 /** Which meal of the day (App\Modules\Nutrition\Enums\MealType). */
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 
-/** Where a meal came from (App\Modules\Nutrition\Enums\MealSource); M4 writes only manual. */
+/** Where a meal came from (App\Modules\Nutrition\Enums\MealSource): typed in, or an AI estimate of text or a photo. */
 export type MealSource = 'manual' | 'text_ai' | 'photo_ai';
 
 /** As serialised by App\Modules\Nutrition\Data\NutritionTotals. Grams have 1 decimal. */
@@ -42,6 +42,8 @@ export type MealItem = {
     proteinG: number;
     carbsG: number;
     fatG: number;
+    /** The model's confidence from 0 to 1; null when not from an AI estimate. */
+    aiConfidence: number | null;
 };
 
 /** As serialised by App\Modules\Nutrition\Data\MealData. */
@@ -52,6 +54,8 @@ export type Meal = {
     mealType: MealType;
     source: MealSource;
     notes: string | null;
+    /** Whether the meal has a photo (served by MealPhotoController.show). */
+    hasPhoto: boolean;
     items: MealItem[];
     totals: NutritionTotals;
 };
@@ -77,4 +81,6 @@ export type FoodDraft = {
     protein_g: string;
     carbs_g: string;
     fat_g: string;
+    /** The AI estimate's confidence from 0 to 1 as a string; '' or absent when typed in. */
+    ai_confidence?: string;
 };

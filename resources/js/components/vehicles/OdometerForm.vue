@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import OdometerReadingController from '@/actions/App/Modules/Vehicles/Http/Controllers/OdometerReadingController';
 import InputError from '@/components/InputError.vue';
 import SaveButton from '@/components/SaveButton.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSaveState } from '@/composables/useSaveState';
+import { focusFirstError } from '@/lib/focusFirstError';
 
 /** Quick odometer update: km first, the date defaults to today. Same-day saves replace that day's reading. */
 const props = defineProps<{ vehicleId: number; today: string }>();
@@ -13,6 +15,7 @@ const emit = defineEmits<{ saved: [] }>();
 
 const form = useForm({ km: '', read_on: props.today });
 const save = useSaveState();
+const root = ref<HTMLElement | null>(null);
 
 function submit() {
     form.submit(OdometerReadingController.store(props.vehicleId), {
@@ -23,6 +26,7 @@ function submit() {
             form.reset();
             emit('saved');
         },
+        onError: () => void focusFirstError(root.value),
         onFinish: save.finish,
     });
 }
@@ -30,6 +34,7 @@ function submit() {
 
 <template>
     <form
+        ref="root"
         class="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-start"
         @submit.prevent="submit"
     >
@@ -42,8 +47,12 @@ function submit() {
                 autocomplete="off"
                 class="h-11 text-lg"
                 required
+                :aria-invalid="form.errors.km ? 'true' : undefined"
+                :aria-describedby="
+                    form.errors.km ? 'odometer-km-error' : undefined
+                "
             />
-            <InputError :message="form.errors.km" />
+            <InputError id="odometer-km-error" :message="form.errors.km" />
         </div>
         <div class="grid gap-2">
             <Label for="odometer-date">{{ $t('Date') }}</Label>
@@ -54,8 +63,15 @@ function submit() {
                 :max="today"
                 class="h-11"
                 required
+                :aria-invalid="form.errors.read_on ? 'true' : undefined"
+                :aria-describedby="
+                    form.errors.read_on ? 'odometer-date-error' : undefined
+                "
             />
-            <InputError :message="form.errors.read_on" />
+            <InputError
+                id="odometer-date-error"
+                :message="form.errors.read_on"
+            />
         </div>
         <SaveButton
             :state="save.state.value"

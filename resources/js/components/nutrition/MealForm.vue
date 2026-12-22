@@ -2,9 +2,11 @@
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import { Check, Plus, Trash2 } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import MealController from '@/actions/App/Modules/Nutrition/Http/Controllers/MealController';
+import MealPhotoController from '@/actions/App/Modules/Nutrition/Http/Controllers/MealPhotoController';
 import InputError from '@/components/InputError.vue';
+import AiMealPanel from '@/components/nutrition/AiMealPanel.vue';
 import FoodRow from '@/components/nutrition/FoodRow.vue';
 import SaveButton from '@/components/SaveButton.vue';
 import { Button } from '@/components/ui/button';
@@ -14,19 +16,27 @@ import { useConfirm } from '@/composables/useConfirm';
 import { useSaveState } from '@/composables/useSaveState';
 import {
     blankFood,
+    foodFromEstimate,
     foodFromSaved,
     formatKcal,
+    isLowConfidence,
     MEAL_TYPE_LABELS,
     MEAL_TYPES,
     newClientKey,
     parseKcal,
 } from '@/lib/nutrition';
+import { focusFirstError } from '@/lib/focusFirstError';
+import type { MealEstimate } from '@/types/llm';
 import type { FoodDraft, Meal, MealType, SavedFood } from '@/types/nutrition';
 
 /**
  * Log or edit a meal: date, meal type, the foods (a "My foods" chip adds one serving as a row), notes behind
  * "More", and a live kcal total. Editing also offers Delete. The page re-keys this form each time its sheet opens,
  * so a new meal's client key is made once per sheet and kept for every retry of its Save.
+ *
+ * A new meal, while an AI provider is configured, starts with the AI panel: its estimate replaces the blank rows and
+ * is appended as foods to check, and Save sends the draft's id so the meal keeps its source (and photo). Editing a
+ * meal with a photo shows it.
  */
 const props = defineProps<{
     meal?: Meal;
@@ -36,6 +46,8 @@ const props = defineProps<{
     date: string;
     today: string;
     savedFoods: SavedFood[];
+    /** Whether an AI provider is configured (the AI panel, new meals only). */
+    aiAvailable: boolean;
 }>();
 const emit = defineEmits<{ done: []; deleted: [mealType: MealType] }>();
 
@@ -54,6 +66,7 @@ const page = usePage();
 const locale = computed(() => page.props.locale as string);
 const { confirm } = useConfirm();
 
+const root = ref<HTMLElement | null>(null);
 const clientKey = newClientKey();
 
 type Row = { key: number; food: FoodDraft };
@@ -71,6 +84,10 @@ const rows = ref<Row[]>(
                   protein_g: String(item.proteinG),
                   carbs_g: String(item.carbsG),
                   fat_g: String(item.fatG),
+                  ai_confidence:
+                      item.aiConfidence === null
+                          ? ''
+                          : String(item.aiConfidence),
               }),
           )
         : [row(blankFood())],
@@ -139,13 +156,62 @@ function addSaved(food: SavedFood) {
     }
 }
 
+// The AI estimate the foods came from (the latest one wins); Save sends it so the meal keeps its source and photo.
+const draftId = ref<number | null>(null);
+const photoUrl = ref<string | null>(null);
+// A saved meal's photo that failed to load (its file is gone) is hidden rather than shown broken.
+const savedPhotoFailed = ref(false);
+
+const isBlank = (food: FoodDraft) =>
+    [food.name, food.kcal, food.protein_g, food.carbs_g, food.fat_g].every(
+        (value) => value.trim() === '',
+    );
+
+function revokePhoto() {
+    if (photoUrl.value) {
+        URL.revokeObjectURL(photoUrl.value);
+        photoUrl.value = null;
+    }
+}
+
+onBeforeUnmount(revokePhoto);
+
+async function onEstimated(
+    estimate: MealEstimate,
+    id: number,
+    photo: File | null,
+) {
+    const kept = rows.value.filter((r) => !isBlank(r.food));
+    const room = Math.max(0, MAX_FOODS - kept.length);
+    const added = estimate.foods
+        .slice(0, room)
+        .map((food) => row(foodFromEstimate(food)));
+
+    rows.value =
+        kept.length + added.length > 0
+            ? [...kept, ...added]
+            : [row(blankFood())];
+    draftId.value = id;
+
+    revokePhoto();
+    photoUrl.value = photo ? URL.createObjectURL(photo) : null;
+
+    await nextTick();
+    document.getElementById('meal-ai-banner')?.focus();
+}
+
 function submit() {
     sentKeys.value = rows.value.map((r) => r.key);
 
     form.transform((data) => ({
         ...data,
-        ...(props.meal ? {} : { client_key: clientKey }),
-        foods: rows.value.map((r) => r.food),
+        ...(props.meal
+            ? {}
+            : { client_key: clientKey, draft_id: draftId.value }),
+        foods: rows.value.map((r) => ({
+            ...r.food,
+            ai_confidence: r.food.ai_confidence ?? '',
+        })),
     })).submit(
         props.meal
             ? MealController.update(props.meal.id)
@@ -161,6 +227,13 @@ function submit() {
                 if (refused.notes) {
                     showNotes.value = true;
                 }
+
+                // The estimate is gone or not ready (expired, pruned): the next Save sends the foods as typed.
+                if (refused.draft_id) {
+                    draftId.value = null;
+                }
+
+                void focusFirstError(root.value);
             },
             onFinish: save.finish,
         },
@@ -192,7 +265,19 @@ async function destroy() {
 </script>
 
 <template>
-    <form class="space-y-4" @submit.prevent="submit">
+    <form ref="root" class="space-y-4" @submit.prevent="submit">
+        <AiMealPanel v-if="aiAvailable && !meal" @estimated="onEstimated" />
+
+        <img
+            v-if="meal?.hasPhoto && !savedPhotoFailed"
+            :src="MealPhotoController.show.url(meal.id)"
+            :alt="$t('Photo of this meal')"
+            loading="lazy"
+            class="max-h-48 w-auto max-w-full rounded-lg border object-contain"
+            data-meal-photo
+            @error="savedPhotoFailed = true"
+        />
+
         <div class="grid gap-2 sm:w-1/2">
             <Label for="meal-date">{{ $t('Date') }}</Label>
             <Input
@@ -203,8 +288,12 @@ async function destroy() {
                 :max="today"
                 class="h-11"
                 required
+                :aria-invalid="form.errors.eaten_on ? 'true' : undefined"
+                :aria-describedby="
+                    form.errors.eaten_on ? 'meal-date-error' : undefined
+                "
             />
-            <InputError :message="form.errors.eaten_on" />
+            <InputError id="meal-date-error" :message="form.errors.eaten_on" />
         </div>
 
         <fieldset>
@@ -221,6 +310,14 @@ async function destroy() {
                         name="meal_type"
                         :value="type"
                         class="sr-only"
+                        :aria-invalid="
+                            form.errors.meal_type ? 'true' : undefined
+                        "
+                        :aria-describedby="
+                            form.errors.meal_type
+                                ? 'meal-type-error'
+                                : undefined
+                        "
                     />
                     <Check
                         v-if="form.meal_type === type"
@@ -230,7 +327,7 @@ async function destroy() {
                     {{ $t(MEAL_TYPE_LABELS[type]) }}
                 </label>
             </div>
-            <InputError :message="form.errors.meal_type" />
+            <InputError id="meal-type-error" :message="form.errors.meal_type" />
         </fieldset>
 
         <section
@@ -270,6 +367,32 @@ async function destroy() {
 
         <fieldset class="space-y-2">
             <legend class="mb-2 text-sm font-medium">{{ $t('Foods') }}</legend>
+            <div
+                v-if="draftId !== null || errors.draft_id"
+                class="flex flex-wrap items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-400/40 dark:bg-amber-400/10"
+            >
+                <p
+                    id="meal-ai-banner"
+                    tabindex="-1"
+                    class="min-w-0 flex-1 text-sm font-medium text-amber-950 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-amber-100"
+                >
+                    {{ $t('AI estimate: check the amounts, then save.') }}
+                </p>
+                <img
+                    v-if="photoUrl"
+                    :src="photoUrl"
+                    :alt="$t('Your photo')"
+                    class="max-h-48 w-auto max-w-full rounded-lg object-contain"
+                    data-ai-photo
+                />
+                <InputError
+                    id="meal-draft-error"
+                    class="w-full"
+                    :message="errors.draft_id"
+                    :tabindex="errors.draft_id ? -1 : undefined"
+                    :data-error-focus="errors.draft_id ? '' : undefined"
+                />
+            </div>
             <FoodRow
                 v-for="(r, i) in rows"
                 :key="r.key"
@@ -278,9 +401,15 @@ async function destroy() {
                 :id-prefix="`meal-food-${r.key}`"
                 :errors="rowErrors(r.key)"
                 :can-remove="rows.length > 1"
+                :low-confidence="isLowConfidence(r.food)"
                 @remove="removeRow(r.key)"
             />
-            <InputError :message="errors.foods" />
+            <InputError
+                id="meal-foods-error"
+                :message="errors.foods"
+                :tabindex="errors.foods ? -1 : undefined"
+                :data-error-focus="errors.foods ? '' : undefined"
+            />
             <Button
                 type="button"
                 variant="outline"
@@ -311,8 +440,15 @@ async function destroy() {
                     v-model="form.notes"
                     maxlength="500"
                     class="h-11"
+                    :aria-invalid="form.errors.notes ? 'true' : undefined"
+                    :aria-describedby="
+                        form.errors.notes ? 'meal-notes-error' : undefined
+                    "
                 />
-                <InputError :message="form.errors.notes" />
+                <InputError
+                    id="meal-notes-error"
+                    :message="form.errors.notes"
+                />
             </div>
         </div>
 

@@ -16,6 +16,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { focusFirstError } from '@/lib/focusFirstError';
 import { pulse } from '@/composables/usePulse';
 import { useSaveState } from '@/composables/useSaveState';
 import { edit } from '@/routes/profile/body';
@@ -109,7 +110,7 @@ watch(
 
 const formKey = computed(() => JSON.stringify(props.profile));
 
-const form = ref<{ submit: () => void } | null>(null);
+const form = ref<{ submit: () => void; $el: HTMLElement } | null>(null);
 
 // Empty targets are calculated on the server, so clearing them and submitting is the "recalculate" action.
 async function recalculate() {
@@ -157,6 +158,7 @@ function onSaved() {
             class="space-y-6"
             v-slot="{ errors, processing }"
             @start="save.start"
+            @error="focusFirstError(form?.$el)"
             @success="onSaved"
             @finish="save.finish"
         >
@@ -169,8 +171,12 @@ function onSaved() {
                     autocomplete="off"
                     :default-value="profile?.heightCm"
                     required
+                    :aria-invalid="errors.height_cm ? 'true' : undefined"
+                    :aria-describedby="
+                        errors.height_cm ? 'height_cm-error' : undefined
+                    "
                 />
-                <InputError :message="errors.height_cm" />
+                <InputError id="height_cm-error" :message="errors.height_cm" />
             </div>
 
             <div class="grid gap-2">
@@ -180,7 +186,12 @@ function onSaved() {
                     name="sex"
                     :default-value="profile?.sex"
                 >
-                    <SelectTrigger id="sex" class="w-full">
+                    <SelectTrigger
+                        id="sex"
+                        class="w-full"
+                        :aria-invalid="errors.sex ? 'true' : undefined"
+                        :aria-describedby="errors.sex ? 'sex-error' : undefined"
+                    >
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -193,7 +204,7 @@ function onSaved() {
                         </SelectItem>
                     </SelectContent>
                 </Select>
-                <InputError :message="errors.sex" />
+                <InputError id="sex-error" :message="errors.sex" />
             </div>
 
             <div class="grid gap-2">
@@ -204,8 +215,15 @@ function onSaved() {
                     type="date"
                     :default-value="profile?.birthDate"
                     required
+                    :aria-invalid="errors.birth_date ? 'true' : undefined"
+                    :aria-describedby="
+                        errors.birth_date ? 'birth_date-error' : undefined
+                    "
                 />
-                <InputError :message="errors.birth_date" />
+                <InputError
+                    id="birth_date-error"
+                    :message="errors.birth_date"
+                />
             </div>
 
             <div class="grid gap-2">
@@ -215,7 +233,18 @@ function onSaved() {
                     name="activity_level"
                     :default-value="profile?.activityLevel"
                 >
-                    <SelectTrigger id="activity_level" class="w-full">
+                    <SelectTrigger
+                        id="activity_level"
+                        class="w-full"
+                        :aria-invalid="
+                            errors.activity_level ? 'true' : undefined
+                        "
+                        :aria-describedby="
+                            errors.activity_level
+                                ? 'activity_level-error'
+                                : undefined
+                        "
+                    >
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -228,7 +257,10 @@ function onSaved() {
                         </SelectItem>
                     </SelectContent>
                 </Select>
-                <InputError :message="errors.activity_level" />
+                <InputError
+                    id="activity_level-error"
+                    :message="errors.activity_level"
+                />
             </div>
 
             <div class="grid gap-2">
@@ -238,7 +270,14 @@ function onSaved() {
                     name="goal"
                     :default-value="profile?.goal"
                 >
-                    <SelectTrigger id="goal" class="w-full">
+                    <SelectTrigger
+                        id="goal"
+                        class="w-full"
+                        :aria-invalid="errors.goal ? 'true' : undefined"
+                        :aria-describedby="
+                            errors.goal ? 'goal-error' : undefined
+                        "
+                    >
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -251,7 +290,7 @@ function onSaved() {
                         </SelectItem>
                     </SelectContent>
                 </Select>
-                <InputError :message="errors.goal" />
+                <InputError id="goal-error" :message="errors.goal" />
             </div>
 
             <div class="grid gap-2">
@@ -262,8 +301,17 @@ function onSaved() {
                     inputmode="decimal"
                     autocomplete="off"
                     :default-value="profile?.goalWeightKg ?? ''"
+                    :aria-invalid="errors.goal_weight_kg ? 'true' : undefined"
+                    :aria-describedby="
+                        errors.goal_weight_kg
+                            ? 'goal_weight_kg-error'
+                            : undefined
+                    "
                 />
-                <InputError :message="errors.goal_weight_kg" />
+                <InputError
+                    id="goal_weight_kg-error"
+                    :message="errors.goal_weight_kg"
+                />
             </div>
 
             <div class="grid gap-2">
@@ -276,8 +324,19 @@ function onSaved() {
                     inputmode="decimal"
                     autocomplete="off"
                     :placeholder="latestWeight?.weightKg.toString()"
+                    :aria-invalid="
+                        errors.current_weight_kg ? 'true' : undefined
+                    "
+                    :aria-describedby="
+                        errors.current_weight_kg
+                            ? 'current_weight_kg-error'
+                            : undefined
+                    "
                 />
-                <InputError :message="errors.current_weight_kg" />
+                <InputError
+                    id="current_weight_kg-error"
+                    :message="errors.current_weight_kg"
+                />
             </div>
 
             <fieldset class="grid gap-4">
@@ -304,8 +363,17 @@ function onSaved() {
                         :name="field.name"
                         inputmode="numeric"
                         autocomplete="off"
+                        :aria-invalid="errors[field.name] ? 'true' : undefined"
+                        :aria-describedby="
+                            errors[field.name]
+                                ? `${field.name}-error`
+                                : undefined
+                        "
                     />
-                    <InputError :message="errors[field.name]" />
+                    <InputError
+                        :id="`${field.name}-error`"
+                        :message="errors[field.name]"
+                    />
                 </div>
             </fieldset>
 

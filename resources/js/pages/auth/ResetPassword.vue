@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import { focusFirstError } from '@/lib/focusFirstError';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,7 @@ const props = defineProps<{
     passwordRules: string;
 }>();
 
+const formEl = ref<{ $el: HTMLElement } | null>(null);
 const inputEmail = ref(props.email);
 </script>
 
@@ -29,10 +31,12 @@ const inputEmail = ref(props.email);
     <Head :title="$t('Reset password')" />
 
     <Form
+        ref="formEl"
         v-bind="update.form()"
         :transform="(data) => ({ ...data, token, email })"
         :reset-on-success="['password', 'password_confirmation']"
         v-slot="{ errors, processing }"
+        @error="focusFirstError(formEl?.$el)"
     >
         <div class="grid gap-6">
             <div class="grid gap-2">
@@ -45,8 +49,14 @@ const inputEmail = ref(props.email);
                     v-model="inputEmail"
                     class="mt-1 block w-full"
                     readonly
+                    :aria-invalid="errors.email ? 'true' : undefined"
+                    :aria-describedby="errors.email ? 'email-error' : undefined"
                 />
-                <InputError :message="errors.email" class="mt-2" />
+                <InputError
+                    id="email-error"
+                    :message="errors.email"
+                    class="mt-2"
+                />
             </div>
 
             <div class="grid gap-2">
@@ -59,8 +69,12 @@ const inputEmail = ref(props.email);
                     autofocus
                     :placeholder="$t('Password')"
                     :passwordrules="passwordRules"
+                    :aria-invalid="errors.password ? 'true' : undefined"
+                    :aria-describedby="
+                        errors.password ? 'password-error' : undefined
+                    "
                 />
-                <InputError :message="errors.password" />
+                <InputError id="password-error" :message="errors.password" />
             </div>
 
             <div class="grid gap-2">
@@ -74,8 +88,19 @@ const inputEmail = ref(props.email);
                     class="mt-1 block w-full"
                     :placeholder="$t('Confirm password')"
                     :passwordrules="passwordRules"
+                    :aria-invalid="
+                        errors.password_confirmation ? 'true' : undefined
+                    "
+                    :aria-describedby="
+                        errors.password_confirmation
+                            ? 'password_confirmation-error'
+                            : undefined
+                    "
                 />
-                <InputError :message="errors.password_confirmation" />
+                <InputError
+                    id="password_confirmation-error"
+                    :message="errors.password_confirmation"
+                />
             </div>
 
             <Button

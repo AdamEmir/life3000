@@ -3,6 +3,7 @@
 namespace App\Modules\Vehicles\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Llm\Services\LlmDrafts;
 use App\Modules\Vehicles\Data\OdometerReadingData;
 use App\Modules\Vehicles\Data\ServiceRecordData;
 use App\Modules\Vehicles\Data\ServiceTypeData;
@@ -70,11 +71,11 @@ class VehicleController extends Controller
 
     /**
      * Show a car: what's due, its service history (newest first, 20 a page), odometer readings and the services the
-     * user can pick.
+     * user can pick, and aiAvailable (whether receipt scanning is offered).
      *
      * Refused: 404 when the car is not the user's.
      */
-    public function show(Request $request, int $vehicle, UpcomingServices $upcoming): Response
+    public function show(Request $request, int $vehicle, UpcomingServices $upcoming, LlmDrafts $drafts): Response
     {
         $user = $request->user();
         $today = $user->today();
@@ -93,6 +94,7 @@ class VehicleController extends Controller
                 ->withQueryString()->through(ServiceRecordData::fromRecord(...)),
             'serviceTypes' => $types,
             'today' => $today->toDateString(),
+            'aiAvailable' => $drafts->available(),
         ]);
     }
 

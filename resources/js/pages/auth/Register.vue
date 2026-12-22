@@ -9,6 +9,10 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
+import { ref } from 'vue';
+import { focusFirstError } from '@/lib/focusFirstError';
+
+const formEl = ref<{ $el: HTMLElement } | null>(null);
 
 defineProps<{
     passwordRules: string;
@@ -29,6 +33,8 @@ defineOptions({
     <Head :title="$t('Register')" />
 
     <Form
+        ref="formEl"
+        @error="focusFirstError(formEl?.$el)"
         v-bind="store.form()"
         :reset-on-success="['password', 'password_confirmation']"
         v-slot="{ errors, processing }"
@@ -47,8 +53,10 @@ defineOptions({
                     autocomplete="name"
                     name="name"
                     :placeholder="$t('Full name')"
+                    :aria-invalid="errors.name ? 'true' : undefined"
+                    :aria-describedby="errors.name ? 'name-error' : undefined"
                 />
-                <InputError :message="errors.name" />
+                <InputError id="name-error" :message="errors.name" />
             </div>
 
             <div class="grid gap-2">
@@ -61,8 +69,10 @@ defineOptions({
                     autocomplete="email"
                     name="email"
                     placeholder="email@example.com"
+                    :aria-invalid="errors.email ? 'true' : undefined"
+                    :aria-describedby="errors.email ? 'email-error' : undefined"
                 />
-                <InputError :message="errors.email" />
+                <InputError id="email-error" :message="errors.email" />
             </div>
 
             <div class="grid gap-2">
@@ -75,8 +85,12 @@ defineOptions({
                     name="password"
                     :placeholder="$t('Password')"
                     :passwordrules="passwordRules"
+                    :aria-invalid="errors.password ? 'true' : undefined"
+                    :aria-describedby="
+                        errors.password ? 'password-error' : undefined
+                    "
                 />
-                <InputError :message="errors.password" />
+                <InputError id="password-error" :message="errors.password" />
             </div>
 
             <div class="grid gap-2">
@@ -91,8 +105,19 @@ defineOptions({
                     name="password_confirmation"
                     :placeholder="$t('Confirm password')"
                     :passwordrules="passwordRules"
+                    :aria-invalid="
+                        errors.password_confirmation ? 'true' : undefined
+                    "
+                    :aria-describedby="
+                        errors.password_confirmation
+                            ? 'password_confirmation-error'
+                            : undefined
+                    "
                 />
-                <InputError :message="errors.password_confirmation" />
+                <InputError
+                    id="password_confirmation-error"
+                    :message="errors.password_confirmation"
+                />
             </div>
 
             <Button

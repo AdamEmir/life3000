@@ -8,6 +8,7 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { focusFirstError } from '@/lib/focusFirstError';
 import type { FoodDraft } from '@/types/nutrition';
 
 type Field = keyof FoodDraft;
@@ -15,7 +16,8 @@ type Field = keyof FoodDraft;
 /**
  * One food of the meal form: name and kcal always shown; quantity, unit and protein / carbs / fat behind
  * "Details", which opens itself when one of those fields has an error. "Save to My foods" posts the row as one
- * serving; its errors are shown in the row, beside the field they are about.
+ * serving; its errors are shown in the row, beside the field they are about. A low-confidence AI food carries a
+ * "Check this" badge beside its name, which also describes the name field.
  */
 const props = defineProps<{
     /** 0-based position, for the row's accessible name. */
@@ -25,6 +27,8 @@ const props = defineProps<{
     /** The meal form's errors for this row (from foods.N.*). */
     errors: Partial<Record<Field, string>>;
     canRemove: boolean;
+    /** An AI estimate below LOW_CONFIDENCE: show "Check this". */
+    lowConfidence?: boolean;
 }>();
 const emit = defineEmits<{ remove: [] }>();
 
@@ -46,6 +50,7 @@ const saving = ref(false);
 
 const error = (field: Field) => props.errors[field] ?? saveErrors.value[field];
 
+const rowRoot = ref<HTMLElement | null>(null);
 const showDetails = ref(false);
 const hiddenError = computed(() => HIDDEN.some((field) => error(field)));
 
@@ -93,6 +98,8 @@ function saveToMyFoods() {
                     carbs_g: errors.carbs_g,
                     fat_g: errors.fat_g,
                 };
+                // A hidden detail field opens "Details" first (the watcher); the helper waits for that render.
+                void focusFirstError(rowRoot.value);
             },
             onFinish: () => {
                 saving.value = false;
@@ -103,14 +110,27 @@ function saveToMyFoods() {
 </script>
 
 <template>
-    <fieldset class="space-y-2 rounded-xl border p-3" :data-food-row="index">
+    <fieldset
+        ref="rowRoot"
+        class="space-y-2 rounded-xl border p-3"
+        :data-food-row="index"
+    >
         <legend class="sr-only">{{ rowName }}</legend>
 
         <div class="grid grid-cols-[1fr_6rem] gap-2">
             <div class="grid content-start gap-1">
-                <Label :for="`${idPrefix}-name`" class="text-xs">{{
-                    $t('Name')
-                }}</Label>
+                <div class="flex items-center gap-2">
+                    <Label :for="`${idPrefix}-name`" class="text-xs">{{
+                        $t('Name')
+                    }}</Label>
+                    <span
+                        v-if="lowConfidence"
+                        :id="`${idPrefix}-check`"
+                        class="inline-flex shrink-0 items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-amber-950 dark:bg-amber-400/20 dark:text-amber-100"
+                        data-low-confidence
+                        >{{ $t('Check this') }}</span
+                    >
+                </div>
                 <Input
                     :id="`${idPrefix}-name`"
                     v-model="food.name"
@@ -118,9 +138,20 @@ function saveToMyFoods() {
                     autocomplete="off"
                     class="h-11"
                     :aria-invalid="error('name') ? 'true' : undefined"
+                    :aria-describedby="
+                        [
+                            lowConfidence ? `${idPrefix}-check` : '',
+                            error('name') ? `${idPrefix}-name-error` : '',
+                        ]
+                            .filter(Boolean)
+                            .join(' ') || undefined
+                    "
                     required
                 />
-                <InputError :message="error('name')" />
+                <InputError
+                    :id="`${idPrefix}-name-error`"
+                    :message="error('name')"
+                />
             </div>
             <div class="grid content-start gap-1">
                 <Label :for="`${idPrefix}-kcal`" class="text-xs">kcal</Label>
@@ -131,9 +162,15 @@ function saveToMyFoods() {
                     autocomplete="off"
                     class="h-11"
                     :aria-invalid="error('kcal') ? 'true' : undefined"
+                    :aria-describedby="
+                        error('kcal') ? `${idPrefix}-kcal-error` : undefined
+                    "
                     required
                 />
-                <InputError :message="error('kcal')" />
+                <InputError
+                    :id="`${idPrefix}-kcal-error`"
+                    :message="error('kcal')"
+                />
             </div>
         </div>
 
@@ -158,8 +195,16 @@ function saveToMyFoods() {
                     autocomplete="off"
                     class="h-11"
                     :aria-invalid="error(detail.field) ? 'true' : undefined"
+                    :aria-describedby="
+                        error(detail.field)
+                            ? `${idPrefix}-${detail.field}-error`
+                            : undefined
+                    "
                 />
-                <InputError :message="error(detail.field)" />
+                <InputError
+                    :id="`${idPrefix}-${detail.field}-error`"
+                    :message="error(detail.field)"
+                />
             </div>
         </div>
 
