@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSaveState } from '@/composables/useSaveState';
+import { focusFirstError } from '@/lib/focusFirstError';
 import type { ReceiptEstimate } from '@/types/llm';
 import type { ServiceRecord, ServiceType } from '@/types/vehicles';
 
@@ -35,6 +36,8 @@ const props = defineProps<{
 const emit = defineEmits<{ saved: [] }>();
 
 type Pick = { checked: boolean; cost: string };
+
+const root = ref<HTMLElement | null>(null);
 
 const picks = reactive<Record<number, Pick>>(
     Object.fromEntries(
@@ -179,6 +182,10 @@ function itemError(
     return index === -1 ? undefined : errors.value[`items.${index}.${field}`];
 }
 
+// One message per service: a service error comes before a cost error.
+const itemMessage = (typeId: number) =>
+    itemError(typeId, 'service_type_id') ?? itemError(typeId, 'cost');
+
 function submit() {
     sentOrder.value = props.serviceTypes
         .filter((t) => picks[t.id]?.checked)
@@ -207,6 +214,8 @@ function submit() {
             if (refused.draft_id) {
                 draftId.value = null;
             }
+
+            void focusFirstError(root.value);
         },
         onFinish: save.finish,
     });
@@ -214,7 +223,7 @@ function submit() {
 </script>
 
 <template>
-    <form class="space-y-4" @submit.prevent="submit">
+    <form ref="root" class="space-y-4" @submit.prevent="submit">
         <AiReceiptPanel
             v-if="receipt && !record"
             :vehicle-id="vehicleId"
@@ -244,7 +253,13 @@ function submit() {
             >
                 {{ $t('Read from your receipt: check it, then save.') }}
             </p>
-            <InputError class="w-full" :message="errors.draft_id" />
+            <InputError
+                id="record-draft-error"
+                class="w-full"
+                :message="errors.draft_id"
+                :tabindex="errors.draft_id ? -1 : undefined"
+                :data-error-focus="errors.draft_id ? '' : undefined"
+            />
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -257,8 +272,17 @@ function submit() {
                     :max="today"
                     class="h-11"
                     required
+                    :aria-invalid="form.errors.serviced_on ? 'true' : undefined"
+                    :aria-describedby="
+                        form.errors.serviced_on
+                            ? 'record-date-error'
+                            : undefined
+                    "
                 />
-                <InputError :message="form.errors.serviced_on" />
+                <InputError
+                    id="record-date-error"
+                    :message="form.errors.serviced_on"
+                />
             </div>
             <div class="grid gap-2">
                 <Label for="record-km">{{ $t('Odometer (km)') }}</Label>
@@ -269,8 +293,15 @@ function submit() {
                     autocomplete="off"
                     class="h-11"
                     required
+                    :aria-invalid="form.errors.odometer_km ? 'true' : undefined"
+                    :aria-describedby="
+                        form.errors.odometer_km ? 'record-km-error' : undefined
+                    "
                 />
-                <InputError :message="form.errors.odometer_km" />
+                <InputError
+                    id="record-km-error"
+                    :message="form.errors.odometer_km"
+                />
             </div>
         </div>
 
@@ -292,6 +323,16 @@ function submit() {
                             type="checkbox"
                             class="size-5 accent-primary"
                             :data-service-type="type.id"
+                            :aria-invalid="
+                                itemError(type.id, 'service_type_id')
+                                    ? 'true'
+                                    : undefined
+                            "
+                            :aria-describedby="
+                                itemMessage(type.id)
+                                    ? `record-item-${type.id}-error`
+                                    : undefined
+                            "
                         />
                         <span>{{ type.name }}</span>
                     </label>
@@ -305,13 +346,22 @@ function submit() {
                         :aria-label="
                             $t('Cost of :service (RM)', { service: type.name })
                         "
+                        :aria-invalid="
+                            itemError(type.id, 'cost') &&
+                            !itemError(type.id, 'service_type_id')
+                                ? 'true'
+                                : undefined
+                        "
+                        :aria-describedby="
+                            itemMessage(type.id)
+                                ? `record-item-${type.id}-error`
+                                : undefined
+                        "
                     />
                     <InputError
+                        :id="`record-item-${type.id}-error`"
                         class="col-span-2"
-                        :message="
-                            itemError(type.id, 'service_type_id') ??
-                            itemError(type.id, 'cost')
-                        "
+                        :message="itemMessage(type.id)"
                     />
                 </li>
             </ul>
@@ -330,7 +380,18 @@ function submit() {
                 }}
             </Button>
             <InputError
+                id="record-items-error"
                 :message="form.errors['items' as keyof typeof form.errors]"
+                :tabindex="
+                    form.errors['items' as keyof typeof form.errors]
+                        ? -1
+                        : undefined
+                "
+                :data-error-focus="
+                    form.errors['items' as keyof typeof form.errors]
+                        ? ''
+                        : undefined
+                "
             />
         </fieldset>
 
@@ -342,8 +403,17 @@ function submit() {
                     v-model="form.workshop"
                     maxlength="100"
                     class="h-11"
+                    :aria-invalid="form.errors.workshop ? 'true' : undefined"
+                    :aria-describedby="
+                        form.errors.workshop
+                            ? 'record-workshop-error'
+                            : undefined
+                    "
                 />
-                <InputError :message="form.errors.workshop" />
+                <InputError
+                    id="record-workshop-error"
+                    :message="form.errors.workshop"
+                />
             </div>
             <div class="grid gap-2">
                 <Label for="record-total">{{ $t('Total cost (RM)') }}</Label>
@@ -353,8 +423,17 @@ function submit() {
                     inputmode="decimal"
                     autocomplete="off"
                     class="h-11"
+                    :aria-invalid="form.errors.total_cost ? 'true' : undefined"
+                    :aria-describedby="
+                        form.errors.total_cost
+                            ? 'record-total-error'
+                            : undefined
+                    "
                 />
-                <InputError :message="form.errors.total_cost" />
+                <InputError
+                    id="record-total-error"
+                    :message="form.errors.total_cost"
+                />
             </div>
             <div class="grid gap-2 sm:col-span-2">
                 <Label for="record-notes">{{ $t('Notes') }}</Label>
@@ -363,8 +442,15 @@ function submit() {
                     v-model="form.notes"
                     maxlength="1000"
                     class="h-11"
+                    :aria-invalid="form.errors.notes ? 'true' : undefined"
+                    :aria-describedby="
+                        form.errors.notes ? 'record-notes-error' : undefined
+                    "
                 />
-                <InputError :message="form.errors.notes" />
+                <InputError
+                    id="record-notes-error"
+                    :message="form.errors.notes"
+                />
             </div>
         </div>
 

@@ -23,11 +23,14 @@ import { useAppearance } from '@/composables/useAppearance';
 import { useTwoFactorAuth } from '@/composables/useTwoFactorAuth';
 import { confirm } from '@/routes/two-factor';
 import type { TwoFactorConfigContent } from '@/types';
+import { focusFirstError } from '@/lib/focusFirstError';
 
 type Props = {
     requiresConfirmation: boolean;
     twoFactorEnabled: boolean;
 };
+
+const formEl = ref<{ $el: HTMLElement } | null>(null);
 
 const { resolvedAppearance } = useAppearance();
 
@@ -238,6 +241,8 @@ watch(
 
                 <template v-else>
                     <Form
+                        ref="formEl"
+                        @error="focusFirstError(formEl?.$el)"
                         v-bind="confirm.form()"
                         error-bag="confirmTwoFactorAuthentication"
                         reset-on-error
@@ -259,6 +264,12 @@ watch(
                                     :maxlength="6"
                                     :disabled="processing"
                                     autofocus
+                                    :aria-invalid="
+                                        errors?.code ? 'true' : undefined
+                                    "
+                                    :aria-describedby="
+                                        errors?.code ? 'otp-error' : undefined
+                                    "
                                 >
                                     <InputOTPGroup>
                                         <InputOTPSlot
@@ -268,7 +279,10 @@ watch(
                                         />
                                     </InputOTPGroup>
                                 </InputOTP>
-                                <InputError :message="errors?.code" />
+                                <InputError
+                                    id="otp-error"
+                                    :message="errors?.code"
+                                />
                             </div>
 
                             <div class="flex w-full items-center space-x-5">

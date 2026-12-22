@@ -25,6 +25,7 @@ import {
     newClientKey,
     parseKcal,
 } from '@/lib/nutrition';
+import { focusFirstError } from '@/lib/focusFirstError';
 import type { MealEstimate } from '@/types/llm';
 import type { FoodDraft, Meal, MealType, SavedFood } from '@/types/nutrition';
 
@@ -65,6 +66,7 @@ const page = usePage();
 const locale = computed(() => page.props.locale as string);
 const { confirm } = useConfirm();
 
+const root = ref<HTMLElement | null>(null);
 const clientKey = newClientKey();
 
 type Row = { key: number; food: FoodDraft };
@@ -230,6 +232,8 @@ function submit() {
                 if (refused.draft_id) {
                     draftId.value = null;
                 }
+
+                void focusFirstError(root.value);
             },
             onFinish: save.finish,
         },
@@ -261,7 +265,7 @@ async function destroy() {
 </script>
 
 <template>
-    <form class="space-y-4" @submit.prevent="submit">
+    <form ref="root" class="space-y-4" @submit.prevent="submit">
         <AiMealPanel v-if="aiAvailable && !meal" @estimated="onEstimated" />
 
         <img
@@ -284,8 +288,12 @@ async function destroy() {
                 :max="today"
                 class="h-11"
                 required
+                :aria-invalid="form.errors.eaten_on ? 'true' : undefined"
+                :aria-describedby="
+                    form.errors.eaten_on ? 'meal-date-error' : undefined
+                "
             />
-            <InputError :message="form.errors.eaten_on" />
+            <InputError id="meal-date-error" :message="form.errors.eaten_on" />
         </div>
 
         <fieldset>
@@ -302,6 +310,14 @@ async function destroy() {
                         name="meal_type"
                         :value="type"
                         class="sr-only"
+                        :aria-invalid="
+                            form.errors.meal_type ? 'true' : undefined
+                        "
+                        :aria-describedby="
+                            form.errors.meal_type
+                                ? 'meal-type-error'
+                                : undefined
+                        "
                     />
                     <Check
                         v-if="form.meal_type === type"
@@ -311,7 +327,7 @@ async function destroy() {
                     {{ $t(MEAL_TYPE_LABELS[type]) }}
                 </label>
             </div>
-            <InputError :message="form.errors.meal_type" />
+            <InputError id="meal-type-error" :message="form.errors.meal_type" />
         </fieldset>
 
         <section
@@ -369,7 +385,13 @@ async function destroy() {
                     class="max-h-48 w-auto max-w-full rounded-lg object-contain"
                     data-ai-photo
                 />
-                <InputError class="w-full" :message="errors.draft_id" />
+                <InputError
+                    id="meal-draft-error"
+                    class="w-full"
+                    :message="errors.draft_id"
+                    :tabindex="errors.draft_id ? -1 : undefined"
+                    :data-error-focus="errors.draft_id ? '' : undefined"
+                />
             </div>
             <FoodRow
                 v-for="(r, i) in rows"
@@ -382,7 +404,12 @@ async function destroy() {
                 :low-confidence="isLowConfidence(r.food)"
                 @remove="removeRow(r.key)"
             />
-            <InputError :message="errors.foods" />
+            <InputError
+                id="meal-foods-error"
+                :message="errors.foods"
+                :tabindex="errors.foods ? -1 : undefined"
+                :data-error-focus="errors.foods ? '' : undefined"
+            />
             <Button
                 type="button"
                 variant="outline"
@@ -413,8 +440,15 @@ async function destroy() {
                     v-model="form.notes"
                     maxlength="500"
                     class="h-11"
+                    :aria-invalid="form.errors.notes ? 'true' : undefined"
+                    :aria-describedby="
+                        form.errors.notes ? 'meal-notes-error' : undefined
+                    "
                 />
-                <InputError :message="form.errors.notes" />
+                <InputError
+                    id="meal-notes-error"
+                    :message="form.errors.notes"
+                />
             </div>
         </div>
 

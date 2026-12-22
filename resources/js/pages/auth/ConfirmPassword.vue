@@ -11,6 +11,10 @@ import {
     store as confirmStore,
 } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyConfirmationController';
 import PasskeyVerify from '@/components/PasskeyVerify.vue';
+import { ref } from 'vue';
+import { focusFirstError } from '@/lib/focusFirstError';
+
+const formEl = ref<{ $el: HTMLElement } | null>(null);
 
 defineOptions({
     layout: {
@@ -35,6 +39,8 @@ defineOptions({
     />
 
     <Form
+        ref="formEl"
+        @error="focusFirstError(formEl?.$el)"
         v-bind="store.form()"
         reset-on-success
         v-slot="{ errors, processing }"
@@ -49,9 +55,13 @@ defineOptions({
                     required
                     autocomplete="current-password"
                     autofocus
+                    :aria-invalid="errors.password ? 'true' : undefined"
+                    :aria-describedby="
+                        errors.password ? 'password-error' : undefined
+                    "
                 />
 
-                <InputError :message="errors.password" />
+                <InputError id="password-error" :message="errors.password" />
             </div>
 
             <div class="flex items-center">

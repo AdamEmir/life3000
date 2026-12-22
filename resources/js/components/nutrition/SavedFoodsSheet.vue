@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import VehicleSheet from '@/components/vehicles/VehicleSheet.vue';
 import { useConfirm } from '@/composables/useConfirm';
+import { focusFirstError } from '@/lib/focusFirstError';
 import { formatKcal, formatQuantity } from '@/lib/nutrition';
 import type { SavedFood } from '@/types/nutrition';
 
@@ -49,6 +50,8 @@ const blank = () => ({
 const adding = useForm(blank());
 const editing = useForm(blank());
 const editingId = ref<number | null>(null);
+const editForm = ref<HTMLElement | null>(null);
+const addForm = ref<HTMLElement | null>(null);
 
 function serving(food: SavedFood): string {
     const size = [
@@ -86,6 +89,7 @@ function saveEdit() {
     editing.submit(SavedFoodController.update(editingId.value), {
         preserveScroll: true,
         onSuccess: () => (editingId.value = null),
+        onError: () => void focusFirstError(editForm.value),
     });
 }
 
@@ -93,6 +97,7 @@ function add() {
     adding.submit(SavedFoodController.store(), {
         preserveScroll: true,
         onSuccess: () => adding.reset(),
+        onError: () => void focusFirstError(addForm.value),
     });
 }
 
@@ -128,6 +133,7 @@ async function remove(food: SavedFood) {
                 <li v-for="food in savedFoods" :key="food.id" class="p-2 pl-3">
                     <form
                         v-if="editingId === food.id"
+                        ref="editForm"
                         class="grid grid-cols-2 gap-2 py-1 sm:grid-cols-3"
                         @submit.prevent="saveEdit"
                     >
@@ -154,8 +160,21 @@ async function remove(food: SavedFood) {
                                 :required="
                                     field.key === 'name' || field.key === 'kcal'
                                 "
+                                :aria-invalid="
+                                    editing.errors[field.key]
+                                        ? 'true'
+                                        : undefined
+                                "
+                                :aria-describedby="
+                                    editing.errors[field.key]
+                                        ? `saved-edit-${food.id}-${field.key}-error`
+                                        : undefined
+                                "
                             />
-                            <InputError :message="editing.errors[field.key]" />
+                            <InputError
+                                :id="`saved-edit-${food.id}-${field.key}-error`"
+                                :message="editing.errors[field.key]"
+                            />
                         </div>
                         <div class="col-span-2 flex gap-2 sm:col-span-3">
                             <Button
@@ -216,6 +235,7 @@ async function remove(food: SavedFood) {
                     {{ $t('Add a food') }}
                 </h3>
                 <form
+                    ref="addForm"
                     class="grid grid-cols-2 gap-2 sm:grid-cols-3"
                     @submit.prevent="add"
                 >
@@ -242,8 +262,19 @@ async function remove(food: SavedFood) {
                             :required="
                                 field.key === 'name' || field.key === 'kcal'
                             "
+                            :aria-invalid="
+                                adding.errors[field.key] ? 'true' : undefined
+                            "
+                            :aria-describedby="
+                                adding.errors[field.key]
+                                    ? `saved-add-${field.key}-error`
+                                    : undefined
+                            "
                         />
-                        <InputError :message="adding.errors[field.key]" />
+                        <InputError
+                            :id="`saved-add-${field.key}-error`"
+                            :message="adding.errors[field.key]"
+                        />
                     </div>
                     <Button
                         type="submit"

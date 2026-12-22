@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Form, Head, setLayoutProps } from '@inertiajs/vue3';
 import { computed, ref, watchEffect } from 'vue';
+import { focusFirstError } from '@/lib/focusFirstError';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,6 +41,9 @@ watchEffect(() => {
     });
 });
 
+const codeForm = ref<{ $el: HTMLElement } | null>(null);
+const recoveryForm = ref<{ $el: HTMLElement } | null>(null);
+
 const toggleRecoveryMode = (clearErrors: () => void): void => {
     showRecoveryInput.value = !showRecoveryInput.value;
     clearErrors();
@@ -53,10 +57,14 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
     <div class="space-y-6">
         <template v-if="!showRecoveryInput">
             <Form
+                ref="codeForm"
                 v-bind="store.form()"
                 class="space-y-4"
                 reset-on-error
-                @error="code = ''"
+                @error="
+                    code = '';
+                    focusFirstError(codeForm?.$el);
+                "
                 #default="{ errors, processing, clearErrors }"
             >
                 <input type="hidden" name="code" :value="code" />
@@ -70,6 +78,10 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                             :maxlength="6"
                             :disabled="processing"
                             autofocus
+                            :aria-invalid="errors.code ? 'true' : undefined"
+                            :aria-describedby="
+                                errors.code ? 'otp-error' : undefined
+                            "
                         >
                             <InputOTPGroup>
                                 <InputOTPSlot
@@ -80,7 +92,7 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                             </InputOTPGroup>
                         </InputOTP>
                     </div>
-                    <InputError :message="errors.code" />
+                    <InputError id="otp-error" :message="errors.code" />
                 </div>
                 <Button type="submit" class="w-full" :disabled="processing">{{
                     $t('Continue')
@@ -100,19 +112,29 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
 
         <template v-else>
             <Form
+                ref="recoveryForm"
                 v-bind="store.form()"
                 class="space-y-4"
                 reset-on-error
+                @error="focusFirstError(recoveryForm?.$el)"
                 #default="{ errors, processing, clearErrors }"
             >
                 <Input
+                    id="recovery_code"
                     name="recovery_code"
                     type="text"
                     :placeholder="$t('Enter recovery code')"
                     v-focus
                     required
+                    :aria-invalid="errors.recovery_code ? 'true' : undefined"
+                    :aria-describedby="
+                        errors.recovery_code ? 'recovery_code-error' : undefined
+                    "
                 />
-                <InputError :message="errors.recovery_code" />
+                <InputError
+                    id="recovery_code-error"
+                    :message="errors.recovery_code"
+                />
                 <Button type="submit" class="w-full" :disabled="processing">{{
                     $t('Continue')
                 }}</Button>
