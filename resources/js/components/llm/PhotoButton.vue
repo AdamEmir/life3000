@@ -1,72 +1,121 @@
 <script setup lang="ts">
-import { Camera } from '@lucide/vue';
+import { Camera, Loader2 } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { ref } from 'vue';
+import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
-import { resizeImage } from '@/lib/resizeImage';
+import { prepareUpload, UploadError } from '@/lib/prepareUpload';
+import type { UploadReason } from '@/lib/prepareUpload';
 
 /**
- * A button that takes or picks a photo (the camera first on phones), resizes it for upload with resizeImage and
- * emits it. A photo the browser cannot decode emits a translated error instead. Other attributes (`disabled`,
- * `class`, `variant`) go to the button; `id` is the button's, for focus.
+ * The one button for adding a photo or a PDF. Phones offer their own chooser (camera, photos or files). The file is
+ * made into a JPEG with prepareUpload and emitted; a file that can't be used emits a translated error instead. While
+ * a PDF or HEIC photo is converted the button reads "Reading file…" and is busy. Other attributes (`class`,
+ * `variant`, `aria-describedby`) go to the button; `id` is the button's, for focus.
  */
 defineOptions({ inheritAttrs: false });
 
-defineProps<{
-    /** Translated, e.g. "Take a photo". */
-    label: string;
-    id: string;
-}>();
+const props = withDefaults(
+    defineProps<{
+        /** Translated, e.g. "Add a photo". */
+        label: string;
+        id: string;
+        disabled?: boolean;
+        /** `document` (a receipt) keeps more pixels, so small print stays legible. */
+        purpose?: 'photo' | 'document';
+    }>(),
+    { disabled: false, purpose: 'photo' },
+);
 const emit = defineEmits<{ picked: [file: File]; error: [message: string] }>();
 
 const input = ref<HTMLInputElement | null>(null);
+const busy = ref(false);
+
+function message(reason: UploadReason): string {
+    switch (reason) {
+        case 'unsupported':
+            return trans(
+                "This file type can't be used. Choose a photo or a PDF.",
+            );
+        case 'too-large':
+            return trans('This file is too large. Try a smaller photo or PDF.');
+        case 'too-many-pages':
+            return trans('Only the first 3 pages were read.');
+        default:
+            return trans("This file can't be read. Try another photo or PDF.");
+    }
+}
+
+function open() {
+    if (!busy.value) {
+        input.value?.click();
+    }
+}
 
 async function onChange() {
     const file = input.value?.files?.[0];
 
-    // Cleared at once, so picking the same photo again still fires a change.
+    // Cleared at once, so picking the same file again still fires a change.
     if (input.value) {
         input.value.value = '';
     }
 
-    if (!file) {
+    if (!file || busy.value) {
         return;
     }
 
-    let resized: File;
+    busy.value = true;
+
+    let prepared: File;
 
     try {
-        resized = await resizeImage(file);
-    } catch {
+        prepared = await prepareUpload(file, {
+            purpose: props.purpose,
+            onNotice: (reason) => toast.info(message(reason)),
+        });
+    } catch (error) {
         emit(
             'error',
-            trans("This photo can't be read. Try a JPEG or PNG photo."),
+            message(error instanceof UploadError ? error.reason : 'unreadable'),
         );
 
         return;
+    } finally {
+        busy.value = false;
     }
 
-    emit('picked', resized);
+    emit('picked', prepared);
 }
 </script>
 
 <template>
+    <!-- While busy the button stays focusable (aria-disabled, not disabled), so the focus is not lost. -->
     <Button
         :id="id"
         type="button"
         variant="outline"
-        class="h-11"
+        class="h-11 aria-busy:cursor-wait"
         v-bind="$attrs"
-        @click="input?.click()"
+        :disabled="disabled"
+        :aria-busy="busy || undefined"
+        :aria-disabled="busy || undefined"
+        @click="open"
     >
-        <Camera aria-hidden="true" />
-        {{ label }}
+        <Loader2
+            v-if="busy"
+            class="motion-safe:animate-spin"
+            aria-hidden="true"
+        />
+        <Camera v-else aria-hidden="true" />
+        {{ busy ? $t('Reading file…') : label }}
     </Button>
+    <span role="status" class="sr-only">{{
+        busy ? $t('Reading file…') : ''
+    }}</span>
     <input
         ref="input"
         type="file"
-        accept="image/*"
-        capture="environment"
+        accept="image/*,.heic,.heif,application/pdf,.pdf"
         class="sr-only"
         tabindex="-1"
         aria-hidden="true"

@@ -7,7 +7,7 @@ Pages and components: `resources/js/components/llm/`, `components/nutrition/AiMe
 
 ## What users can do
 
-- **Food, "Log food":** describe the meal ("2 roti canai and teh tarik") and press Estimate, or take a photo. The foods
+- **Food, "Log food":** describe the meal ("2 roti canai and teh tarik") and press Estimate, or add a photo. The foods
   appear below as editable rows with a banner ("AI estimate: check the amounts, then save."). A food the model was
   unsure about (confidence below 0.6) shows "Check this". The meal keeps its photo, shown when the meal is edited.
 - **Food, "Fix with AI":** once any row has something in it, a "Fix with AI" button asks "What should change?" (for
@@ -17,11 +17,13 @@ Pages and components: `resources/js/components/llm/`, `components/nutrition/AiMe
   meal and when editing a saved one.
 - **Food, "Why these numbers":** each AI-estimated food can open short notes: the portion ("2 pieces, about 200 g")
   and one line each for kcal, protein, carbs and fat. Editing a row's name or numbers removes its notes.
-- **Car, "Scan receipt":** take a photo of a workshop receipt. The "Log service" sheet opens with the date, km,
+- **Car, "Scan receipt":** add a photo or PDF of a workshop receipt. The "Log service" sheet opens with the date, km,
   workshop, total, the matching services (each with its cost) and notes filled in, under the banner "Read from your
   receipt: check it, then save." Lines that match no catalogue service go into the notes ("Also on the receipt: …").
   A record saved this way shows "View receipt" in the history.
 - Both are hidden when no provider is configured. Nothing is saved until the user presses Save.
+- **Files:** both take any common photo format (HEIC included) or a PDF (first 3 pages); `PhotoButton` turns every
+  file into one JPEG in the browser (`lib/prepareUpload.ts`), so the server still accepts only JPEG, PNG and WEBP up to 5 MB.
 
 ## The draft flow
 

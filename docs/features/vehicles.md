@@ -26,6 +26,9 @@ Track your cars' servicing and see what is due next. Module: `app/Modules/Vehicl
   "Read from your receipt: check it, then save."; a field the receipt did not give stays as it was, and the km stays
   required. Save posts `draft_id`; the record gets `source = receipt_ai` and keeps the photo (`receipt_path`), which
   the history offers as "View receipt" (a new tab, owner only, private and never cached). See [AI logging](llm.md).
+- **Receipt files:** "Scan receipt" opens the phone's chooser (camera, photos or files) and takes any common photo
+  (JPEG, PNG, WEBP, GIF, BMP, AVIF, HEIC/HEIF; TIFF where the browser reads it) or a PDF (its first 3 pages); the
+  browser turns it into one JPEG (long side up to 2000 px, under 5 MB) before upload (`lib/prepareUpload.ts`).
 - **Schedule:** under "Manage schedule", change each service's interval (km, months or both), stop tracking a
   service (its history stays), track another service (its default interval is filled in, and you can change it), and add or delete your own service types.
 - **Car list:** each car shows its current km, its most urgent status and its next service.
