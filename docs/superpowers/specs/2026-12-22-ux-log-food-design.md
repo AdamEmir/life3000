@@ -121,7 +121,7 @@ This applies everywhere, on phones too:
 - **Main action** (Save, Log, Send, Estimate, Update, Confirm): right-aligned.
 - **Secondary action** (Cancel, Back): directly to its left.
 - **Destructive action** (Delete or Remove the whole thing): far left of the same row.
-- **Width:** no full-width submit buttons.
+- **Width:** no full-width submit buttons, with one exception Adam chose: the sign-in pages (Log in, Register, Forgot and Reset password, Confirm password, Two-factor, Verify email) keep a full-width main button on phones.
 
 The rule is applied with one shared footer pattern, a small `FormActions` component or utility, used by every form and sheet:
 
