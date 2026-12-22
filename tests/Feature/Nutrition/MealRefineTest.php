@@ -90,13 +90,25 @@ it('refuses a correction that is too short or too long', function () {
         ->assertUnprocessable()->assertJsonValidationErrors('correction');
     $this->postJson(route('food.estimates.refine'), ['correction' => str_repeat('a', 501), 'foods' => $this->rows])
         ->assertUnprocessable()->assertJsonValidationErrors('correction');
-    $this->postJson(route('food.estimates.refine'), ['correction' => 'no egg', 'foods' => []])
+    $this->postJson(route('food.estimates.refine'), ['correction' => 'no egg'])
         ->assertUnprocessable()->assertJsonValidationErrors('foods');
     $this->postJson(route('food.estimates.refine'), ['correction' => 'no egg', 'foods' => array_fill(0, 31, $this->rows[0])])
         ->assertUnprocessable()->assertJsonValidationErrors('foods');
 
     expect($user->llmDrafts()->count())->toBe(0);
 });
+
+it('works from the correction alone when there are no rows or every row is blank', function (array $foods) {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->postJson(route('food.estimates.refine'), ['correction' => 'two roti canai', 'foods' => $foods])
+        ->assertStatus(202);
+
+    expect($user->llmDrafts()->sole()->context['foods'])->toBe([]);
+})->with([
+    'no rows' => [[]],
+    'blank rows' => [[['name' => '', 'quantity' => '', 'unit' => '', 'kcal' => '', 'protein_g' => '', 'carbs_g' => '', 'fat_g' => '']]],
+]);
 
 it('sends a row without a name for the AI to name', function (string $name) {
     $user = User::factory()->create();
@@ -140,12 +152,13 @@ it('keeps the photo estimate as the draft after a fix', function () {
     $photo = readyDraft($user, LlmTask::MealPhoto, refineResult(), $path);
     $fix = readyDraft($user, LlmTask::RefineMeal, refineResult());
 
-    $this->actingAs($user)->post(route('food.meals.store'), refinedMealPayload(['draft_id' => $photo->id]))
+    $this->actingAs($user)->post(route('food.meals.store'), refinedMealPayload(['draft_id' => $photo->id, 'foods' => [['name' => 'Fixed rice', 'quantity' => '1', 'unit' => 'plate', 'kcal' => '530']]]))
         ->assertSessionHasNoErrors();
 
     $meal = $user->meals()->sole();
     expect($meal->source)->toBe(MealSource::PhotoAi)
         ->and($meal->photo_path)->toBe($path)
+        ->and($meal->items()->sole()->only(['name', 'kcal']))->toBe(['name' => 'Fixed rice', 'kcal' => 530])
         ->and($fix->refresh()->consumed_at)->toBeNull();
 });
 

@@ -81,7 +81,7 @@ class RefineMealRequest extends FormRequest
     {
         return [
             'correction' => ['required', 'string', 'min:2', 'max:500'],
-            'foods' => ['required', 'array', 'min:1', 'max:30'],
+            'foods' => ['present', 'array', 'max:30'],
             'foods.*' => ['array'],
             'foods.*.name' => ['nullable', 'string', 'max:120'],
             'foods.*.unit' => ['nullable', 'string', 'max:20'],
@@ -125,7 +125,7 @@ class RefineMealRequest extends FormRequest
                 'fat_g' => self::decimalOrNull($food['fat_g'] ?? null),
             ];
 
-            if ($row['name'] !== null || array_filter(self::numbers($row), fn ($n) => $n !== null) !== []) {
+            if ($row['name'] !== null || array_filter(self::numbers($row), fn (mixed $n): bool => $n !== null) !== []) {
                 $rows[] = $row;
             }
         }

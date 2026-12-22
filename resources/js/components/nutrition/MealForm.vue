@@ -158,7 +158,7 @@ const total = computed(() =>
     rows.value.reduce((sum, r) => sum + (parseKcal(r.food.kcal) ?? 0), 0),
 );
 
-// The portion picked and each row's 1× numbers (by row key), taken when a factor other than 1× is first picked.
+// The portion picked and each row's 1× numbers (by row key), taken on the first pick, when there is no base yet.
 const portion = ref<PortionFactor>(1);
 const portionSnapshot = ref<Map<number, PortionBase> | null>(null);
 

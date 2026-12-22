@@ -47,8 +47,9 @@ export function portionBase(food: FoodDraft): PortionBase {
 /**
  * The base at `factor`. Factor 1 is an exact copy of the base (so going back to 1× restores what was typed). Kcal is
  * rounded to a whole number, grams to 1 dp and quantity to 2 dp (at least 0.01); a blank or unreadable value, or a
- * quantity that is not above 0, is returned unchanged. The notes' scale is multiplied too (4 dp). Nothing is clamped
- * to the meal ranges: the server's rules judge the result on Save.
+ * quantity that is not above 0, is returned unchanged. The notes' scale is multiplied too (4 dp) and kept within 0.01 to
+ * 100, the range the server accepts. Nothing else is clamped to the meal ranges: the server's rules judge the result
+ * on Save.
  */
 export function scalePortion(
     base: PortionBase,
@@ -79,7 +80,10 @@ export function scalePortion(
         reasoningScale:
             base.reasoningScale === null
                 ? null
-                : round(base.reasoningScale * factor, 4),
+                : Math.min(
+                      100,
+                      Math.max(0.01, round(base.reasoningScale * factor, 4)),
+                  ),
     };
 }
 

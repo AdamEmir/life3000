@@ -137,7 +137,7 @@ food below 0.6 confidence. The numbers are editable and nothing is saved before 
   form's rows under the banner "AI fix: …". On a new meal the fix's draft is the meal's draft only when the form has
   none: a photo estimate keeps its own draft, so the meal stays `photo_ai` and keeps its photo; a manual or text meal
   fixed this way saves as `text_ai` (a fix has no photo). When editing a saved meal no `draft_id` is sent (it is
-  refused on edit), so the source and photo never change and the fixed rows are saved like typed ones.
+  refused on edit), so the source and photo never change and the fixed rows are saved like typed ones: they keep their AI notes but no "Check this" (confidence is only kept with a draft or on an AI meal).
 - **Routes:** `POST food.estimates.text`, `food.estimates.photo` and `food.estimates.refine` start an estimate or a fix
   (404 without a provider; 422 over the hourly limit, which a fix shares with text).
 

@@ -13,7 +13,7 @@ Pages and components: `resources/js/components/llm/`, `components/nutrition/AiMe
 - **Food, "Fix with AI":** once any row has something in it, a "Fix with AI" button asks "What should change?" (for
   example "no egg, half the rice"). The AI redoes the rows from the correction and the banner says "AI fix: …". A row
   with numbers but no name is sent without a name and the AI suggests one; a row with no name and no numbers is left
-  out (a unit alone does not count). With every row blank, the AI works from the correction alone. It works on a new
+  out (a unit alone does not count). With every row blank (or no rows), the AI works from the correction alone. It works on a new
   meal and when editing a saved one.
 - **Food, "Why these numbers":** each AI-estimated food can open short notes: the portion ("2 pieces, about 200 g")
   and one line each for kcal, protein, carbs and fat. Editing a row's name or numbers removes its notes.
