@@ -31,9 +31,33 @@ it('refuses a duplicate name', function () {
 
     $this->actingAs($user)->post(route('service-types.store'), ['name' => 'Wiper blades']);
     $this->actingAs($user)->post(route('service-types.store'), ['name' => 'Wiper blades'])
-        ->assertSessionHasErrors('name');
+        ->assertSessionHasErrors(['name' => 'This service is already in the list.']);
 
     expect($user->serviceTypes()->count())->toBe(1);
+});
+
+it('refuses a name already in the catalogue or among your types, in any case', function (string $locale, string $name, string $message) {
+    $user = User::factory()->create(['locale' => $locale]);
+    ServiceType::factory()->for($user)->create(['name' => 'Wiper blades']);
+
+    $this->actingAs($user)->post(route('service-types.store'), ['name' => $name])
+        ->assertSessionHasErrors(['name' => $message]);
+
+    expect($user->serviceTypes()->count())->toBe(1);
+})->with([
+    ['en', 'Engine oil', 'This service is already in the list.'],
+    ['en', 'engine OIL', 'This service is already in the list.'],
+    ['en', 'wiper BLADES', 'This service is already in the list.'],
+    ['ms', 'minyak enjin', 'Servis ini sudah ada dalam senarai.'],
+    ['ms', 'Engine oil', 'Servis ini sudah ada dalam senarai.'],
+]);
+
+it('allows a name another user has', function () {
+    ServiceType::factory()->for(User::factory())->create(['name' => 'Wiper blades']);
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('service-types.store'), ['name' => 'Wiper blades'])
+        ->assertSessionHasNoErrors();
 });
 
 it('deletes an unused custom type but not one in use', function () {
