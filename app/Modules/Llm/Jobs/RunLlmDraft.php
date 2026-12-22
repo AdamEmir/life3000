@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Modules\Llm\Jobs;
+
+use App\Modules\Llm\Enums\LlmDraftStatus;
+use App\Modules\Llm\Enums\LlmFailure;
+use App\Modules\Llm\Enums\LlmTask;
+use App\Modules\Llm\Exceptions\LlmException;
+use App\Modules\Llm\Models\LlmDraft;
+use App\Modules\Llm\Tasks\EstimateMealFromPhoto;
+use App\Modules\Llm\Tasks\EstimateMealFromText;
+use App\Modules\Llm\Tasks\ParseServiceReceipt;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\TimeoutExceededException;
+use Throwable;
+
+/**
+ * Runs the model call of one draft and stores the estimate or the failure on it.
+ *
+ * Carries only the draft id, so failed_jobs never holds user content. One try: the user retries from the page.
+ */
+class RunLlmDraft implements ShouldQueue
+{
+    use Queueable;
+
+    /** One try; a retry is the user's choice. */
+    public int $tries = 1;
+
+    /** Seconds before the worker kills the job: the client timeout plus 20 s, below DB_QUEUE_RETRY_AFTER (90 s). */
+    public int $timeout;
+
+    /** A killed job counts as failed, so failed() marks the draft. */
+    public bool $failOnTimeout = true;
+
+    /**
+     * Queue the run of a draft.
+     */
+    public function __construct(public readonly int $draftId)
+    {
+        $this->timeout = (int) ceil((int) config('llm.timeout_ms') / 1000) + 20;
+    }
+
+    /**
+     * Run the draft's task; nothing happens when the draft is gone or no longer pending.
+     *
+     * Failures land on the draft: an LlmException as its code, anything else reported and stored as Error. The
+     * task classes are resolved inside the try, so a missing provider (the client throws Unavailable when resolved)
+     * becomes a failed draft rather than a failed job.
+     */
+    public function handle(): void
+    {
+        $draft = LlmDraft::query()->find($this->draftId);
+
+        if ($draft === null || $draft->status !== LlmDraftStatus::Pending) {
+            return;
+        }
+
+        try {
+            $draft->markReady($this->estimate($draft));
+        } catch (LlmException $e) {
+            $draft->markFailed($e->failure);
+        } catch (Throwable $e) {
+            report($e);
+            $draft->markFailed(LlmFailure::Error);
+        }
+    }
+
+    /**
+     * Mark a draft still pending when the worker gave up on the job (Timeout when killed, else Error).
+     */
+    public function failed(?Throwable $exception): void
+    {
+        LlmDraft::query()->find($this->draftId)?->markFailed(
+            $exception instanceof TimeoutExceededException ? LlmFailure::Timeout : LlmFailure::Error,
+        );
+    }
+
+    /**
+     * Call the model for the draft's task and return the estimate as an array.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws LlmException
+     */
+    private function estimate(LlmDraft $draft): array
+    {
+        $user = $draft->user;
+
+        return match ($draft->task) {
+            LlmTask::MealText => app(EstimateMealFromText::class)
+                ->run($user, (string) $draft->input_text)
+                ->toArray(),
+            LlmTask::MealPhoto => app(EstimateMealFromPhoto::class)
+                ->run($user, (string) $draft->photo_path)
+                ->toArray(),
+            LlmTask::ServiceReceipt => app(ParseServiceReceipt::class)
+                ->run($user, (string) $draft->photo_path, $this->services($draft), $this->today($draft))
+                ->toArray(),
+        };
+    }
+
+    /**
+     * The receipt's service catalogue from the draft context (key => name).
+     *
+     * @return array<string, string>
+     */
+    private function services(LlmDraft $draft): array
+    {
+        $services = $draft->context['services'] ?? [];
+
+        return is_array($services) ? array_map('strval', $services) : [];
+    }
+
+    /**
+     * The user's today from the draft context, else today in the user's time zone.
+     */
+    private function today(LlmDraft $draft): CarbonImmutable
+    {
+        $today = $draft->context['today'] ?? null;
+
+        return is_string($today)
+            ? CarbonImmutable::createFromFormat('!Y-m-d', $today) ?? $draft->user->today()
+            : $draft->user->today();
+    }
+}

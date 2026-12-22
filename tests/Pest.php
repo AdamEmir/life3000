@@ -3,6 +3,9 @@
 use App\Models\User;
 use App\Modules\Llm\Clients\FakeLlmClient;
 use App\Modules\Llm\Clients\LlmClient;
+use App\Modules\Llm\Enums\LlmDraftStatus;
+use App\Modules\Llm\Enums\LlmTask;
+use App\Modules\Llm\Models\LlmDraft;
 use App\Modules\Nutrition\Enums\MealType;
 use App\Modules\Nutrition\Models\Meal;
 use App\Modules\Vehicles\Models\ServiceType;
@@ -121,4 +124,21 @@ function fakeLlm(): FakeLlmClient
     app()->instance(LlmClient::class, $fake);
 
     return $fake;
+}
+
+/**
+ * A finished AI estimate draft of the user, started now.
+ *
+ * @param  array<string, mixed>  $result
+ */
+function readyDraft(User $user, LlmTask $task, array $result, ?string $photoPath = null): LlmDraft
+{
+    return LlmDraft::factory()->for($user)->create([
+        'task' => $task,
+        'status' => LlmDraftStatus::Ready,
+        'input_text' => $task === LlmTask::MealText ? '2 roti canai' : null,
+        'photo_path' => $photoPath,
+        'result' => $result,
+        'started_at' => now(),
+    ]);
 }

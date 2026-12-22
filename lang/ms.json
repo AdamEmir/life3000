@@ -413,5 +413,6 @@
     "No food found in this photo. Try another one.": "No food found in this photo. Try another one.",
     "No service found on this receipt. Try a clearer photo.": "No service found on this receipt. Try a clearer photo.",
     "The AI service isn't available right now. Try again later, or enter it yourself.": "The AI service isn't available right now. Try again later, or enter it yourself.",
-    "Also on the receipt:": "Also on the receipt:"
+    "Also on the receipt:": "Also on the receipt:",
+    "You've reached the limit of AI estimates for now. Try again in :minutes min.": "You've reached the limit of AI estimates for now. Try again in :minutes min."
 }

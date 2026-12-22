@@ -2,16 +2,18 @@
 
 namespace App\Modules\Llm;
 
+use App\Models\User;
 use App\Modules\Llm\Clients\FakeLlmClient;
 use App\Modules\Llm\Clients\LlmClient;
 use App\Modules\Llm\Clients\OpenAiCompatibleClient;
 use App\Modules\Llm\Console\LlmSmokeCommand;
 use App\Modules\Llm\Enums\LlmFailure;
 use App\Modules\Llm\Exceptions\LlmException;
+use App\Modules\Llm\Services\PhotoStore;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Binds the LlmClient for the configured driver.
+ * Binds the LlmClient for the configured driver and removes a deleted account's photos.
  */
 class LlmServiceProvider extends ServiceProvider
 {
@@ -33,10 +35,13 @@ class LlmServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the smoke command when running in console.
+     * Delete every photo of a deleted account (its drafts go with the users row through the foreign key), and
+     * register the smoke command when running in console.
      */
     public function boot(): void
     {
+        User::deleted(fn (User $user) => $this->app->make(PhotoStore::class)->deleteAllFor($user->id));
+
         if ($this->app->runningInConsole()) {
             $this->commands([LlmSmokeCommand::class]);
         }
