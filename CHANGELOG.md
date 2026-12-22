@@ -6,6 +6,18 @@ for how releases are made.
 
 ## [Unreleased]
 
+### Added
+
+- Car (M3): add cars with their odometer, then log odometer readings and service visits. Each visit records the
+  services done, the costs in ringgit, the workshop and notes.
+- A service catalogue (engine oil, filters, tyres, brakes, battery, aircond and more) with default intervals, per-car
+  schedules you can change, and your own service types.
+- What is due: each service is due by km or by date, whichever comes first. The km limit gets an estimated date
+  from your average km per day, and each service has a status badge (Overdue, Due soon, OK, No record yet).
+- The Today page shows the most urgent car service across your cars.
+- Odometer values must fit the car's history, so a typo such as 4,500 for 45,000 is refused with the conflicting
+  reading named. Thousands separators and ringgit amounts such as `RM 1,250.50` are read as typed.
+
 ## [0.1.1] - 2026-12-21
 
 ### Fixed

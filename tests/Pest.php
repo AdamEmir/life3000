@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\User;
+use App\Modules\Vehicles\Models\ServiceType;
+use App\Modules\Vehicles\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +50,33 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * A catalogue service type by its key (e.g. engine_oil).
+ */
+function catalogueType(string $key): ServiceType
+{
+    return ServiceType::catalogue()->where('key', $key)->firstOrFail();
+}
+
+/**
+ * A car of the user that tracks engine oil every 10,000 km / 6 months, with a reading and, optionally, an engine-oil
+ * service.
+ *
+ * @param  array{0: string, 1: int}|null  $lastOil  [date, km] of the last engine-oil service
+ */
+function carWithOil(User $user, string $readOn, int $km, ?array $lastOil = null, string $name = 'Myvi'): Vehicle
+{
+    $vehicle = Vehicle::factory()->for($user)->create(['name' => $name]);
+    $oil = catalogueType('engine_oil');
+    $vehicle->schedules()->create(['service_type_id' => $oil->id, 'interval_km' => 10000, 'interval_months' => 6]);
+    $vehicle->odometerReadings()->create(['read_on' => $readOn, 'km' => $km]);
+
+    if ($lastOil !== null) {
+        $vehicle->serviceRecords()->create(['serviced_on' => $lastOil[0], 'odometer_km' => $lastOil[1]])
+            ->items()->create(['service_type_id' => $oil->id]);
+    }
+
+    return $vehicle;
 }

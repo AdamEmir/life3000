@@ -18,15 +18,7 @@ export type WeightEntry = {
 
 export type WeightRange = '1m' | '3m' | '1y' | 'all';
 
-/** Laravel's paginator envelope (its own snake_case keys); only the rows are camelCase DTOs. */
-export type Paginated<T> = {
-    data: T[];
-    current_page: number;
-    last_page: number;
-    total: number;
-    prev_page_url: string | null;
-    next_page_url: string | null;
-};
+export type { Paginated } from './pagination';
 
 /** As serialised by App\Modules\Weight\Data\LatestWeight. */
 export type LatestWeight = { date: string; weightKg: number };

@@ -1,4 +1,5 @@
-import { House, Scale, Settings } from '@lucide/vue';
+import { Car, House, Scale, Settings } from '@lucide/vue';
+import { index as vehiclesIndex } from '@/actions/App/Modules/Vehicles/Http/Controllers/VehicleController';
 import { index as weightIndex } from '@/actions/App/Modules/Weight/Http/Controllers/WeightEntryController';
 import { dashboard } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
@@ -14,6 +15,7 @@ export function mainNavItems(): NavItem[] {
     return [
         { title: 'Today', href: dashboard(), icon: House },
         { title: 'Weight', href: weightIndex(), icon: Scale },
+        { title: 'Car', href: vehiclesIndex(), icon: Car },
         { title: 'Settings', href: editProfile(), icon: Settings },
     ];
 }
