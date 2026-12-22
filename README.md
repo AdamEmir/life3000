@@ -100,6 +100,8 @@ The full product design is in [`docs/superpowers/specs/2026-12-21-life3000-desig
 
 ## Architecture
 
+The full rules are in [`docs/architecture.md`](docs/architecture.md).
+
 Features live in self-contained modules under `app/Modules`, each with its own routes, models, requests, DTOs and
 services. `App\Modules\ModuleServiceProvider` loads each module's `routes.php`, and every module declares its own
 middleware.
@@ -169,8 +171,8 @@ npm run build
 composer dev                    # app server, queue worker and Vite with hot reload
 ```
 
-With Herd, the site is served at `https://life3000.test` (`herd secure life3000` enables HTTPS). Service workers
-and Inertia history encryption need a secure context, so use HTTPS when testing the PWA.
+With Herd, the site is served at `http://life3000.test`. Service workers and Inertia history encryption need a secure
+context, so to test the PWA locally, enable HTTPS with `herd secure life3000` and set `APP_URL` to `https://`.
 
 With `MAIL_MAILER=log`, verification and password-reset links are written to `storage/logs/laravel.log`.
 
@@ -251,6 +253,7 @@ To report a security issue, contact the maintainer privately rather than opening
 
 | Document                                                               | Contents                                            |
 | ---------------------------------------------------------------------- | --------------------------------------------------- |
+| [`docs/architecture.md`](docs/architecture.md)                         | Structure, rules for new code, decisions            |
 | [`docs/features/weight.md`](docs/features/weight.md)                   | Weight log, trend calculation, ranges               |
 | [`docs/features/profile-targets.md`](docs/features/profile-targets.md) | Body profile and target formula                     |
 | [`docs/features/ui-motion.md`](docs/features/ui-motion.md)             | Motion tokens, effects and reduced-motion behaviour |
