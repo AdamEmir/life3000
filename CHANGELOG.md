@@ -17,6 +17,9 @@ for how releases are made.
 - The Today page shows the most urgent car service across your cars.
 - Odometer values must fit the car's history, so a typo such as 4,500 for 45,000 is refused with the conflicting
   reading named. Thousands separators and ringgit amounts such as `RM 1,250.50` are read as typed.
+- A landing page at `/` in place of the starter page: what Life3000 does, with screenshots, what is coming next and
+  how to install it on a phone. Guests can switch it between English and Bahasa Melayu; signed-in visitors get a
+  button back into the app.
 
 ## [0.1.1] - 2026-12-21
 
