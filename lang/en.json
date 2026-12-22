@@ -4,7 +4,6 @@
     "2FA recovery codes": "2FA recovery codes",
     "3M": "3M",
     "7-day average": "7-day average",
-    ":days days late": ":days days late",
     ":km a day": ":km a day",
     ":km left": ":km left",
     ":km over": ":km over",
@@ -129,8 +128,6 @@
     "Every (km)": "Every (km)",
     "Every (months)": "Every (months)",
     "Every :km": "Every :km",
-    "Every :km or :months months": "Every :km or :months months",
-    "Every :months months": "Every :months months",
     "Fat (g)": "Fat (g)",
     "Female": "Female",
     "Forgot password": "Forgot password",
@@ -349,5 +346,8 @@
     "login using a recovery code": "login using a recovery code",
     "login using an authentication code": "login using an authentication code",
     "or you can": "or you can",
-    "or, enter the code manually": "or, enter the code manually"
+    "or, enter the code manually": "or, enter the code manually",
+    "{1} :count day late|[2,*] :count days late": "{1} :count day late|[2,*] :count days late",
+    "{1} Every :count month|[2,*] Every :count months": "{1} Every :count month|[2,*] Every :count months",
+    "{1} Every :km or :count month|[2,*] Every :km or :count months": "{1} Every :km or :count month|[2,*] Every :km or :count months"
 }

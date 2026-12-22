@@ -12,7 +12,7 @@ import type { ServiceRecord, ServiceType } from '@/types/vehicles';
 
 /**
  * Log or edit a visit: date, km, the services done (tracked ones listed first, the rest behind "Show all
- * services"), an optional cost per service, workshop, total and notes.
+ * services"; a checked one is always listed), an optional cost per service, workshop, total and notes.
  */
 const props = defineProps<{
     vehicleId: number;
@@ -58,9 +58,30 @@ const showAll = ref(
     others.value.some((t) => picks[t.id]?.checked) ||
         tracked.value.length === 0,
 );
+// Services outside the tracked list that were checked when the list was collapsed: they stay listed, so an
+// unchecked one does not vanish from under the user's focus.
+const kept = ref<number[]>([]);
+// Collapsed, the list still shows every checked service: whatever will be sent, and its errors, is on screen.
 const visible = computed(() =>
-    showAll.value ? [...tracked.value, ...others.value] : tracked.value,
+    showAll.value
+        ? [...tracked.value, ...others.value]
+        : [
+              ...tracked.value,
+              ...others.value.filter(
+                  (t) => picks[t.id]?.checked || kept.value.includes(t.id),
+              ),
+          ],
 );
+
+function toggleShowAll() {
+    if (showAll.value) {
+        kept.value = others.value
+            .filter((t) => picks[t.id]?.checked)
+            .map((t) => t.id);
+    }
+
+    showAll.value = !showAll.value;
+}
 
 const form = useForm({
     serviced_on: props.record?.servicedOn ?? props.today,
@@ -188,7 +209,7 @@ function submit() {
                 variant="ghost"
                 class="h-11 px-3"
                 :aria-expanded="showAll"
-                @click="showAll = !showAll"
+                @click="toggleShowAll"
             >
                 {{
                     showAll

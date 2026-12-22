@@ -22,6 +22,7 @@ import {
 } from 'vue';
 import { Line } from 'vue-chartjs';
 import { Skeleton } from '@/components/ui/skeleton';
+import { spreadTicks } from '@/lib/chartTicks';
 import { formatDate, formatKg } from '@/lib/format';
 import { easeOut, MOTION_MS, prefersReducedMotion } from '@/lib/motion';
 import type { WeightPoint } from '@/types/weight';
@@ -159,6 +160,9 @@ watch(
     },
 );
 
+// Room each x-axis date label needs: "30 Sep" / "30 Ogo" is about 40 px wide in the default 12 px font.
+const MIN_TICK_GAP_PX = 56;
+
 function cssColor(name: string): string {
     return getComputedStyle(document.documentElement)
         .getPropertyValue(name)
@@ -267,6 +271,24 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
                     ? { min: firstDay - 3, max: lastDay + 3 }
                     : {}),
                 grid: { color: grid },
+                // Chart.js steps the ticks evenly from the first day and then adds the last day, so the tick
+                // before it can land a few days away and the two labels overlap ("Dec 13Dec 22"). Drop any
+                // inner tick closer than a label's width to its neighbour; the range's ends always stay.
+                afterBuildTicks: (axis) => {
+                    if (axis.width <= 0 || axis.max <= axis.min) {
+                        return;
+                    }
+
+                    const minGap =
+                        (MIN_TICK_GAP_PX * (axis.max - axis.min)) / axis.width;
+                    const kept = spreadTicks(
+                        axis.ticks.map((tick) => tick.value),
+                        minGap,
+                    );
+                    axis.ticks = axis.ticks.filter((tick) =>
+                        kept.includes(tick.value),
+                    );
+                },
                 ticks: {
                     color: text,
                     maxTicksLimit: 5,
