@@ -47,6 +47,7 @@ hard-codes a URL.
 app/
 ├── Modules/                     one folder per feature (the default home for new code)
 │   ├── ModuleServiceProvider.php   loads every Modules/*/routes.php
+│   ├── Insights/                weekly insights and chat over a user's own logs
 │   ├── Llm/                     AI estimates: provider client, drafts, photos, usage log
 │   ├── Nutrition/               meals, foods, saved foods, daily totals against targets
 │   ├── Profile/                 body stats, daily targets
@@ -248,6 +249,7 @@ policy.
 | LLM                                  | `app/Modules/Llm`: `LlmClient` (OpenAI-compatible or fake), `config/llm.php`, queued `RunLlmDraft`, the `llm_drafts` and `llm_requests` tables. See [AI logging](features/llm.md).                                             |
 | Photos                               | `PhotoStore` on `config('llm.photo_disk')`, in `users/{id}/…`; served by owner-checked routes, deleted with their owner.                                                                                                       |
 | Reminders                            | `app/Modules/Reminders`: `ReminderSource` classes listed in `config/reminders.php`, `ReminderDispatcher` run by `reminders:dispatch` every 15 minutes, send-once log `sent_reminders`. See [Reminders](features/reminders.md). |
+| Insights                             | `app/Modules/Insights`: `insights` and `chat_messages` tables, `insights:generate` hourly, queued `GenerateWeeklyInsightJob` and `AnswerChatJob`, `WeeklyInsightReady` push. See [Insights](features/insights.md).             |
 | Web push                             | `laravel-notification-channels/webpush` with VAPID keys (`VAPID_*`), `push_subscriptions`, queued `ReminderNotification`, `sw.js` push and click handlers, Settings → Notifications.                                           |
 | PWA                                  | `public/manifest.webmanifest`, `public/sw.js`, `public/offline.html`, `lib/registerServiceWorker.ts`                                                                                                                           |
 
@@ -283,12 +285,12 @@ Using `Vehicles` (M3) as the example:
 9. Feature tests, including "another user's vehicle → 404".
 10. `docs/features/vehicles.md`, and README and CHANGELOG entries under `[Unreleased]`.
 
-## 10. Built and planned architecture (M4–M7)
+## 10. Built architecture (M4–M7)
 
-Vehicles (M3), Nutrition (M4), the LLM layer (M5) and Reminders (M6) are built; see [Vehicles](features/vehicles.md),
-[Nutrition](features/nutrition.md), [AI logging](features/llm.md) and [Reminders](features/reminders.md). The rest
-follow the same rules. The shapes below are the plan from the
-[product design](superpowers/specs/2026-12-21-life3000-design.md); only M7 is not yet code.
+Vehicles (M3), Nutrition (M4), the LLM layer (M5), Reminders (M6) and Insights (M7) are built; see
+[Vehicles](features/vehicles.md), [Nutrition](features/nutrition.md), [AI logging](features/llm.md),
+[Reminders](features/reminders.md) and [Insights](features/insights.md). The shapes below started as the plan in the
+[product design](superpowers/specs/2026-12-21-life3000-design.md).
 
 - **Nutrition (M4, built):** meals and meal items, saved foods, and daily totals compared with `DailyTargets`
   (`DailyTotals`, `FoodDiary`). `MealWriter::create(User, MealInput)` with a `MealSource` is the single entry point for
@@ -315,8 +317,13 @@ follow the same rules. The shapes below are the plan from the
       several new reminders of one type become one summary push; a changed due state re-arms the reminder.
     - Queued `ReminderNotification`s go out through the web push channel (VAPID) in the user's language
       (`preferredLocale()`); `sw.js` shows them and opens the link only if it stays on the app's origin.
-- **Insights (M7):** a weekly queued job and a chat. The LLM gets a compact summary of the user's own data, never raw
-  dumps.
+- **Insights (M7, built), `app/Modules/Insights`:**
+    - `insights` (one row per user and local week) and `chat_messages` carry their own status, written by the queued
+      `GenerateWeeklyInsightJob` and `AnswerChatJob` through the M5 `LlmCaller`.
+    - `insights:generate` runs hourly; `WeeklyInsights` claims a week with a unique key and its queued job.
+      `InsightContext` builds compact summaries (numbers, dates, targets, service statuses; no meal names).
+    - `WeeklyInsightReady` is the fourth `ReminderSource`. The page polls by Inertia partial reload.
+    - See [Insights](features/insights.md).
 
 ## 11. Decisions
 
@@ -347,3 +354,7 @@ follow the same rules. The shapes below are the plan from the
 | Reminder preferences as rows by type                      | A new type needs no migration; no row means the source's defaults                                                                                                        | Never                                                                |
 | Push endpoints limited to known push services             | A subscribe request names the URL the server will POST to, so only https hosts of real push services pass                                                                | A new push service appears                                           |
 | Logout unsubscribes this browser                          | A shared phone must not receive the last user's reminders                                                                                                                | Never                                                                |
+| Insight and chat rows carry their own status (no drafts)  | The insight or answer is the stored product, so its own row holds pending, ready or failed; no copy step and no 24 h prune                                               | Never                                                                |
+| A week claimed by a unique key with its queued job        | `INSERT … ON CONFLICT DO NOTHING` on `(user, period_start)` in the transaction that queues the job, so no run writes a week twice                                        | Never                                                                |
+| Polling by Inertia partial reload, no new JSON endpoints  | The page reloads only its `thisWeek` and `chat` props every 2 s while something is pending; every write stays an Inertia form visit                                      | Answers stream over websockets                                       |
+| Summaries, never raw rows or meal names, in prompts       | Numbers, dates and statuses are enough for coaching, and a model never sees what the user typed about their meals                                                        | Never                                                                |

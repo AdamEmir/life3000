@@ -6,7 +6,7 @@ for how releases are made.
 
 ## [Unreleased]
 
-Milestone M5 (AI logging) and Milestone M6 (Reminders).
+Milestone M5 (AI logging), Milestone M6 (Reminders) and Milestone M7 (Insights).
 
 ### Added
 
@@ -27,6 +27,19 @@ Milestone M5 (AI logging) and Milestone M6 (Reminders).
 - Optional weigh-in and food-log nudges at a time you choose, sent only on days you haven't logged yet.
 - Tapping a notification opens the matching page, and logging out turns notifications off for that browser.
 - [Reminders](docs/features/reminders.md) documents the engine, setup and the production checklist.
+- Insights (M7): a weekly AI insight on Monday morning about last week's food, weight and car logs (a headline, a few
+  observations and a suggestion), written once logs exist on at least 3 days, with "Try again" when it fails.
+- Insights page: this week's insight, the chat, then earlier insights (up to 12, collapsed).
+- Chat over your own logs: ask a question and get a plain-text answer, with Cancel, Try again and Clear chat.
+  Enter sends on a computer; on a phone Enter adds a line and Send sends. Limited to 30 a hour.
+- Today shows a "This week's insight" card that links to Insights.
+- A push "Your weekly insight is ready" that never carries the insight's text. Turn it off in Settings → Notifications.
+- Meal photos and receipt scans accept any common image format and PDF.
+- [Insights](docs/features/insights.md) documents the flow, safety rules, settings and local testing.
+
+### Changed
+
+- New navy and mauve palette, softer dark mode and rounded controls.
 
 ## [0.3.0] - 2026-12-22
 

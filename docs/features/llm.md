@@ -147,6 +147,22 @@ Decisions made while building, which differ from the plan:
     and server).
 17. **Meal notes are stored** per food (`meal_items.ai_reasoning`), so they show again when a saved meal is edited.
 
+## Insights tasks (M7)
+
+Two more tasks use the same caller and are logged in `llm_requests`; see [Insights](insights.md).
+
+| Task             | Model key                                 | Limit                                               |
+| ---------------- | ----------------------------------------- | --------------------------------------------------- |
+| `weekly_insight` | `LLM_MODEL_INSIGHTS`, else `OLLAMA_MODEL` | 3 per user per 24 hours (`limit_windows`, 86,400 s) |
+| `chat`           | `LLM_MODEL_CHAT`, else `OLLAMA_MODEL`     | 30 per user per hour                                |
+
+- **`LlmLimiter`** counts a task's calls per user over its window (`limits`, and `limit_windows` for a task whose
+  window is not one hour). A refused chat retry does not count.
+- **Messages** gain an `assistant` role (`LlmMessage::assistant()`) for the chat history.
+- **The fake** answers both tasks; an input is failed when the newest user message contains `[fail]`.
+- **Smoke:** `llm:smoke --insight --user=<id>` writes a weekly insight and `llm:smoke --chat="…" --user=<id>` answers a
+  question from that user's logs; nothing is stored but the `llm_requests` rows. Run by the developer only.
+
 ## Running it
 
 The estimates run in the queue, so a worker must be running. In development `composer dev` already runs
@@ -164,7 +180,7 @@ deletes drafts, and so their typed text, results and unsaved photos, after 24 ho
 To try it without a provider, set `LLM_DRIVER=fake` (and `LLM_FAKE_DELAY_MS=4000` to see the waiting state) in a local
 `.env`: it answers canned meals, fixes and receipts, and an input containing `[fail]` fails (a fix too).
 
-`php artisan llm:smoke --text="2 roti canai" [--fix="only one roti"] [--photo=path] [--receipt=path]` runs each task once against the real
+`php artisan llm:smoke --text="2 roti canai" [--fix="only one roti"] [--photo=path] [--receipt=path] [--insight --user=<id>] [--chat="…" --user=<id>]` runs each task once against the real
 provider and prints the results. It is manual and never runs in CI.
 
 ## Tests

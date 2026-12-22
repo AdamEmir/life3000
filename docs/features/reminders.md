@@ -15,6 +15,9 @@ turns notifications on for. Module: `app/Modules/Reminders`; page: `resources/js
   minutes per user; beyond that the page shows a message under the button.
 - **Car service reminders** (default on). One push when a service becomes due soon (within 1,000 km or 30 days) and
   another if it becomes overdue. Logging the service re-arms the reminder for the next due date.
+- **Weekly insight** (default on). One push when this week's insight is ready ("Your weekly insight is ready"); it
+  opens Insights. The text is fixed and never contains the insight itself (a lock screen is readable by anyone). See
+  [Insights](insights.md).
 - **Weigh-in reminder** (default off, 07:00) and **Food log reminder** (default off, 20:00). A daily nudge at the time
   the user picks (on a quarter hour), sent only on days without a weight entry or any meal. Choices are saved with
   Save in the Reminders form.
@@ -38,6 +41,9 @@ turns notifications on for. Module: `app/Modules/Reminders`; page: `resources/js
   (`/^[a-z][a-z0-9_]{1,39}$/`), a `kind()` (`Event` or `Nudge`), a translated label and description, its defaults
   (`defaultEnabled()`, `defaultTime()`), `due(User, localNow)` returning `Reminder` objects, and `summary()` for several
   at once. Sources live in the module that owns the data (`<Module>/Reminders/`); the engine imports none of them.
+- **Sources** (`config/reminders.php`): `ServiceDueReminders`, `WeighInNudge`, `MealLogNudge` and, from M7,
+  `WeeklyInsightReady` (an Event, type `weekly_insight`, subject `insight:{id}`, due key the week's Monday, only for
+  an insight that became ready within `insights.push_within_days` days; several fresh ones are announced as one).
 - **Registry.** `ReminderRegistry` builds the sources listed in `config/reminders.php` (`sources`, in Settings order)
   and checks them: each class must implement `ReminderSource`, every type key must be well formed and unique,
   otherwise it throws a `LogicException`.
