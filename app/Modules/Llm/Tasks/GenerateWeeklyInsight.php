@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Modules\Llm\Tasks;
+
+use App\Models\User;
+use App\Modules\Llm\Data\LlmMessage;
+use App\Modules\Llm\Data\WeeklyInsightBody;
+use App\Modules\Llm\Enums\LlmFailure;
+use App\Modules\Llm\Enums\LlmTask;
+use App\Modules\Llm\Exceptions\LlmException;
+use App\Modules\Llm\Services\LlmCaller;
+
+/**
+ * Writes the short review of one week from the summary of the user's logs (InsightContext::forWeek).
+ *
+ * The summary reaches the model as data; the answer is cleaned to plain text and cut to length.
+ */
+class GenerateWeeklyInsight
+{
+    public const PROMPT = InsightPrompt::SAFETY
+        .' Write a short review of the week in the data. Answer JSON only, exactly this shape:'."\n"
+        .InsightPrompt::WEEKLY_SHAPE."\n"
+        .'headline: one sentence, under 120 characters. '
+        .'observations: 2 to 4, each about one area, under 280 characters, using numbers from the data. '
+        .'suggestion: one small, concrete thing to try next week, under 200 characters. '
+        .'Plain text, no markdown. Write every text in ';
+
+    public function __construct(private readonly LlmCaller $caller) {}
+
+    /**
+     * Write the insight of the week in the user's language.
+     *
+     * @param  array<string, mixed>  $context  The week's summary
+     * @param  string  $locale  en or ms
+     *
+     * @throws LlmException NothingFound when the answer has no headline or observation, or any client failure
+     */
+    public function run(?User $user, array $context, string $locale): WeeklyInsightBody
+    {
+        $json = $this->caller->json($user, LlmTask::WeeklyInsight, [
+            LlmMessage::system(self::PROMPT.InsightPrompt::language($locale).'.'),
+            LlmMessage::user("Data from my logs for the week (JSON):\n"
+                .json_encode($context, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)),
+        ]);
+
+        return WeeklyInsightBody::fromModelJson($json) ?? throw LlmException::of(LlmFailure::NothingFound);
+    }
+}

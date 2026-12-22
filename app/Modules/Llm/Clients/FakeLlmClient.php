@@ -12,7 +12,8 @@ use App\Modules\Llm\Exceptions\LlmException;
 /**
  * Canned answers for local development and tests; never touches the network.
  *
- * Queue one-off answers with respondWith() / failWith(); a user message containing "[fail]" fails for manual QA.
+ * Queue one-off answers with respondWith() / failWith(); a newest user message containing "[fail]" fails for manual
+ * QA (only the newest, so an old chat message does not fail every later answer).
  */
 final class FakeLlmClient implements LlmClient
 {
@@ -53,7 +54,7 @@ final class FakeLlmClient implements LlmClient
     }
 
     /**
-     * Answer from the queue, else fail on "[fail]", else with the task's canned answer.
+     * Answer from the queue, else fail on "[fail]" in the newest user message, else with the task's canned answer.
      *
      * @param  list<LlmMessage>  $messages
      *
@@ -75,10 +76,11 @@ final class FakeLlmClient implements LlmClient
             return $next;
         }
 
-        foreach ($messages as $message) {
-            if ($message->role === 'user' && str_contains($message->text, '[fail]')) {
-                throw LlmException::of(LlmFailure::Unavailable);
-            }
+        $users = array_filter($messages, fn (LlmMessage $message): bool => $message->role === 'user');
+        $newest = end($users);
+
+        if ($newest !== false && str_contains($newest->text, '[fail]')) {
+            throw LlmException::of(LlmFailure::Unavailable);
         }
 
         return new LlmResponse($this->canned($options->task), 'fake', 100, 200);
@@ -101,6 +103,8 @@ final class FakeLlmClient implements LlmClient
                 'items' => [['service' => 'engine_oil', 'cost' => 120], ['service' => 'oil_filter', 'cost' => 25]],
                 'other' => ['Labour 40.00'],
             ], JSON_THROW_ON_ERROR),
+            LlmTask::WeeklyInsight => '{"headline":"Protein was short on most days, and your weight trend kept going down.","observations":[{"area":"food","text":"You logged food on 5 of 7 days and averaged 1,850 kcal, close to your 2,000 kcal target."},{"area":"food","text":"Protein averaged 82 g a day, under your 120 g target on 4 of the 5 logged days."},{"area":"weight","text":"Your 7-day average fell 0.4 kg this week, a steady pace."}],"suggestion":"Add a protein food to breakfast, like eggs or tofu, on at least 4 days next week."}',
+            LlmTask::Chat => '{"answer":"From your logs, protein averaged about 82 g a day over the last 30 days, under your 120 g target.\n\n- Add eggs or tofu to breakfast\n- Pick grilled chicken or fish at lunch"}',
         };
     }
 }

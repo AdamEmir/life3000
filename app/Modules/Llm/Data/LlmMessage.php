@@ -8,7 +8,7 @@ namespace App\Modules\Llm\Data;
 final readonly class LlmMessage
 {
     /**
-     * @param  string  $role  system or user
+     * @param  string  $role  system, user or assistant
      * @param  string  $text  The message text
      * @param  string|null  $imageDataUrl  A data: URL of the image, user messages only
      */
@@ -32,6 +32,14 @@ final readonly class LlmMessage
     public static function user(string $text, ?string $imageDataUrl = null): self
     {
         return new self('user', $text, $imageDataUrl);
+    }
+
+    /**
+     * An earlier answer of the model, for a chat history.
+     */
+    public static function assistant(string $text): self
+    {
+        return new self('assistant', $text);
     }
 
     /**
