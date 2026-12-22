@@ -32,6 +32,8 @@ class ReminderNotification extends Notification implements ShouldQueue
     ) {}
 
     /**
+     * The channels this reminder goes out on: web push only.
+     *
      * @return array<int, class-string>
      */
     public function via(object $notifiable): array

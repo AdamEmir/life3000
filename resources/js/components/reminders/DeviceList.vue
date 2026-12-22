@@ -20,6 +20,8 @@ import type { PushDevice } from '@/types/reminders';
  */
 const props = defineProps<{
     devices: PushDevice[];
+    /** Push keys are set on this server; without them a test cannot be sent. */
+    canTest: boolean;
     thisDeviceId: number | null;
     /** This device is being turned on or off; its Remove waits until that is done. */
     busy: boolean;
@@ -136,7 +138,7 @@ function sendTest() {
             <Button
                 type="button"
                 variant="outline"
-                :disabled="devices.length === 0 || testing"
+                :disabled="devices.length === 0 || !canTest || testing"
                 :aria-busy="testing ? 'true' : undefined"
                 :aria-describedby="
                     testError ? 'test-hint test-error' : 'test-hint'
@@ -152,7 +154,11 @@ function sendTest() {
                 {{ $t('Send a test notification') }}
             </Button>
             <p id="test-hint" class="text-sm text-muted-foreground">
-                {{ $t('Sent to all your devices.') }}
+                {{
+                    canTest
+                        ? $t('Sent to all your devices.')
+                        : $t("Notifications aren't set up on this server yet.")
+                }}
             </p>
             <InputError
                 id="test-error"

@@ -178,7 +178,8 @@ function pushDevice(User $user, ?string $endpoint = null): PushSubscription
 
     return $user->updatePushSubscription(
         $endpoint ?? 'https://fcm.googleapis.com/fcm/send/'.Str::random(24),
-        base64Url("\x04".$ec['x'].$ec['y']),
+        // openssl drops leading zero bytes, so pad each coordinate back to 32 bytes.
+        base64Url("\x04".str_pad($ec['x'], 32, "\0", STR_PAD_LEFT).str_pad($ec['y'], 32, "\0", STR_PAD_LEFT)),
         base64Url(random_bytes(16)),
         'aes128gcm',
     );

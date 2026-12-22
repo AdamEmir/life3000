@@ -78,15 +78,15 @@ Milestones 1–6 (foundation, weight, vehicles, nutrition, AI logging and remind
 
 ## Roadmap
 
-| Milestone | Scope                                                                                           | Status  |
-| --------- | ----------------------------------------------------------------------------------------------- | ------- |
-| M1        | Foundation: auth, EN/BM, time zones, app shell, PWA, body profile and targets, Today            | ✅ Done |
-| M2        | Weight log, trend chart, history                                                                | ✅ Done |
-| M3        | Vehicles: odometer, service schedules, service records, next service due by km or date          | ✅ Done |
-| M4        | Nutrition: meals, food items, saved foods, daily totals against targets                         | ✅ Done |
-| M5        | LLM layer: meal from text, meal from photo, receipt scan (provider-agnostic, OpenAI-compatible) | ✅ Done |
-| M6        | Reminders: web push for services due and optional logging nudges                                | ✅ Done |
-| M7        | Insights: weekly summary and chat over your own data                                            | Planned |
+| Milestone | Scope                                                                                           | Status                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| M1        | Foundation: auth, EN/BM, time zones, app shell, PWA, body profile and targets, Today            | ✅ Done                                                                                                              |
+| M2        | Weight log, trend chart, history                                                                | ✅ Done                                                                                                              |
+| M3        | Vehicles: odometer, service schedules, service records, next service due by km or date          | ✅ Done                                                                                                              |
+| M4        | Nutrition: meals, food items, saved foods, daily totals against targets                         | ✅ Done                                                                                                              |
+| M5        | LLM layer: meal from text, meal from photo, receipt scan (provider-agnostic, OpenAI-compatible) | ✅ Done                                                                                                              |
+| M6        | Reminders: web push for services due and optional logging nudges                                | ✅ Done (the real-device push test is still pending, see [`docs/features/reminders.md`](docs/features/reminders.md)) |
+| M7        | Insights: weekly summary and chat over your own data                                            | Planned                                                                                                              |
 
 The full product design is in [`docs/superpowers/specs/2026-12-21-life3000-design.md`](docs/superpowers/specs/2026-12-21-life3000-design.md).
 
@@ -120,12 +120,12 @@ app/
 │   │   └── routes.php
 │   ├── Nutrition/      meals, foods, saved foods, daily totals (DailyTotals, FoodDiary, MealWriter)
 │   │   └── …same layout
+│   ├── Reminders/      web push devices, preferences, the dispatcher (ReminderSource classes live in each module's Reminders/)
+│   │   └── …same layout
 │   ├── Vehicles/       cars, odometer, service catalogue, schedules, records (NextServiceCalculator)
 │   │   └── …same layout, plus Rules/
 │   └── Weight/         weight entries, 7-day trend (WeightTrend), ranges
 │       └── …same layout
-│   ├── Reminders/      web push devices, preferences, the dispatcher (ReminderSource classes live in each module's Reminders/)
-│   │   └── …same layout
 ├── Data/               shared DTOs (e.g. AuthUser)
 └── Http/Controllers/   Today, settings
 resources/js/

@@ -11,6 +11,11 @@ use NotificationChannels\WebPush\Events\NotificationFailed;
  */
 class LogPushFailure
 {
+    /**
+     * Writes one warning for the failed push.
+     *
+     * @param  NotificationFailed  $event  The failure reported by the web push channel.
+     */
     public function handle(NotificationFailed $event): void
     {
         $reason = preg_replace('#https?://\S+#i', '[url]', $event->report->getReason()) ?? '';

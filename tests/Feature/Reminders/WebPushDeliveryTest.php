@@ -51,6 +51,7 @@ it('removes a device the push service reports gone', function (int $status) {
         $a->endpoint => Http::response('', $status),
         $b->endpoint => Http::response('', 201),
     ]);
+    Log::spy(); // the expected "Web push failed" warning must not land in the real log file
 
     $this->user->notify(deliveryNotification());
 

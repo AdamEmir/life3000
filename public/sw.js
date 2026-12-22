@@ -87,7 +87,9 @@ function safePath(url) {
         if (
             typeof url === 'string' &&
             url.startsWith('/') &&
-            resolved.origin === self.location.origin
+            resolved.origin === self.location.origin &&
+            // "/..//evil.com" resolves to "//evil.com", which a later resolve would read as another host.
+            !resolved.pathname.startsWith('//')
         ) {
             return resolved.pathname + resolved.search + resolved.hash;
         }
