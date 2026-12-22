@@ -184,7 +184,7 @@ With Herd, the site is served at `http://life3000.test`. Service workers and Ine
 context, so to test the PWA locally, enable HTTPS with `herd secure life3000` and set `APP_URL` to `https://`.
 
 AI estimates run in the queue, so the queue listener started by `composer dev` must be running (in production:
-`php artisan queue:work --tries=1 --timeout=90`). Without `OLLAMA_BASE_URL` the AI features are hidden in production; in
+`php artisan queue:work --tries=1 --timeout=85`). Without `OLLAMA_BASE_URL` the AI features are hidden in production; in
 local development `LLM_DRIVER=fake` answers with canned results.
 
 With `MAIL_MAILER=log`, verification and password-reset links are written to `storage/logs/laravel.log`.
@@ -234,8 +234,8 @@ A production checklist:
     php artisan migrate --force
     php artisan config:cache && php artisan route:cache && php artisan view:cache
     ```
-4. Run a queue worker (`php artisan queue:work`). From M6 onwards, also run the scheduler (`php artisan schedule:run`
-   every minute).
+4. Run a queue worker (`php artisan queue:work --tries=1 --timeout=85`) and the scheduler (`php artisan schedule:run`
+   every minute); M5 uses it to prune AI drafts (typed text, results, unsaved photos) daily after 24 hours.
 
 **Supabase.** Supabase works as the PostgreSQL database while Laravel keeps authentication. Connect through the
 Supavisor session pooler on port 5432. Supabase Storage is S3-compatible and can hold meal and receipt photos

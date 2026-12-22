@@ -51,6 +51,7 @@ Keys are read from `.env` (names only here; an empty value counts as unset, so e
 | `OLLAMA_MODEL`, `LLM_MODEL_MEAL_TEXT`, `LLM_MODEL_MEAL_PHOTO`, `LLM_MODEL_SERVICE_RECEIPT` | Model: the task's key, else `OLLAMA_MODEL`, else `Muse-Glimmer-1.5`      |
 | `OLLAMA_TIMEOUT_MS`                                                                        | Request timeout (default 60000)                                          |
 | `LLM_DRIVER`, `LLM_FAKE_DELAY_MS`                                                          | Force the fake driver; delay its answers (to see the waiting state)      |
+| `LLM_PHOTO_DISK`                                                                           | Disk for meal and receipt photos (default `local`)                       |
 | `DB_TIMEZONE`                                                                              | Database session zone (default `UTC`), see deviations                    |
 
 **Driver rules:** `openai` when `OLLAMA_BASE_URL` is set, otherwise `fake`; but `fake` only when `APP_ENV` is `local` or
@@ -79,7 +80,7 @@ Per user and task, in a **fixed hourly window** (`RateLimiter`, key `llm:{task}:
 ## Photos
 
 The browser resizes a photo to at most 1024 px on the long side, JPEG quality 0.82, before upload (this also removes its
-EXIF). The server accepts JPEG, PNG and WebP up to 5,120 KB. They are stored on `FILESYSTEM_DISK` (`local` is
+EXIF). The server accepts JPEG, PNG and WebP up to 5,120 KB. They are stored on `LLM_PHOTO_DISK` (default `local`; keep it a private disk; `local` is
 `storage/app/private` in development; s3 or Supabase Storage is a config change) under
 `users/{userId}/meals/{uuid}.{ext}` and `users/{userId}/receipts/{uuid}.{ext}`.
 
@@ -133,11 +134,13 @@ The estimates run in the queue, so a worker must be running. In development `com
 `queue:listen --tries=1 --timeout=0`. In production:
 
 ```bash
-php artisan queue:work --tries=1 --timeout=90
+php artisan queue:work --tries=1 --timeout=85
 ```
 
-Keep `DB_QUEUE_RETRY_AFTER` (default 90) above the job timeout; raise it if `OLLAMA_TIMEOUT_MS` grows. The daily
-`model:prune` removes old drafts.
+Keep `DB_QUEUE_RETRY_AFTER` (default 90) above the worker timeout; raise both if `OLLAMA_TIMEOUT_MS` grows.
+
+The scheduler must also run in production (`php artisan schedule:run` every minute): its daily `model:prune` is what
+deletes drafts, and so their typed text, results and unsaved photos, after 24 hours.
 
 To try it without a provider, set `LLM_DRIVER=fake` (and `LLM_FAKE_DELAY_MS=4000` to see the waiting state) in a local
 `.env`: it answers canned meals and receipts, and an input containing `[fail]` fails.
