@@ -3,6 +3,7 @@
 namespace App\Modules\Nutrition\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Nutrition\Data\SavedFoodData;
 use App\Modules\Nutrition\Enums\MealType;
 use App\Modules\Nutrition\Services\FoodDiary;
 use Carbon\CarbonImmutable;
@@ -20,7 +21,8 @@ class FoodDayController extends Controller
      * Show a day (?date=Y-m-d, from 2000-01-01 to the user's today; anything else shows today).
      *
      * Props: date, today, previousDate, nextDate (null on today), meals (breakfast to snack), day (totals, targets,
-     * remaining, kcal percent) and suggestedMealType for the user's current local time.
+     * remaining, kcal percent), suggestedMealType for the user's current local time and savedFoods (all of the
+     * user's, by name).
      */
     public function index(Request $request, FoodDiary $diary): Response
     {
@@ -36,6 +38,7 @@ class FoodDayController extends Controller
             'nextDate' => $date->equalTo($today) ? null : $date->addDay()->toDateString(),
             'meals' => $food->meals,
             'day' => $food->day,
+            'savedFoods' => $user->savedFoods()->orderByRaw('lower(name)')->get()->map(SavedFoodData::fromFood(...))->all(),
             'suggestedMealType' => MealType::suggestedAt(CarbonImmutable::now($user->timezone))->value,
         ]);
     }

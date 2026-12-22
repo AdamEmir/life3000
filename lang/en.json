@@ -354,5 +354,9 @@
     "or, enter the code manually": "or, enter the code manually",
     "{1} :count day late|[2,*] :count days late": "{1} :count day late|[2,*] :count days late",
     "{1} Every :count month|[2,*] Every :count months": "{1} Every :count month|[2,*] Every :count months",
-    "{1} Every :km or :count month|[2,*] Every :km or :count months": "{1} Every :km or :count month|[2,*] Every :km or :count months"
+    "{1} Every :km or :count month|[2,*] Every :km or :count months": "{1} Every :km or :count month|[2,*] Every :km or :count months",
+    "Saved to My foods.": "Saved to My foods.",
+    "My food updated.": "My food updated.",
+    "Removed from My foods.": "Removed from My foods.",
+    "You already have a food with this name.": "You already have a food with this name."
 }

@@ -258,6 +258,12 @@ return [
         'foods.*.protein_g' => 'protein',
         'foods.*.carbs_g' => 'carbs',
         'foods.*.fat_g' => 'fat',
+        'serving_quantity' => 'serving size',
+        'serving_unit' => 'unit',
+        'kcal' => 'calories',
+        'protein_g' => 'protein',
+        'carbs_g' => 'carbs',
+        'fat_g' => 'fat',
     ],
 
 ];

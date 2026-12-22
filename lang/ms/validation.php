@@ -231,5 +231,11 @@ return [
         'foods.*.protein_g' => 'protein',
         'foods.*.carbs_g' => 'karbohidrat',
         'foods.*.fat_g' => 'lemak',
+        'serving_quantity' => 'saiz hidangan',
+        'serving_unit' => 'unit',
+        'kcal' => 'kalori',
+        'protein_g' => 'protein',
+        'carbs_g' => 'karbohidrat',
+        'fat_g' => 'lemak',
     ],
 ];

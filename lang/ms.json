@@ -354,5 +354,9 @@
     "or, enter the code manually": "atau, masukkan kod secara manual",
     "{1} :count day late|[2,*] :count days late": "{1} lewat :count hari|[2,*] lewat :count hari",
     "{1} Every :count month|[2,*] Every :count months": "{1} Setiap :count bulan|[2,*] Setiap :count bulan",
-    "{1} Every :km or :count month|[2,*] Every :km or :count months": "{1} Setiap :km atau :count bulan|[2,*] Setiap :km atau :count bulan"
+    "{1} Every :km or :count month|[2,*] Every :km or :count months": "{1} Setiap :km atau :count bulan|[2,*] Setiap :km atau :count bulan",
+    "Saved to My foods.": "Disimpan ke Makanan saya.",
+    "My food updated.": "Makanan saya dikemas kini.",
+    "Removed from My foods.": "Dibuang daripada Makanan saya.",
+    "You already have a food with this name.": "Anda sudah mempunyai makanan dengan nama ini."
 }
