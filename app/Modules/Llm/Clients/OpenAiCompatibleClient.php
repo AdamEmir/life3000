@@ -9,6 +9,7 @@ use App\Modules\Llm\Enums\LlmFailure;
 use App\Modules\Llm\Exceptions\LlmException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 /**
  * Talks to an OpenAI-compatible /chat/completions endpoint (vLLM) with optional HTTP basic auth.
@@ -59,6 +60,9 @@ final class OpenAiCompatibleClient implements LlmClient
             $timedOut = str_contains($e->getMessage(), 'timed out') || str_contains($e->getMessage(), 'cURL error 28');
 
             throw LlmException::of($timedOut ? LlmFailure::Timeout : LlmFailure::Unavailable);
+        } catch (Throwable) {
+            // Raw transport errors can carry the URL or credentials; drop them, never chain.
+            throw LlmException::of(LlmFailure::Unavailable);
         }
 
         if (in_array($response->status(), [401, 403], true)) {

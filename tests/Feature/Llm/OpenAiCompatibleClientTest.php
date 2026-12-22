@@ -116,3 +116,15 @@ it('never puts credentials, the prompt or the image in an error', function () {
         expect($e->getMessage())->not->toContain($needle);
     }
 });
+
+it('maps any unexpected throwable to Unavailable without chaining it', function () {
+    Http::fake(fn () => throw new RuntimeException('cURL error 6: Could not resolve host https://user:secret@llm.test/v1'));
+
+    $e = llmFailure(fn () => llmClient()->chat([LlmMessage::user('hi')], llmOptions()));
+
+    expect($e?->failure)->toBe(LlmFailure::Unavailable)
+        ->and($e->getPrevious())->toBeNull();
+    foreach (['secret', 'user:', 'llm.test'] as $needle) {
+        expect($e->getMessage())->not->toContain($needle);
+    }
+});

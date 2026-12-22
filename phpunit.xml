@@ -32,15 +32,26 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
-        <env name="OLLAMA_BASE_URL" value=""/>
-        <env name="OLLAMA_USERNAME" value=""/>
-        <env name="OLLAMA_PASSWORD" value=""/>
-        <env name="OLLAMA_MODEL" value=""/>
-        <env name="OLLAMA_TIMEOUT_MS" value=""/>
-        <env name="LLM_DRIVER" value=""/>
-        <env name="LLM_FAKE_DELAY_MS" value="0"/>
-        <env name="LLM_MODEL_MEAL_TEXT" value=""/>
-        <env name="LLM_MODEL_MEAL_PHOTO" value=""/>
-        <env name="LLM_MODEL_SERVICE_RECEIPT" value=""/>
+        <env name="OLLAMA_BASE_URL" value="" force="true"/>
+        <env name="OLLAMA_USERNAME" value="" force="true"/>
+        <env name="OLLAMA_PASSWORD" value="" force="true"/>
+        <env name="OLLAMA_MODEL" value="" force="true"/>
+        <env name="OLLAMA_TIMEOUT_MS" value="" force="true"/>
+        <env name="LLM_DRIVER" value="" force="true"/>
+        <env name="LLM_FAKE_DELAY_MS" value="0" force="true"/>
+        <env name="LLM_MODEL_MEAL_TEXT" value="" force="true"/>
+        <env name="LLM_MODEL_MEAL_PHOTO" value="" force="true"/>
+        <env name="LLM_MODEL_SERVICE_RECEIPT" value="" force="true"/>
+        <!-- Laravel reads $_SERVER before $_ENV; a shell-exported OLLAMA_* must never reach tests -->
+        <server name="OLLAMA_BASE_URL" value=""/>
+        <server name="OLLAMA_USERNAME" value=""/>
+        <server name="OLLAMA_PASSWORD" value=""/>
+        <server name="OLLAMA_MODEL" value=""/>
+        <server name="OLLAMA_TIMEOUT_MS" value=""/>
+        <server name="LLM_DRIVER" value=""/>
+        <server name="LLM_FAKE_DELAY_MS" value="0"/>
+        <server name="LLM_MODEL_MEAL_TEXT" value=""/>
+        <server name="LLM_MODEL_MEAL_PHOTO" value=""/>
+        <server name="LLM_MODEL_SERVICE_RECEIPT" value=""/>
     </php>
 </phpunit>
