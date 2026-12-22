@@ -121,7 +121,8 @@
     --destructive-text: oklch(50.5% 0.213 27.518);
     --success-text: oklch(44.8% 0.119 151.328);
     --border: #e7dce4;
-    --input: #e7dce4;
+    /* Field borders (input, select, textarea, checkbox): ≥ 3:1 on card, background, muted and chrome. */
+    --input: #8f7f8b;
     --ring: #5b7db1;
     --chart-1: #0e1b48;
     --chart-2: #9a6590;
@@ -171,7 +172,8 @@
     --destructive-text: oklch(74% 0.17 22.216);
     --success-text: oklch(79.2% 0.209 151.711);
     --border: #27425d;
-    --input: #3a5a7a;
+    /* Field borders: ≥ 3:1 on card, background and muted. */
+    --input: #6383a8;
     --ring: #87a7d0;
     --chart-1: #e2cad8;
     --chart-2: #87a7d0;
