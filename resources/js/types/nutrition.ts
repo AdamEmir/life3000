@@ -1,0 +1,80 @@
+/** Which meal of the day (App\Modules\Nutrition\Enums\MealType). */
+export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
+/** Where a meal came from (App\Modules\Nutrition\Enums\MealSource); M4 writes only manual. */
+export type MealSource = 'manual' | 'text_ai' | 'photo_ai';
+
+/** As serialised by App\Modules\Nutrition\Data\NutritionTotals. Grams have 1 decimal. */
+export type NutritionTotals = {
+    /** Negative in a remainder when over the target. */
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+};
+
+/** As serialised by App\Modules\Profile\Data\DailyTargets (whole numbers). */
+export type DailyTargets = {
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+};
+
+/** As serialised by App\Modules\Nutrition\Data\DayProgress. */
+export type DayProgress = {
+    eaten: NutritionTotals;
+    /** Null without a complete profile. */
+    targets: DailyTargets | null;
+    /** Target minus eaten (negative = over); null without targets. */
+    remaining: NutritionTotals | null;
+    /** Eaten kcal as a percent of the target, not capped; null without targets. */
+    kcalPercent: number | null;
+};
+
+/** As serialised by App\Modules\Nutrition\Data\MealItemData; kcal and macros are totals for the quantity eaten. */
+export type MealItem = {
+    id: number;
+    name: string;
+    quantity: number;
+    unit: string | null;
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+};
+
+/** As serialised by App\Modules\Nutrition\Data\MealData. */
+export type Meal = {
+    id: number;
+    /** Y-m-d */
+    eatenOn: string;
+    mealType: MealType;
+    source: MealSource;
+    notes: string | null;
+    items: MealItem[];
+    totals: NutritionTotals;
+};
+
+/** As serialised by App\Modules\Nutrition\Data\SavedFoodData; kcal and macros are for one serving. */
+export type SavedFood = {
+    id: number;
+    name: string;
+    servingQuantity: number;
+    servingUnit: string | null;
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+};
+
+/** One food row of the meal form, as posted in foods[N] (snake_case, strings as typed). */
+export type FoodDraft = {
+    name: string;
+    quantity: string;
+    unit: string;
+    kcal: string;
+    protein_g: string;
+    carbs_g: string;
+    fat_g: string;
+};

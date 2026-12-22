@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Nutrition\Enums\MealType;
 use App\Modules\Profile\Models\Profile;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -26,7 +27,7 @@ it('has no targets or weight for a new user', function () {
 
     $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
         ->component('Dashboard')
-        ->where('targets', null)
+        ->where('day.targets', null)
         ->where('latestWeight', null)
         ->where('weightChange7d', null));
 });
@@ -38,10 +39,10 @@ it('shows targets, latest weight and the 7-day change', function () {
     $user->weightEntries()->create(['measured_on' => '2026-12-21', 'weight_kg' => 79.2]);
 
     $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
-        ->where('targets.kcal', 2100)
-        ->where('targets.proteinG', 140)
-        ->where('targets.carbsG', 230)
-        ->where('targets.fatG', 58)
+        ->where('day.targets.kcal', 2100)
+        ->where('day.targets.proteinG', 140)
+        ->where('day.targets.carbsG', 230)
+        ->where('day.targets.fatG', 58)
         ->where('latestWeight', ['date' => '2026-12-21', 'weightKg' => 79.2])
         ->where('weightChange7d', -0.8));
 });
@@ -72,7 +73,7 @@ it('never shows another user\'s data', function () {
     $other->weightEntries()->create(['measured_on' => '2026-12-21', 'weight_kg' => 90.0]);
 
     $this->actingAs(User::factory()->create())->get(route('dashboard'))
-        ->assertInertia(fn (Assert $page) => $page->where('targets', null)->where('latestWeight', null));
+        ->assertInertia(fn (Assert $page) => $page->where('day.targets', null)->where('latestWeight', null));
 });
 
 it('shows the most urgent car service', function () {
@@ -110,4 +111,40 @@ it('has no car service without cars', function () {
 
     $this->actingAs($user)->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page->where('nextService', null)->where('hasVehicles', false));
+});
+
+it('shows what was eaten today against the targets', function () {
+    $this->travelTo('2026-12-22 04:00:00');
+    $user = User::factory()->create();
+    Profile::factory()->for($user)->create(['target_kcal' => 2100, 'target_protein_g' => 140, 'target_carbs_g' => 230, 'target_fat_g' => 58]);
+    logMeal($user, '2026-12-22', MealType::Lunch, [['Nasi lemak', 650], ['Teh tarik', 120]]);
+    logMeal($user, '2026-12-22', MealType::Breakfast, [['Roti canai', 360]]);
+    logMeal($user, '2026-12-21', MealType::Dinner, [['Nasi goreng', 800]]);
+
+    $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('day.eaten.kcal', 1130)
+        ->where('day.remaining.kcal', 970)
+        ->where('day.kcalPercent', 54)
+        ->has('meals', 2)
+        ->where('meals.0.mealType', 'breakfast'));
+});
+
+it("counts meals on the user's own day", function () {
+    $this->travelTo('2026-12-21 16:30:00'); // 00:30 on 22 Dec in Kuala Lumpur
+    $user = User::factory()->create();
+    logMeal($user, '2026-12-22', MealType::Breakfast, [['Roti canai', 360]]);
+    logMeal($user, '2026-12-21', MealType::Dinner, [['Nasi goreng', 800]]);
+
+    $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('day.eaten.kcal', 360)
+        ->has('meals', 1));
+});
+
+it("never counts another user's meals", function () {
+    $this->travelTo('2026-12-22 04:00:00');
+    logMeal(User::factory()->create(), '2026-12-22', MealType::Lunch, [['Nasi lemak', 650]]);
+
+    $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('day.eaten.kcal', 0)
+        ->where('meals', []));
 });

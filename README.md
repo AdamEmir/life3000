@@ -55,15 +55,16 @@ always shown as an editable draft and never saved without the user's confirmatio
 
 ## Features
 
-Milestones 1–3 (foundation, weight and vehicles) are complete.
+Milestones 1–4 (foundation, weight, vehicles and nutrition) are complete.
 
 | Area                         | What it does                                                                                                                                                                                                                     |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Accounts**                 | Sign-up with email verification, password reset, two-factor authentication and passkeys.                                                                                                                                         |
 | **Language and region**      | English and Bahasa Melayu throughout, including validation messages and emails. Each user has a language and a time zone, so "today" is always the user's own day.                                                               |
-| **Today**                    | Daily calorie, protein, carb and fat targets, the latest weight and the 7-day change, the next car service, with a setup card for new users.                                                                                     |
+| **Today**                    | What you ate today against your daily calorie, protein, carb and fat targets, the latest weight and the 7-day change, the next car service, with a setup prompt for new users.                                                   |
 | **Body profile and targets** | Height, birth date, sex, activity level and goal produce daily targets using the Mifflin-St Jeor equation. Every target can be overridden by hand.                                                                               |
 | **Weight**                   | One entry per day, with optional body fat and a note. Includes a trend chart with a 7-day moving average, a goal line and 1M / 3M / 1Y / All ranges, plus a history you can edit or delete.                                      |
+| **Food**                     | Log meals as a list of foods with kcal and macros, save foods you eat often to re-add in a tap, and see each day (and the days before it) as a kcal ring and macro bars against your targets.                                    |
 | **Car**                      | Cars with odometer readings, a service catalogue and per-car schedules. Shows what is due next by km or date (whichever comes first), with an estimated date from your km per day, plus a service history with costs in ringgit. |
 | **Mobile-first UI**          | Bottom tabs on phones and a sidebar on desktop, light and dark themes, motion that respects _reduce motion_, and WCAG 2.2 AA targets.                                                                                            |
 | **Installable PWA**          | Web app manifest, service worker and offline page. Pages and user data are never cached on the device.                                                                                                                           |
@@ -80,7 +81,7 @@ Milestones 1–3 (foundation, weight and vehicles) are complete.
 | M1        | Foundation: auth, EN/BM, time zones, app shell, PWA, body profile and targets, Today            | ✅ Done |
 | M2        | Weight log, trend chart, history                                                                | ✅ Done |
 | M3        | Vehicles: odometer, service schedules, service records, next service due by km or date          | ✅ Done |
-| M4        | Nutrition: meals, food items, saved foods, daily totals against targets                         | Planned |
+| M4        | Nutrition: meals, food items, saved foods, daily totals against targets                         | ✅ Done |
 | M5        | LLM layer: meal from text, meal from photo, receipt scan (provider-agnostic, OpenAI-compatible) | Planned |
 | M6        | Reminders: web push for services due and optional logging nudges                                | Planned |
 | M7        | Insights: weekly summary and chat over your own data                                            | Planned |
@@ -115,6 +116,8 @@ app/
 │   ├── Profile/        body profile, daily targets (TargetCalculator)
 │   │   ├── Data/  Enums/  Http/  Models/  Services/
 │   │   └── routes.php
+│   ├── Nutrition/      meals, foods, saved foods, daily totals (DailyTotals, FoodDiary, MealWriter)
+│   │   └── …same layout
 │   ├── Vehicles/       cars, odometer, service catalogue, schedules, records (NextServiceCalculator)
 │   │   └── …same layout, plus Rules/
 │   └── Weight/         weight entries, 7-day trend (WeightTrend), ranges
@@ -122,7 +125,7 @@ app/
 ├── Data/               shared DTOs (e.g. AuthUser)
 └── Http/Controllers/   Today, settings
 resources/js/
-├── pages/              Inertia pages (Dashboard = Today, weight/, vehicles/, settings/)
+├── pages/              Inertia pages (Dashboard = Today, weight/, nutrition/, vehicles/, settings/)
 ├── components/         app components + shadcn-vue ui/
 ├── composables/        useConfirm, motion helpers, …
 └── lib/                navigation (shared by sidebar and bottom tabs), formatting
@@ -260,6 +263,7 @@ To report a security issue, contact the maintainer privately rather than opening
 | ---------------------------------------------------------------------- | --------------------------------------------------- |
 | [`docs/architecture.md`](docs/architecture.md)                         | Structure, rules for new code, decisions            |
 | [`docs/features/weight.md`](docs/features/weight.md)                   | Weight log, trend calculation, ranges               |
+| [`docs/features/nutrition.md`](docs/features/nutrition.md)             | Meals, saved foods, how daily totals are read       |
 | [`docs/features/vehicles.md`](docs/features/vehicles.md)               | Cars, service schedules, the next-due rule          |
 | [`docs/features/profile-targets.md`](docs/features/profile-targets.md) | Body profile and target formula                     |
 | [`docs/features/ui-motion.md`](docs/features/ui-motion.md)             | Motion tokens, effects and reduced-motion behaviour |

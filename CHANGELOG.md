@@ -6,6 +6,14 @@ for how releases are made.
 
 ## [Unreleased]
 
+### Added
+
+- Food (M4): log meals as a list of foods with kcal and optional protein, carbs and fat. Each day shows its meals and a
+  kcal ring and macro bars against your targets ("970 kcal left", "300 kcal over"), with previous and next day.
+- My foods: save foods you eat often and add them to a meal in a tap; logged meals keep their own copy.
+- Today shows a "Food today" card with the ring and today's meals, and the phone's main action is now "Log food".
+- A double-tapped or retried Save logs a meal only once.
+
 ### Fixed
 
 - Service costs with more than 2 decimal places are refused with a clear message, instead of being rounded.

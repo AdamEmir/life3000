@@ -12,12 +12,14 @@ import { useRubberBand } from '@/composables/useRubberBand';
 
 /**
  * The car pages' bottom sheet: on phones it has a drag handle and rubber-bands (dragged down far enough, it closes),
- * as the weight edit sheet does. `focus` names an element id that gets the focus when it opens.
+ * as the weight edit sheet does. `focus` names an element id that gets the focus when it opens; `returnFocus` names one
+ * that gets it when the sheet closes, instead of the control that opened it (which may be gone by then).
  */
 const props = defineProps<{
     title: string;
     description: string;
     focus?: string;
+    returnFocus?: string;
 }>();
 
 const open = defineModel<boolean>('open', { required: true });
@@ -41,6 +43,17 @@ function onOpenAutoFocus(event: Event) {
         target.focus();
     }
 }
+
+function onCloseAutoFocus(event: Event) {
+    const target = props.returnFocus
+        ? document.getElementById(props.returnFocus)
+        : null;
+
+    if (target) {
+        event.preventDefault();
+        target.focus();
+    }
+}
 </script>
 
 <template>
@@ -56,6 +69,7 @@ function onOpenAutoFocus(event: Event) {
             :style="sheetStyle"
             :data-drag-state="mobile ? drag.state.value : undefined"
             @open-auto-focus="onOpenAutoFocus"
+            @close-auto-focus="onCloseAutoFocus"
         >
             <div
                 v-if="mobile"

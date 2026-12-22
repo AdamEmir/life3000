@@ -17,12 +17,27 @@ const confirmDanger = `${buttonBase} bg-destructive text-white hover:bg-destruct
 const cancel = `${buttonBase} border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50`;
 
 /**
- * Confirmation dialog on SweetAlert2. Callers pass already translated
+ * The innermost open reka dialog (a bottom sheet), if any. A modal dialog sets
+ * `pointer-events: none` on the body and traps focus inside itself, so a
+ * confirm mounted on the body could be neither clicked nor focused.
+ */
+function openDialog(): HTMLElement | undefined {
+    const dialogs = document.querySelectorAll<HTMLElement>(
+        '[role="dialog"][data-state="open"]',
+    );
+
+    return dialogs[dialogs.length - 1];
+}
+
+/**
+ * Confirmation dialog on SweetAlert2. Opened from inside a sheet, it mounts in
+ * that sheet so it stays clickable and keyboard reachable. Callers pass already translated
  * strings; this composable translates nothing itself.
  */
 export function useConfirm() {
     async function confirm(options: ConfirmOptions): Promise<boolean> {
         const result = await Swal.fire({
+            target: openDialog() ?? 'body',
             title: options.title,
             text: options.text,
             showCancelButton: true,

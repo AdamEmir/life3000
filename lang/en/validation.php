@@ -194,6 +194,9 @@ return [
         'items.*.cost' => [
             'decimal' => 'The :attribute can have at most 2 decimal places.',
         ],
+        'eaten_on' => [
+            'before_or_equal' => "The date can't be in the future.",
+        ],
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
@@ -245,6 +248,22 @@ return [
         'default_interval_km' => 'interval in km',
         'default_interval_months' => 'interval in months',
         'notes' => 'notes',
+        'eaten_on' => 'date',
+        'meal_type' => 'meal',
+        'foods' => 'foods',
+        'foods.*.name' => 'food',
+        'foods.*.quantity' => 'quantity',
+        'foods.*.unit' => 'unit',
+        'foods.*.kcal' => 'calories',
+        'foods.*.protein_g' => 'protein',
+        'foods.*.carbs_g' => 'carbs',
+        'foods.*.fat_g' => 'fat',
+        'serving_quantity' => 'serving size',
+        'serving_unit' => 'unit',
+        'kcal' => 'calories',
+        'protein_g' => 'protein',
+        'carbs_g' => 'carbs',
+        'fat_g' => 'fat',
     ],
 
 ];
