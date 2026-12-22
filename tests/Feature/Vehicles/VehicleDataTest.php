@@ -7,6 +7,7 @@ use App\Modules\Vehicles\Models\ServiceRecordItem;
 use App\Modules\Vehicles\Models\ServiceType;
 use App\Modules\Vehicles\Models\Vehicle;
 use App\Modules\Vehicles\Models\VehicleServiceSchedule;
+use Illuminate\Support\Facades\DB;
 
 it('seeds the service catalogue', function () {
     expect(ServiceType::catalogue()->count())->toBe(14);
@@ -67,4 +68,18 @@ it('translates catalogue names but not custom ones', function () {
 
     expect($oil->displayName())->toBe('Minyak enjin')
         ->and($custom->displayName())->toBe('Engine oil');
+});
+
+it('deleting a user removes a custom service type used in their history', function () {
+    $user = User::factory()->create();
+    $vehicle = Vehicle::factory()->for($user)->create();
+    $wipers = ServiceType::factory()->for($user)->create(['name' => 'Wipers']);
+    ServiceRecord::factory()->for($vehicle)->create()->items()->create(['service_type_id' => $wipers->id]);
+
+    $user->delete();
+    // The foreign key is checked at commit; the test transaction never commits, so check it now.
+    DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+
+    expect(ServiceType::count())->toBe(14)
+        ->and(ServiceRecordItem::count())->toBe(0);
 });

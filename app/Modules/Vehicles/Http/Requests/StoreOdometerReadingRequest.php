@@ -42,7 +42,7 @@ class StoreOdometerReadingRequest extends FormRequest
     {
         return [
             'read_on' => ['required', 'date', 'before_or_equal:'.$this->user()->today()->toDateString()],
-            'km' => ['bail', 'required', 'integer', 'between:0,2000000', new FitsOdometerHistory($this->vehicle(), $this->input('read_on'))],
+            'km' => ['bail', 'required', 'integer', 'between:0,2000000', new FitsOdometerHistory($this->vehicle(), $this->input('read_on'), 'reading')],
         ];
     }
 

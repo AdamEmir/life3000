@@ -2,7 +2,7 @@
 import { router, useForm } from '@inertiajs/vue3';
 import { Trash2 } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import ServiceTypeController from '@/actions/App/Modules/Vehicles/Http/Controllers/ServiceTypeController';
 import VehicleScheduleController from '@/actions/App/Modules/Vehicles/Http/Controllers/VehicleScheduleController';
 import InputError from '@/components/InputError.vue';
@@ -79,7 +79,21 @@ const untracked = computed(() =>
     ),
 );
 const toTrack = ref<string>('');
-const trackError = ref<string | undefined>();
+const trackKm = ref('');
+const trackMonths = ref('');
+const trackErrors = ref<Record<string, string>>({});
+
+// Picking a service fills its default interval, which the user can change before tracking it.
+watch(toTrack, (id) => {
+    const type = untracked.value.find((t) => String(t.id) === id);
+    trackKm.value =
+        type?.defaultIntervalKm != null ? String(type.defaultIntervalKm) : '';
+    trackMonths.value =
+        type?.defaultIntervalMonths != null
+            ? String(type.defaultIntervalMonths)
+            : '';
+    trackErrors.value = {};
+});
 
 function track() {
     const type = untracked.value.find((t) => String(t.id) === toTrack.value);
@@ -90,20 +104,14 @@ function track() {
 
     router.put(
         VehicleScheduleController.update.url([props.vehicleId, type.id]),
-        {
-            interval_km: type.defaultIntervalKm ?? '',
-            interval_months: type.defaultIntervalMonths ?? '',
-        },
+        { interval_km: trackKm.value, interval_months: trackMonths.value },
         {
             preserveScroll: true,
             onSuccess: () => {
                 toTrack.value = '';
-                trackError.value = undefined;
             },
-            onError: () => {
-                trackError.value = trans(
-                    'Set an interval first: this service has none.',
-                );
+            onError: (errors) => {
+                trackErrors.value = errors;
             },
         },
     );
@@ -217,10 +225,10 @@ async function removeCustom(type: ServiceType) {
 
             <form
                 v-if="untracked.length > 0"
-                class="grid grid-cols-[1fr_auto] items-end gap-2"
+                class="grid grid-cols-2 items-end gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]"
                 @submit.prevent="track"
             >
-                <div class="grid gap-1">
+                <div class="col-span-2 grid gap-1 sm:col-span-1">
                     <Label for="track-type">{{
                         $t('Track another service')
                     }}</Label>
@@ -241,15 +249,46 @@ async function removeCustom(type: ServiceType) {
                         </option>
                     </select>
                 </div>
+                <div class="grid gap-1">
+                    <Label for="track-km" class="text-xs">{{
+                        $t('Every (km)')
+                    }}</Label>
+                    <Input
+                        id="track-km"
+                        v-model="trackKm"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        class="h-11"
+                        :disabled="toTrack === ''"
+                    />
+                </div>
+                <div class="grid gap-1">
+                    <Label for="track-months" class="text-xs">{{
+                        $t('Every (months)')
+                    }}</Label>
+                    <Input
+                        id="track-months"
+                        v-model="trackMonths"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        class="h-11"
+                        :disabled="toTrack === ''"
+                    />
+                </div>
                 <Button
                     type="submit"
                     variant="outline"
-                    class="h-11"
+                    class="col-span-2 h-11 sm:col-span-1"
                     :disabled="toTrack === ''"
                 >
                     {{ $t('Track') }}
                 </Button>
-                <InputError class="col-span-2" :message="trackError" />
+                <InputError
+                    class="col-span-2 sm:col-span-4"
+                    :message="
+                        trackErrors.interval_km ?? trackErrors.interval_months
+                    "
+                />
             </form>
         </section>
 

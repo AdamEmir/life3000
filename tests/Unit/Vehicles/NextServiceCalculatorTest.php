@@ -118,3 +118,46 @@ it('parked car has no estimate', function () {
         ->and($d->estimatedOn)->toBeNull()
         ->and($d->dueBy)->toBe('date');
 });
+
+it('never divides by a zero km per day', function () {
+    $d = serviceDue(lastService('2026-06-01', 45000), 50010, 0.0);
+
+    expect($d->estimatedOn)->toBeNull()
+        ->and($d->remainingKm)->toBe(4990);
+});
+
+it('counts days in the user calendar east of UTC', function () {
+    $d = (new NextServiceCalculator)->calculate(
+        new ServiceInterval(null, 6),
+        lastService('2026-06-21', 40000),
+        new OdometerTrend(41000, null),
+        CarbonImmutable::parse('2026-12-22', 'Asia/Kuala_Lumpur'),
+    );
+
+    expect($d->daysLeft)->toBe(-1)
+        ->and($d->status)->toBe(ServiceStatus::Overdue);
+});
+
+it('counts days in the user calendar west of UTC', function () {
+    $d = (new NextServiceCalculator)->calculate(
+        new ServiceInterval(null, 6),
+        lastService('2026-06-23', 40000),
+        new OdometerTrend(41000, null),
+        CarbonImmutable::parse('2026-12-22', 'America/New_York'),
+    );
+
+    expect($d->daysLeft)->toBe(1);
+});
+
+it('names the date on a tie even for a user east of UTC', function () {
+    // Due on 2027-01-01 by date; 500 km at 50 km/day is also 2027-01-01.
+    $d = (new NextServiceCalculator)->calculate(
+        new ServiceInterval(10000, 6),
+        lastService('2026-07-01', 40000),
+        new OdometerTrend(49500, 50.0),
+        CarbonImmutable::parse('2026-12-22', 'Asia/Kuala_Lumpur'),
+    );
+
+    expect($d->estimatedOn?->toDateString())->toBe('2027-01-01')
+        ->and($d->dueBy)->toBe('date');
+});

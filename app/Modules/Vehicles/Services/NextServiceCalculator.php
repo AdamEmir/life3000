@@ -33,11 +33,15 @@ class NextServiceCalculator
             return new ServiceDue(null, null, null, null, null, ServiceStatus::Unknown, null);
         }
 
+        // Dates from the database are midnight UTC while the user's today is midnight in their own zone: compare
+        // calendar days only, or the day count is off by one on either side of UTC.
+        $today = CarbonImmutable::parse($today->toDateString());
+
         $dueKm = $interval->km === null ? null : $last->km + $interval->km;
         $dueOn = $interval->months === null ? null : $last->on->addMonthsNoOverflow($interval->months);
         $remainingKm = $dueKm === null ? null : $dueKm - $trend->currentKm;
         $daysLeft = $dueOn === null ? null : (int) $today->diffInDays($dueOn, false);
-        $estimatedOn = $remainingKm !== null && $remainingKm >= 0 && $trend->kmPerDay !== null
+        $estimatedOn = $remainingKm !== null && $remainingKm >= 0 && $trend->kmPerDay !== null && $trend->kmPerDay > 0
             ? $today->addDays((int) ceil($remainingKm / $trend->kmPerDay))
             : null;
 

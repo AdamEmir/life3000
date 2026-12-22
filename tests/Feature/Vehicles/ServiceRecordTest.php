@@ -203,3 +203,30 @@ it('cannot reach another user record', function () {
 
     expect(ServiceRecord::count())->toBe(1);
 });
+
+it('refuses a service km far from a reading on the same day', function () {
+    $user = User::factory()->create();
+    $vehicle = carWithOil($user, '2026-12-22', 45000);
+
+    $this->actingAs($user)
+        ->post(route('vehicles.records.store', $vehicle->id), servicePayload(['odometer_km' => '4,500']))
+        ->assertSessionHasErrors(['odometer_km' => 'Must be close to 45,000 km: that was recorded on 2026-12-22.']);
+
+    $this->actingAs($user)
+        ->post(route('vehicles.records.store', $vehicle->id), servicePayload(['odometer_km' => '45,200']))
+        ->assertSessionHasNoErrors();
+});
+
+it('treats a cost of just RM as no cost', function () {
+    $user = User::factory()->create();
+    $vehicle = carWithOil($user, '2026-12-01', 49000);
+
+    $this->actingAs($user)->post(route('vehicles.records.store', $vehicle->id), servicePayload([
+        'total_cost' => 'RM',
+        'items' => [['service_type_id' => catalogueType('engine_oil')->id, 'cost' => 'RM']],
+    ]))->assertRedirect()->assertSessionHasNoErrors();
+
+    $record = $vehicle->serviceRecords()->with('items')->firstOrFail();
+    expect($record->total_cost)->toBeNull()
+        ->and($record->items->first()->cost)->toBeNull();
+});

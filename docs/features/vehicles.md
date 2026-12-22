@@ -20,7 +20,7 @@ Track your cars' servicing and see what is due next. Module: `app/Modules/Vehicl
   Without a total, the sum of the item costs is shown. Visits are listed 20 to a page; tap one to edit it, or use the
   bin to delete it after a confirmation.
 - **Schedule:** under "Manage schedule", change each service's interval (km, months or both), stop tracking a
-  service (its history stays), track another service from the catalogue, and add or delete your own service types.
+  service (its history stays), track another service (its default interval is filled in, and you can change it), and add or delete your own service types.
 - **Car list:** each car shows its current km, its most urgent status and its next service.
 - **Today:** a "Next car service" card shows the most urgent service across all cars, linking to that car.
 
@@ -53,7 +53,9 @@ earlier of `dueOn` / `estimatedOn`, then name) and picks the most urgent service
 
 - **Odometer history must be in order.** `Rules/FitsOdometerHistory` refuses a value lower than any earlier point or
   higher than any later one, naming the point: "Must be at least 50,000 km: that was recorded on 2026-12-01." Points
-  on the same day are skipped (a same-day reading is replaced), and an edited record is not compared with itself.
+  on the same day of the same kind are skipped (a same-day reading is replaced), and an edited record is not compared
+  with itself. A reading and a service on the same day must be within 1,000 km of each other: "Must be close to
+  45,000 km: that was recorded on 2026-12-22."
 - **One service record per car per day** (`unique(vehicle_id, serviced_on)`). A double-tapped Save cannot create two;
   a second visit that day is added to the existing record. A record is never replaced silently.
 - **Services are picked from the catalogue or your own types.** Another user's type id is refused (422). Your own

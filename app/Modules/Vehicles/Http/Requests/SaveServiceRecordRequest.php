@@ -72,7 +72,7 @@ class SaveServiceRecordRequest extends FormRequest
             ],
             'odometer_km' => [
                 'bail', 'required', 'integer', 'between:0,2000000',
-                new FitsOdometerHistory($vehicle, $this->input('serviced_on'), ignoreRecordId: $record?->id),
+                new FitsOdometerHistory($vehicle, $this->input('serviced_on'), 'record', $record?->id),
             ],
             'workshop' => ['nullable', 'string', 'max:100'],
             'total_cost' => ['nullable', 'numeric', 'between:0,100000'],
@@ -114,8 +114,8 @@ class SaveServiceRecordRequest extends FormRequest
         foreach ($this->array('items') as $item) {
             $items[] = new ServiceItemInput(
                 (int) $item['service_type_id'],
-                isset($item['cost']) ? (string) $item['cost'] : null,
-                $item['notes'] ?? null,
+                ($item['cost'] ?? '') === '' ? null : (string) $item['cost'],
+                ($item['notes'] ?? '') === '' ? null : (string) $item['notes'],
             );
         }
 

@@ -82,3 +82,27 @@ it('deletes a reading', function () {
 
     expect($vehicle->odometerReadings()->count())->toBe(0);
 });
+
+it('refuses a reading far from a service on the same day', function () {
+    $user = User::factory()->create();
+    $vehicle = carWithOil($user, '2026-12-01', 40000, ['2026-12-22', 45000]);
+
+    $this->actingAs($user)
+        ->post(route('vehicles.odometer.store', $vehicle->id), ['read_on' => '2026-12-22', 'km' => '41,000'])
+        ->assertSessionHasErrors(['km' => 'Must be close to 45,000 km: that was recorded on 2026-12-22.']);
+
+    $this->actingAs($user)
+        ->post(route('vehicles.odometer.store', $vehicle->id), ['read_on' => '2026-12-22', 'km' => '45,100'])
+        ->assertSessionHasNoErrors();
+});
+
+it('still replaces a same-day reading freely', function () {
+    $user = User::factory()->create();
+    $vehicle = carWithOil($user, '2026-12-22', 45000);
+
+    $this->actingAs($user)
+        ->post(route('vehicles.odometer.store', $vehicle->id), ['read_on' => '2026-12-22', 'km' => '47,000'])
+        ->assertSessionHasNoErrors();
+
+    expect($vehicle->odometerReadings()->pluck('km')->all())->toBe([47000]);
+});

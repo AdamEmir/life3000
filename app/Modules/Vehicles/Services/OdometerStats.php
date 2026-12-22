@@ -20,7 +20,8 @@ class OdometerStats
      * Work out the trend in one pass.
      *
      * The current km is the newest point's (the highest km when a day has two, e.g. a reading and a service). The
-     * average is the km driven between the oldest point in the last year and the newest, per day, to 1 decimal.
+     * average is the km driven between the oldest point in the last year and the newest, per day, to 1 decimal; it is
+     * null (never 0) when that rounds to zero or less.
      *
      * @param  iterable<OdometerPoint>  $points  In any order
      */
@@ -47,11 +48,9 @@ class OdometerStats
         }
 
         $span = (int) $earliest->on->diffInDays($latest->on);
-        $driven = $latest->km - $earliest->km;
+        $perDay = $span >= self::MIN_SPAN_DAYS ? round(($latest->km - $earliest->km) / $span, 1) : 0.0;
 
-        return new OdometerTrend(
-            $latest->km,
-            $span >= self::MIN_SPAN_DAYS && $driven > 0 ? round($driven / $span, 1) : null,
-        );
+        // Below 0.05 km/day the rounded average is 0: treat it as no average, never as a zero to divide by.
+        return new OdometerTrend($latest->km, $perDay > 0 ? $perDay : null);
     }
 }

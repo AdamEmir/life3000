@@ -49,3 +49,9 @@ it('a parked car has no km per day', function () {
 
     expect($t->kmPerDay)->toBeNull();
 });
+
+it('a barely moving car has no km per day rather than zero', function () {
+    $t = (new OdometerStats)->trend([odometerPoint('2026-01-10', 50000), odometerPoint('2026-12-20', 50010)]);
+
+    expect($t->kmPerDay)->toBeNull();
+});
