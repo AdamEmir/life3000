@@ -1,0 +1,260 @@
+<script setup lang="ts">
+import { router, useForm, usePage } from '@inertiajs/vue3';
+import { Trash2 } from '@lucide/vue';
+import { trans } from 'laravel-vue-i18n';
+import { computed, nextTick, ref } from 'vue';
+import SavedFoodController from '@/actions/App/Modules/Nutrition/Http/Controllers/SavedFoodController';
+import InputError from '@/components/InputError.vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import VehicleSheet from '@/components/vehicles/VehicleSheet.vue';
+import { useConfirm } from '@/composables/useConfirm';
+import { formatKcal, formatQuantity } from '@/lib/nutrition';
+import type { SavedFood } from '@/types/nutrition';
+
+/**
+ * "My foods" in a sheet: each saved food with edit in place and remove (confirmed), and a form to add one.
+ * Kcal and macros are for one serving.
+ */
+defineProps<{ savedFoods: SavedFood[] }>();
+const open = defineModel<boolean>('open', { required: true });
+
+const page = usePage();
+const locale = computed(() => page.props.locale as string);
+const { confirm } = useConfirm();
+
+const FIELDS = [
+    { key: 'name', label: 'Name', inputmode: undefined, wide: true },
+    { key: 'serving_quantity', label: 'Serving size', inputmode: 'decimal' },
+    { key: 'serving_unit', label: 'Unit', inputmode: undefined },
+    { key: 'kcal', label: 'Calories (kcal)', inputmode: 'numeric' },
+    { key: 'protein_g', label: 'Protein (g)', inputmode: 'decimal' },
+    { key: 'carbs_g', label: 'Carbs (g)', inputmode: 'decimal' },
+    { key: 'fat_g', label: 'Fat (g)', inputmode: 'decimal' },
+] as const;
+
+const MAX_LENGTH: Record<string, number> = { name: 120, serving_unit: 20 };
+
+const blank = () => ({
+    name: '',
+    serving_quantity: '1',
+    serving_unit: '',
+    kcal: '',
+    protein_g: '',
+    carbs_g: '',
+    fat_g: '',
+});
+
+const adding = useForm(blank());
+const editing = useForm(blank());
+const editingId = ref<number | null>(null);
+
+function serving(food: SavedFood): string {
+    const size = [
+        formatQuantity(food.servingQuantity, locale.value),
+        food.servingUnit,
+    ]
+        .filter(Boolean)
+        .join(' ');
+
+    return `${size} · ${formatKcal(food.kcal, locale.value)} kcal`;
+}
+
+async function startEdit(food: SavedFood) {
+    editing.defaults({
+        name: food.name,
+        serving_quantity: String(food.servingQuantity),
+        serving_unit: food.servingUnit ?? '',
+        kcal: String(food.kcal),
+        protein_g: String(food.proteinG),
+        carbs_g: String(food.carbsG),
+        fat_g: String(food.fatG),
+    });
+    editing.reset();
+    editing.clearErrors();
+    editingId.value = food.id;
+    await nextTick();
+    document.getElementById(`saved-edit-${food.id}-name`)?.focus();
+}
+
+function saveEdit() {
+    if (editingId.value === null) {
+        return;
+    }
+
+    editing.submit(SavedFoodController.update(editingId.value), {
+        preserveScroll: true,
+        onSuccess: () => (editingId.value = null),
+    });
+}
+
+function add() {
+    adding.submit(SavedFoodController.store(), {
+        preserveScroll: true,
+        onSuccess: () => adding.reset(),
+    });
+}
+
+async function remove(food: SavedFood) {
+    const ok = await confirm({
+        title: trans('Remove :name from My foods?', { name: food.name }),
+        text: trans('Meals already logged keep it.'),
+        confirmText: trans('Remove'),
+        cancelText: trans('Cancel'),
+        danger: true,
+    });
+
+    if (ok) {
+        router.delete(SavedFoodController.destroy.url(food.id), {
+            preserveScroll: true,
+        });
+    }
+}
+</script>
+
+<template>
+    <VehicleSheet
+        v-model:open="open"
+        :title="trans('My foods')"
+        :description="
+            trans(
+                'Foods you eat often, one serving each, ready to add to a meal.',
+            )
+        "
+    >
+        <div class="space-y-6">
+            <ul v-if="savedFoods.length > 0" class="divide-y rounded-xl border">
+                <li v-for="food in savedFoods" :key="food.id" class="p-2 pl-3">
+                    <form
+                        v-if="editingId === food.id"
+                        class="grid grid-cols-2 gap-2 py-1 sm:grid-cols-3"
+                        @submit.prevent="saveEdit"
+                    >
+                        <div
+                            v-for="field in FIELDS"
+                            :key="field.key"
+                            :class="[
+                                'grid content-start gap-1',
+                                'wide' in field && 'col-span-2 sm:col-span-3',
+                            ]"
+                        >
+                            <Label
+                                :for="`saved-edit-${food.id}-${field.key}`"
+                                class="text-xs"
+                                >{{ $t(field.label) }}</Label
+                            >
+                            <Input
+                                :id="`saved-edit-${food.id}-${field.key}`"
+                                v-model="editing[field.key]"
+                                :inputmode="field.inputmode"
+                                :maxlength="MAX_LENGTH[field.key]"
+                                autocomplete="off"
+                                class="h-11"
+                                :required="
+                                    field.key === 'name' || field.key === 'kcal'
+                                "
+                            />
+                            <InputError :message="editing.errors[field.key]" />
+                        </div>
+                        <div class="col-span-2 flex gap-2 sm:col-span-3">
+                            <Button
+                                type="submit"
+                                class="h-11"
+                                :disabled="editing.processing"
+                            >
+                                {{ $t('Save') }}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                class="h-11"
+                                @click="editingId = null"
+                            >
+                                {{ $t('Cancel') }}
+                            </Button>
+                        </div>
+                    </form>
+
+                    <div v-else class="flex items-center gap-2">
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate font-medium">{{ food.name }}</p>
+                            <p class="text-sm text-muted-foreground">
+                                {{ serving(food) }}
+                            </p>
+                        </div>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            class="h-11"
+                            :aria-label="$t('Edit :name', { name: food.name })"
+                            @click="startEdit(food)"
+                        >
+                            {{ $t('Edit') }}
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            class="size-11"
+                            :aria-label="
+                                $t('Remove :food', { food: food.name })
+                            "
+                            @click="remove(food)"
+                        >
+                            <Trash2 />
+                        </Button>
+                    </div>
+                </li>
+            </ul>
+            <p v-else class="text-sm text-muted-foreground">
+                {{ $t('No foods saved yet. Save one here or from a meal.') }}
+            </p>
+
+            <section aria-labelledby="saved-add-title" class="space-y-3">
+                <h3 id="saved-add-title" class="font-semibold">
+                    {{ $t('Add a food') }}
+                </h3>
+                <form
+                    class="grid grid-cols-2 gap-2 sm:grid-cols-3"
+                    @submit.prevent="add"
+                >
+                    <div
+                        v-for="field in FIELDS"
+                        :key="field.key"
+                        :class="[
+                            'grid content-start gap-1',
+                            'wide' in field && 'col-span-2 sm:col-span-3',
+                        ]"
+                    >
+                        <Label
+                            :for="`saved-add-${field.key}`"
+                            class="text-xs"
+                            >{{ $t(field.label) }}</Label
+                        >
+                        <Input
+                            :id="`saved-add-${field.key}`"
+                            v-model="adding[field.key]"
+                            :inputmode="field.inputmode"
+                            :maxlength="MAX_LENGTH[field.key]"
+                            autocomplete="off"
+                            class="h-11"
+                            :required="
+                                field.key === 'name' || field.key === 'kcal'
+                            "
+                        />
+                        <InputError :message="adding.errors[field.key]" />
+                    </div>
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        class="col-span-2 h-11 sm:col-span-1 sm:col-start-3"
+                        :disabled="adding.processing"
+                    >
+                        {{ $t('Add to My foods') }}
+                    </Button>
+                </form>
+            </section>
+        </div>
+    </VehicleSheet>
+</template>

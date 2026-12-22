@@ -1,7 +1,143 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
+import { computed, onMounted, ref } from 'vue';
+import { index } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodDayController';
+import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
+import DayNav from '@/components/nutrition/DayNav.vue';
+import MealForm from '@/components/nutrition/MealForm.vue';
+import MealSection from '@/components/nutrition/MealSection.vue';
+import NutritionSummary from '@/components/nutrition/NutritionSummary.vue';
+import SavedFoodsSheet from '@/components/nutrition/SavedFoodsSheet.vue';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import VehicleSheet from '@/components/vehicles/VehicleSheet.vue';
+import { MEAL_TYPES } from '@/lib/nutrition';
+import type { DayProgress, Meal, MealType, SavedFood } from '@/types/nutrition';
+
+const props = defineProps<{
+    /** The shown day, Y-m-d. */
+    date: string;
+    today: string;
+    previousDate: string;
+    nextDate: string | null;
+    meals: Meal[];
+    day: DayProgress;
+    savedFoods: SavedFood[];
+    suggestedMealType: MealType;
+}>();
+
+defineOptions({
+    layout: { breadcrumbs: [{ title: 'Food', href: index() }] },
+});
+
+const mealsOf = (type: MealType) =>
+    props.meals.filter((meal) => meal.mealType === type);
+
+// The meal sheet: a new meal of a type, or an edit. The form is re-keyed on every open (a fresh client key).
+// Totals are not updated optimistically: they come from the server, and the sheet closes when the save succeeds.
+const mealOpen = ref(false);
+const editingMeal = ref<Meal | undefined>();
+const newType = ref<MealType>(props.suggestedMealType);
+const mealKey = ref(0);
+const savedOpen = ref(false);
+
+function logFood(type: MealType = props.suggestedMealType) {
+    editingMeal.value = undefined;
+    newType.value = type;
+    mealKey.value++;
+    mealOpen.value = true;
+}
+
+function editMeal(meal: Meal) {
+    editingMeal.value = meal;
+    mealKey.value++;
+    mealOpen.value = true;
+}
+
+const mealTitle = computed(() =>
+    editingMeal.value ? trans('Edit meal') : trans('Log food'),
+);
+
+// Today's "Log food" links here with #add-food: open a new meal, then drop the hash so a reload does not reopen it.
+onMounted(() => {
+    if (window.location.hash === '#add-food') {
+        logFood();
+        window.history.replaceState(
+            window.history.state,
+            '',
+            window.location.pathname + window.location.search,
+        );
+    }
+});
 </script>
 
 <template>
     <Head :title="$t('Food')" />
+
+    <div class="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4">
+        <header class="flex items-center justify-between gap-2">
+            <h1 class="text-2xl font-semibold">{{ $t('Food') }}</h1>
+            <div class="flex gap-2">
+                <Button
+                    variant="outline"
+                    class="h-11"
+                    data-open-my-foods
+                    @click="savedOpen = true"
+                >
+                    {{ $t('My foods') }}
+                </Button>
+                <!-- Phones get the same action in the thumb zone instead. -->
+                <Button class="h-11 max-md:hidden" @click="logFood()">
+                    {{ $t('Log food') }}
+                </Button>
+            </div>
+        </header>
+
+        <DayNav
+            :date="date"
+            :today="today"
+            :previous-date="previousDate"
+            :next-date="nextDate"
+        />
+
+        <Card>
+            <CardContent>
+                <NutritionSummary :day="day" />
+            </CardContent>
+        </Card>
+
+        <MealSection
+            v-for="type in MEAL_TYPES"
+            :key="type"
+            :type="type"
+            :meals="mealsOf(type)"
+            @add="logFood"
+            @edit="editMeal"
+        />
+
+        <ThumbZoneAction>
+            <Button class="h-12 w-full text-base" @click="logFood()">
+                {{ $t('Log food') }}
+            </Button>
+        </ThumbZoneAction>
+
+        <VehicleSheet
+            v-model:open="mealOpen"
+            :title="mealTitle"
+            :description="trans('Kcal and macros are for the amount eaten.')"
+        >
+            <MealForm
+                :key="mealKey"
+                :meal="editingMeal"
+                :meal-type="newType"
+                :date="date"
+                :today="today"
+                :saved-foods="savedFoods"
+                @done="mealOpen = false"
+            />
+        </VehicleSheet>
+
+        <SavedFoodsSheet v-model:open="savedOpen" :saved-foods="savedFoods" />
+    </div>
 </template>
