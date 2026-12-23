@@ -81,7 +81,7 @@ void createInertiaApp({
     progress: {
         // The theme's progress colour (navy in light, pale pink in dark, see app.css); Inertia writes it into a
         // <style> rule as is, so a CSS variable works. Navy is the fallback.
-        color: 'var(--progress, #0E1B48)',
+        color: 'var(--progress, #171717)',
         // Only visits slower than this show the bar, so fast (and prefetched) visits never flash it.
         delay: 250,
     },

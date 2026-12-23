@@ -23,7 +23,7 @@ defineProps<Props>();
         :class="className"
         v-bind="$attrs"
     >
-        <rect width="512" height="512" rx="112" fill="#0E1B48" />
+        <rect width="512" height="512" rx="112" fill="#0F766E" />
         <path
             d="M156 118V356H372"
             stroke="#FFFFFF"
@@ -33,7 +33,7 @@ defineProps<Props>();
         />
         <path
             d="M156 290H214L250 226L292 330L322 262H372"
-            stroke="#E2CAD8"
+            stroke="#99F6E4"
             stroke-width="28"
             stroke-linecap="round"
             stroke-linejoin="round"

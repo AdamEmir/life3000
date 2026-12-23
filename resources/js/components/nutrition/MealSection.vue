@@ -24,7 +24,7 @@ const kcal = computed(() =>
 
 const names = (meal: Meal) => meal.items.map((item) => item.name).join(', ');
 
-// "Protein 71 g · Carbs 91 g · Fat 48 g" in whole grams; none when the meal has no macros logged.
+// Protein, carbs and fat in whole grams, each with its bar colour; none when the meal has no macros logged.
 const macros = (meal: Meal) => {
     const { proteinG, carbsG, fatG } = meal.totals;
 
@@ -36,10 +36,14 @@ const macros = (meal: Meal) => {
         `${formatGrams(Math.round(value), locale.value)} g`;
 
     return [
-        `${trans('Protein')} ${grams(proteinG)}`,
-        `${trans('Carbs')} ${grams(carbsG)}`,
-        `${trans('Fat')} ${grams(fatG)}`,
-    ].join(' · ');
+        {
+            label: trans('Protein'),
+            grams: grams(proteinG),
+            dot: 'bg-macro-protein',
+        },
+        { label: trans('Carbs'), grams: grams(carbsG), dot: 'bg-macro-carbs' },
+        { label: trans('Fat'), grams: grams(fatG), dot: 'bg-macro-fat' },
+    ];
 };
 </script>
 
@@ -86,12 +90,22 @@ const macros = (meal: Meal) => {
                     <span class="text-sm tabular-nums"
                         >{{ formatKcal(meal.totals.kcal, locale) }} kcal</span
                     >
+                    <!-- The dots match the bars above; the names say which is which, so colour is never the only cue. -->
                     <span
                         v-if="macros(meal)"
-                        class="col-span-2 text-xs text-muted-foreground tabular-nums"
+                        class="col-span-2 flex flex-wrap gap-x-3 text-xs text-muted-foreground tabular-nums"
                         data-meal-macros
-                        >{{ macros(meal) }}</span
                     >
+                        <span
+                            v-for="macro in macros(meal)"
+                            :key="macro.label"
+                            class="inline-flex items-center gap-1"
+                            ><span
+                                aria-hidden="true"
+                                :class="['size-2 rounded-full', macro.dot]"
+                            />{{ macro.label }} {{ macro.grams }}</span
+                        >
+                    </span>
                 </button>
             </li>
         </ul>
