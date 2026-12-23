@@ -6,11 +6,11 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\artisan;
 use function Pest\Laravel\get;
 
-it('answers 404 to a guest, a user and a disabled admin', function () {
+it('answers 404 to a user, sends a guest to log in and logs a disabled admin out', function () {
     get('/admin')->assertRedirect('/login');
 
     actingAs(User::factory()->create())->get('/admin')->assertNotFound();
-    actingAs(User::factory()->admin()->disabled()->create())->get('/admin')->assertNotFound();
+    actingAs(User::factory()->admin()->disabled()->create())->get('/admin')->assertRedirect('/login');
 });
 
 it('lets an admin in', function () {
