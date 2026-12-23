@@ -33,12 +33,17 @@ One sheet that starts small and grows (`MealForm.vue`).
     - **Eat these again:** up to 4 usual-meal chips for the chosen type, each "Nasi lemak + Teh tarik · 770 kcal". A
       chip appends that meal's foods with their numbers. The row is hidden when there are none, and shows a one-line
       skeleton while loading.
-    - **What did you eat?:** typing suggests up to 5 of the user's own foods (My foods first, then history); focused
-      while empty it lists My foods A to Z. Picking one appends it and takes the typed fragment out of the box.
+    - **What did you eat?:** typing suggests up to 5 of the user's own foods (My foods first, then history); a tap or
+      click on the empty box (or ArrowDown) lists My foods A to Z. The focus the sheet gives it on opening does not
+      open the list. The list sits under the box and pushes Photo and Estimate down instead of covering them. Picking
+      one appends it and takes the typed fragment out of the box; a chip or a pick is announced to screen readers
+      ("Added Nasi lemak, Teh tarik").
     - **Photo** and **Estimate** (only with an AI provider): an estimate appends its foods under the review banner.
+      Removing every row afterwards drops the estimate, its banner and its photo: foods added next save as typed.
     - **+ Add a food:** an empty row to type by hand, focused on its name. It is the manual path without AI.
 - **Grown:** once there is a row (from a chip, a suggestion, an estimate or "+ Add a food"), the food list shows; the
-  portion and Fix with AI follow once a row has something in it. An edit opens grown, without the start controls.
+  portion and Fix with AI follow once a row has something in it. An edit opens grown, without the usual-meal chips,
+  Photo or Estimate; its "What did you eat?" only suggests, so a My food or a history food can still be added.
     - **A food line:** name and kcal, editable inline, with the amount ("1 plate") under the name, read-only and
       kept current as the portion or Details change it; a tag, "AI" (estimated) or "yours" (from a chip, a suggestion
       or My foods), none when typed by hand; and a "⋯" menu with Details (quantity, unit, protein, carbs, fat and "Why
@@ -70,7 +75,8 @@ paints, so the sheet opens at once, and again after each save or delete, which r
 ### Keyboard
 
 - The sheet opens a new meal with the focus in "What did you eat?"; an edit opens on the sheet's default.
-- **In the box:** ArrowDown / ArrowUp move through the suggestions, Enter picks the highlighted one, Esc closes the
+- **In the box:** ArrowDown opens the list on its first suggestion (Alt+ArrowDown opens it without moving);
+  ArrowDown / ArrowUp move through the suggestions (the highlighted one has a ring), Enter picks it, Esc closes the
   list (not the sheet). With nothing highlighted, Enter runs Estimate on a computer; Shift+Enter, and Enter on a touch
   screen, add a new line. Enter while an IME is composing is left to the IME.
 - **A food's "⋯" menu:** Enter or Space opens it, the arrow keys move, Esc closes it and returns the focus to "⋯".

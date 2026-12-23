@@ -158,8 +158,8 @@ The floating "Log food" button on Today and Food is a shortcut, not a form submi
 
 ## Calls made after the builder check (Claude's, for Adam to check)
 
-1. **Editing a saved meal.** It opens grown, _without_ the start controls (chips, text box, Photo, Estimate). This matches today: Fix with AI is the only AI action while editing, and drafts and photos stay new-meal only.
-2. **My foods stay one tap away.** When the text box is focused and empty, the suggestion list opens with My foods (up to 5, alphabetical). Typing filters My foods plus history. The separate My foods chip row and filter inside the panel go away. The My foods panel on the Food page (manage, edit, remove) stays.
+1. **Editing a saved meal.** It opens grown, _without_ the usual-meal chips, Photo and Estimate. "What did you eat?" stays, suggestions only: typing or opening its list adds a My food or a history food as a row, as on a new meal, so an edit can still add one in a tap. Fix with AI is the only AI action while editing, and drafts and photos stay new-meal only.
+2. **My foods stay one tap away.** A tap or click on the empty text box (or ArrowDown) opens the suggestion list with My foods (up to 5, alphabetical). The focus the sheet gives the box as it opens does not open it, and the list sits in the flow under the box, pushing Photo and Estimate down rather than covering them. Typing filters My foods plus history. The separate My foods chip row and filter inside the panel go away. The My foods panel on the Food page (manage, edit, remove) stays.
 3. **A chip appends.** Tapping a chip adds its foods to the list, like suggestions and estimates do. It never replaces rows. Chip and suggestion rows carry numbers only, with no AI confidence or reasoning. They don't touch the AI draft, its review banner or the portion base.
 4. **Tags come from where the row came from when it was added.**
     - **AI:** from Estimate or Photo.
@@ -174,7 +174,7 @@ The floating "Log food" button on Today and Food is a shortcut, not a form submi
 7. **History limits.**
     - `foodHistory` holds the 200 most _recently_ used distinct foods. Their ranking in suggestions is by use count.
     - The 30-day usual-meal window counts back from the user's own `today()`, in their timezone, not from the day being shown.
-8. **The floating "Log food" button covers content because of its spacer.** `ThumbZoneAction`'s spacer ignores the bottom-nav height. The fix goes in `ThumbZoneAction` itself, so every page that uses it (Today, Food, Weight, Vehicles) stops being covered.
+8. **The floating "Log food" button covers content because of its spacer.** `ThumbZoneAction`'s spacer ignores the bottom-nav height. The fix goes in `ThumbZoneAction` itself, so every page that uses it (Today, Food, Weight, Vehicles) stops being covered. (Final review: the layout's content already pads by the bottom-nav height, so the spacer is only the button and its gaps.)
 
 ## Left to the builder
 
