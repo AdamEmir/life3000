@@ -5,25 +5,42 @@ namespace App\Modules\Admin;
 use App\Models\User;
 use App\Modules\Admin\Console\AdminGrantCommand;
 use App\Modules\Admin\Console\AdminRevokeCommand;
+use App\Modules\Admin\Settings\AiSettings;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\SessionGuard;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Fortify;
 
 /**
- * Wires the owner-only admin area: the admin gate and the admin:grant / admin:revoke commands.
+ * Wires the owner-only admin area: the admin gate, the AI settings laid over .env, and the admin:grant /
+ * admin:revoke commands.
  */
 class AdminServiceProvider extends ServiceProvider
 {
     /**
-     * Define the admin gate and register the commands.
+     * Bind AiSettings as a singleton, so it keeps the .env values it found first for the life of the process.
+     */
+    public function register(): void
+    {
+        $this->app->singleton(AiSettings::class);
+    }
+
+    /**
+     * Define the admin gate, apply the saved AI settings (now and before each queued job) and register the commands.
      */
     public function boot(): void
     {
+        $this->applyAiSettings();
+
+        // A worker lives for many jobs: pick up a setting saved in the meantime (one cache read when none changed).
+        Queue::before(fn () => app(AiSettings::class)->apply());
+
         Gate::define('admin', fn (User $user): bool => $user->isActiveAdmin());
 
         // The one place every login passes through (password, two-factor challenge, passkey): refuse a disabled
@@ -44,6 +61,26 @@ class AdminServiceProvider extends ServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->commands([AdminGrantCommand::class, AdminRevokeCommand::class]);
+        }
+    }
+
+    /**
+     * Lay the saved AI settings over .env. AiSettings skips a missing app_settings table (a fresh install, a migrate
+     * run); without a database at all (package discovery, a first deploy) .env alone applies.
+     *
+     * Never while caching the config: config:cache boots a fresh app and writes its config to disk, so the overrides
+     * would become the .env values a cleared setting falls back to.
+     */
+    private function applyAiSettings(): void
+    {
+        if ($this->app->runningConsoleCommand('config:cache', 'optimize')) {
+            return;
+        }
+
+        try {
+            $this->app->make(AiSettings::class)->apply();
+        } catch (QueryException) {
+            // No database to read the settings from yet: config keeps its .env values.
         }
     }
 }

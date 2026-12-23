@@ -1,9 +1,13 @@
 <?php
 
+use App\Modules\Admin\Settings\AiSettings;
+use App\Modules\Insights\Jobs\AnswerChatJob;
+use App\Modules\Insights\Jobs\GenerateWeeklyInsightJob;
 use App\Modules\Llm\Clients\FakeLlmClient;
 use App\Modules\Llm\Clients\LlmClient;
 use App\Modules\Llm\Data\LlmOptions;
 use App\Modules\Llm\Enums\LlmTask;
+use App\Modules\Llm\Jobs\RunLlmDraft;
 
 it('never points tests at a real server', function () {
     expect(config('llm.driver'))->toBe('fake')
@@ -54,10 +58,16 @@ it('gives insights and chat their own model and limit', function () {
 });
 
 it('lets a slow AI answer finish before the queue retries it or the page gives up', function () {
-    // An AI job may run for the client timeout plus 20 s (RunLlmDraft, AnswerChatJob, GenerateWeeklyInsightJob).
-    $jobSeconds = (int) ceil(config('llm.timeout_ms') / 1000) + 20;
+    // An AI job may run 170 s: the longest client timeout an admin may set (150 s) plus 20 s.
+    $jobSeconds = 170;
 
-    expect(config('queue.connections.database.retry_after'))->toBeGreaterThan($jobSeconds)
+    foreach ([new RunLlmDraft(1), new AnswerChatJob(1), new GenerateWeeklyInsightJob(1)] as $job) {
+        expect($job->timeout)->toBe($jobSeconds);
+    }
+
+    expect(AiSettings::KEYS['timeout_ms']['rules'])->toContain('max:150000')
+        ->and((int) ceil(config('llm.timeout_ms') / 1000) + 20)->toBeLessThanOrEqual($jobSeconds)
+        ->and(config('queue.connections.database.retry_after'))->toBeGreaterThan($jobSeconds)
         ->and(config('llm.draft_stale_after_s'))->toBeGreaterThan($jobSeconds)
         ->and(config('insights.chat_stale_after_s'))->toBeGreaterThan($jobSeconds)
         ->and(config('insights.insight_stale_after_s'))->toBeGreaterThan($jobSeconds);

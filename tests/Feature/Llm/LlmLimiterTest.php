@@ -54,3 +54,10 @@ it('shares the meal text limit with a fix', function () {
 
     expect(limitedIn(fn () => app(LlmLimiter::class)->hit($user, LlmTask::RefineMeal)))->not->toBeNull();
 });
+
+it('blocks every call of a task whose limit is 0', function () {
+    config(['llm.limits.chat' => 0]);
+    $user = User::factory()->create();
+
+    expect(limitedIn(fn () => app(LlmLimiter::class)->hit($user, LlmTask::Chat)))->toBe(3600);
+});
