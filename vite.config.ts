@@ -7,6 +7,12 @@ import i18n from 'laravel-vue-i18n/vite';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
+// Vitest loads this config too. On a CI server (CI=true) the Laravel plugin refuses to start, because it takes the run
+// for a dev server; tests start no server, so tell it to skip that check for Vitest only.
+if (process.env.VITEST) {
+    process.env.LARAVEL_BYPASS_ENV_CHECK ??= '1';
+}
+
 export default defineConfig({
     plugins: lazyPlugins(() => [
         laravel({
