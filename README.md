@@ -69,6 +69,7 @@ Milestones 1–7 (foundation, weight, vehicles, nutrition, AI logging, reminders
 | **AI logging**               | Describe or photograph a meal to fill the food form (a photo can carry a note, like "half the rice"), or photograph a workshop receipt to fill a service record. Photos can be any common image format (HEIC included) or a PDF. Pressing Estimate closes the form: the AI works in the background ("Analysing food…" under the meal) and the meal is saved by itself when it answers; open it to check or change it. "Fix with AI" corrects a meal estimate from a typed note, and each AI food can explain its numbers. See [`docs/features/llm.md`](docs/features/llm.md). |
 | **Reminders**                | Web push notifications on the devices you choose: a car service due soon or overdue, and optional daily nudges to log your weight or food at a time you pick. Tapping one opens the page; logging out turns them off for that browser. See [`docs/features/reminders.md`](docs/features/reminders.md).                                                                                                                                                                                                                                                                        |
 | **Insights**                 | A weekly AI summary of last week's food, weight and car logs (needs logs on at least 3 days), earlier weeks, and a chat to ask about your own data. A card on Today links to it, and a push says when it is ready. The AI never sees meal names, and its text is shown as plain text. See [`docs/features/insights.md`](docs/features/insights.md).                                                                                                                                                                                                                           |
+| **Admin**                    | Owner-only pages for AI usage and settings, users (disable and enable) and app health (queue, failed jobs, push failures, scheduler). Made with `php artisan admin:grant`. See [`docs/features/admin.md`](docs/features/admin.md).                                                                                                                                                                                                                                                                                                                                            |
 | **Mobile-first UI**          | Bottom tabs on phones and a sidebar on desktop, light and dark themes, motion that respects _reduce motion_, and WCAG 2.2 AA targets.                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **Installable PWA**          | Web app manifest, service worker and offline page. Pages and user data are never cached on the device.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | **Landing page**             | What Life3000 does, with screenshots and install steps, in English or Bahasa Melayu (guests can switch).                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -177,6 +178,8 @@ npm ci
 php artisan migrate
 php artisan wayfinder:generate --with-form
 npm run build
+
+php artisan admin:grant you@example.com   # after you have registered: makes you the admin
 ```
 
 ### Run
@@ -257,7 +260,7 @@ A production checklist:
    disconnects every registered device), and set `VAPID_SUBJECT`.
 5. Run a queue worker (`php artisan queue:work --tries=1 --timeout=145`; it also sends the push reminders) and the
    scheduler (`php artisan schedule:run` every minute). The scheduler prunes AI drafts (typed text, results, unsaved
-   photos) and the reminder log daily, and sends reminders every 15 minutes.
+   photos), the reminder log, AI call logs (90 days) and push failures (30 days) daily, and sends reminders every 15 minutes.
 
 **Supabase.** Supabase works as the PostgreSQL database while Laravel keeps authentication. Connect through the
 Supavisor session pooler on port 5432. Supabase Storage is S3-compatible and can hold meal and receipt photos
@@ -296,6 +299,7 @@ To report a security issue, contact the maintainer privately rather than opening
 | [`docs/features/nutrition.md`](docs/features/nutrition.md)             | Meals, saved foods, how daily totals are read          |
 | [`docs/features/llm.md`](docs/features/llm.md)                         | AI estimates: the draft flow, limits, photos           |
 | [`docs/features/insights.md`](docs/features/insights.md)               | Weekly insights and chat: flow, safety, settings       |
+| [`docs/features/admin.md`](docs/features/admin.md)                     | Admin area: AI usage and settings, users, app health   |
 | [`docs/features/vehicles.md`](docs/features/vehicles.md)               | Cars, service schedules, the next-due rule             |
 | [`docs/features/reminders.md`](docs/features/reminders.md)             | Push reminders: engine, setup, security, adding a type |
 | [`docs/features/profile-targets.md`](docs/features/profile-targets.md) | Body profile and target formula                        |

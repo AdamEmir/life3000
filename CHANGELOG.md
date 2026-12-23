@@ -8,12 +8,17 @@ for how releases are made.
 
 ### Added
 
+- Admin area (owner only, made with `php artisan admin:grant`): AI usage, AI settings that override `.env` (with
+  "Use .env value"), users (disable and enable), and app health (queue, failed jobs, push failures, scheduler). AI
+  call logs are pruned after 90 days and push failures after 30. See [`docs/features/admin.md`](docs/features/admin.md).
 - Background meal estimates: pressing Estimate closes Log food, an "Analysing food…" card shows under the meal while
   the AI works, and the meal is saved by itself when it answers. A failed one offers Try again and Dismiss. With foods
   already in the form, the estimate still fills the form for a check.
 
 ### Changed
 
+- All three AI jobs (estimates, weekly insight, chat) have a fixed 170 s job timeout, and the AI timeout setting is
+  capped at 150 s.
 - Edit meal no longer shows the "What did you eat?" box: change the foods by hand or with Fix with AI.
 - AI meal estimates know Malaysian food, drinks and chain menus, give foods their proper name ("McDonald's
   Prosperity Burger (beef)", not the words typed), split a set meal into its parts, and explain each number from the
