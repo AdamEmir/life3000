@@ -1,13 +1,20 @@
 name: pipeline
 
+#Mula apabila push berlaku pada setiap branch
 on: push
 
+#Senarai job yang akan run
 jobs:
+    #Nama Job atau Job ID
     quality:
       runs-on: ubuntu-latest
+      #Apa job akan buat dalam Sequence Order
       steps:
+        #Label kepada task
         - name: Setup PHP
+          #Step yang sedia ada dibuat oleh orang lain, pakai script yang org lain dah buat mcm pakai plugin
           uses: shivammathur/setup-php@v2
+          #Boleh tukar setting apa kita ingin pakai
           with:
             php-version: 8.5
             coverage: none
@@ -21,6 +28,7 @@ jobs:
           uses: actions/checkout@v7
 
         - name: Say hello
+          #Apa yang akan ditaip dalam shell command, mcm dekat terminal
           run: echo "Hello from GitHub Actions"
 
         - name: Show the machine
