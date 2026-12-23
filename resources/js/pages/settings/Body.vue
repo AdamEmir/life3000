@@ -3,6 +3,7 @@ import { Form, Head } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import BodyProfileController from '@/actions/App/Modules/Profile/Http/Controllers/BodyProfileController';
+import FormActions from '@/components/FormActions.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import SaveButton from '@/components/SaveButton.vue';
@@ -377,12 +378,7 @@ function onSaved() {
                 </div>
             </fieldset>
 
-            <div class="flex items-center gap-4">
-                <SaveButton
-                    :state="save.state.value"
-                    :disabled="processing"
-                    data-test="update-body-button"
-                />
+            <FormActions>
                 <Button
                     type="button"
                     variant="outline"
@@ -392,7 +388,12 @@ function onSaved() {
                 >
                     {{ $t('Recalculate') }}
                 </Button>
-            </div>
+                <SaveButton
+                    :state="save.state.value"
+                    :disabled="processing"
+                    data-test="update-body-button"
+                />
+            </FormActions>
         </Form>
     </div>
 </template>

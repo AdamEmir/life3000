@@ -2,6 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import { computed, nextTick, reactive, ref } from 'vue';
 import ServiceRecordController from '@/actions/App/Modules/Vehicles/Http/Controllers/ServiceRecordController';
+import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
 import SaveButton from '@/components/SaveButton.vue';
 import AiReceiptPanel from '@/components/vehicles/AiReceiptPanel.vue';
@@ -454,6 +455,8 @@ function submit() {
             </div>
         </div>
 
-        <SaveButton :state="save.state.value" class="h-11 w-full sm:w-auto" />
+        <FormActions>
+            <SaveButton :state="save.state.value" class="h-11" />
+        </FormActions>
     </form>
 </template>

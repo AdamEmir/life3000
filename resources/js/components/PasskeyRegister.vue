@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { usePasskeyRegister } from '@laravel/passkeys/vue';
 import { ref } from 'vue';
+import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -90,13 +91,13 @@ const handleCancel = () => {
 
         <InputError v-if="error" :message="error" />
 
-        <div class="flex gap-2">
-            <Button type="submit" :disabled="isLoading || !name.trim()">
-                {{ isLoading ? $t('Registering...') : $t('Register passkey') }}
-            </Button>
+        <FormActions>
             <Button type="button" variant="ghost" @click="handleCancel">
                 {{ $t('Cancel') }}
             </Button>
-        </div>
+            <Button type="submit" :disabled="isLoading || !name.trim()">
+                {{ isLoading ? $t('Registering...') : $t('Register passkey') }}
+            </Button>
+        </FormActions>
     </form>
 </template>

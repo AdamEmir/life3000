@@ -2,6 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import OdometerReadingController from '@/actions/App/Modules/Vehicles/Http/Controllers/OdometerReadingController';
+import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
 import SaveButton from '@/components/SaveButton.vue';
 import { Input } from '@/components/ui/input';
@@ -33,11 +34,7 @@ function submit() {
 </script>
 
 <template>
-    <form
-        ref="root"
-        class="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-start"
-        @submit.prevent="submit"
-    >
+    <form ref="root" class="grid gap-4 sm:grid-cols-2" @submit.prevent="submit">
         <div class="grid gap-2">
             <Label for="odometer-km">{{ $t('Odometer (km)') }}</Label>
             <Input
@@ -73,9 +70,8 @@ function submit() {
                 :message="form.errors.read_on"
             />
         </div>
-        <SaveButton
-            :state="save.state.value"
-            class="h-11 w-full sm:mt-[1.375rem] sm:w-auto"
-        />
+        <FormActions class="sm:col-span-3">
+            <SaveButton :state="save.state.value" class="h-11" />
+        </FormActions>
     </form>
 </template>

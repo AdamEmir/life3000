@@ -4,6 +4,7 @@ import { Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/DeleteUser.vue';
+import FormActions from '@/components/FormActions.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -116,13 +117,13 @@ const user = computed(() => page.props.auth.user);
                 </div>
             </div>
 
-            <div class="flex items-center gap-4">
+            <FormActions>
                 <Button
                     :disabled="processing"
                     data-test="update-profile-button"
                     >{{ $t('Save') }}</Button
                 >
-            </div>
+            </FormActions>
         </Form>
     </div>
 

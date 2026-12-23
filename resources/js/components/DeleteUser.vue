@@ -2,6 +2,7 @@
 import { Form } from '@inertiajs/vue3';
 import { useTemplateRef } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import FormActions from '@/components/FormActions.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
@@ -11,7 +12,6 @@ import {
     DialogClose,
     DialogContent,
     DialogDescription,
-    DialogFooter,
     DialogHeader,
     DialogTitle,
     DialogTrigger,
@@ -101,7 +101,7 @@ const passwordInput = useTemplateRef('passwordInput');
                             />
                         </div>
 
-                        <DialogFooter class="gap-2">
+                        <FormActions>
                             <DialogClose as-child>
                                 <Button
                                     variant="secondary"
@@ -124,7 +124,7 @@ const passwordInput = useTemplateRef('passwordInput');
                             >
                                 {{ $t('Delete account') }}
                             </Button>
-                        </DialogFooter>
+                        </FormActions>
                     </Form>
                 </DialogContent>
             </Dialog>

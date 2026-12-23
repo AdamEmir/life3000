@@ -8,7 +8,10 @@ withDefaults(defineProps<{ visible?: boolean }>(), { visible: true });
 </script>
 
 <template>
-    <div aria-hidden="true" class="h-16 shrink-0 md:hidden" />
+    <div
+        aria-hidden="true"
+        class="h-[calc(var(--bottom-nav-height,3.5rem)+0.75rem+3rem+0.75rem)] shrink-0 md:hidden"
+    />
     <Transition name="motion-rise" appear>
         <div
             v-if="visible"

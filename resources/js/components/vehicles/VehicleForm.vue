@@ -2,6 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import VehicleController from '@/actions/App/Modules/Vehicles/Http/Controllers/VehicleController';
+import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
 import SaveButton from '@/components/SaveButton.vue';
 import { Button } from '@/components/ui/button';
@@ -195,6 +196,8 @@ function submit() {
             </div>
         </div>
 
-        <SaveButton :state="save.state.value" class="h-11 w-full sm:w-auto" />
+        <FormActions>
+            <SaveButton :state="save.state.value" class="h-11" />
+        </FormActions>
     </form>
 </template>

@@ -5,6 +5,7 @@ import { trans } from 'laravel-vue-i18n';
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import ServiceTypeController from '@/actions/App/Modules/Vehicles/Http/Controllers/ServiceTypeController';
 import VehicleScheduleController from '@/actions/App/Modules/Vehicles/Http/Controllers/VehicleScheduleController';
+import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -453,14 +454,16 @@ async function removeCustom(type: ServiceType) {
                         :message="custom.errors.default_interval_months"
                     />
                 </div>
-                <Button
-                    type="submit"
-                    variant="outline"
-                    class="h-11 self-end"
-                    :disabled="custom.processing"
-                >
-                    {{ $t('Add a custom service') }}
-                </Button>
+                <FormActions class="sm:col-span-3">
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        class="h-11"
+                        :disabled="custom.processing"
+                    >
+                        {{ $t('Add a custom service') }}
+                    </Button>
+                </FormActions>
             </form>
         </section>
     </div>

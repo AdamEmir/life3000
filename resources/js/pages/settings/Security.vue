@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
+import FormActions from '@/components/FormActions.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
@@ -134,14 +135,14 @@ defineOptions({
                 />
             </div>
 
-            <div class="flex items-center gap-4">
+            <FormActions>
                 <Button
                     :disabled="processing"
                     data-test="update-password-button"
                 >
                     {{ $t('Save') }}
                 </Button>
-            </div>
+            </FormActions>
         </Form>
     </div>
 
