@@ -3,7 +3,6 @@ import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AiSettingRow from '@/components/admin/AiSettingRow.vue';
 import type { AiSetting } from '@/components/admin/AiSettingRow.vue';
-import Heading from '@/components/Heading.vue';
 
 const props = defineProps<{
     settings: AiSetting[];
@@ -42,9 +41,9 @@ const limits: Row[] = tasks.map((t) => ({
 }));
 
 const groups = [
-    { title: 'General', rows: general },
-    { title: 'Model per task', rows: models },
-    { title: 'Hourly limit per task', rows: limits },
+    { id: 'general', title: 'General', rows: general },
+    { id: 'models', title: 'Model per task', rows: models },
+    { id: 'limits', title: 'Hourly limit per task', rows: limits },
 ];
 
 const byKey = computed(
@@ -60,15 +59,13 @@ const byKey = computed(
     <div class="space-y-10">
         <section
             v-for="group in groups"
-            :key="group.title"
+            :key="group.id"
             class="space-y-4"
-            :aria-labelledby="`group-${group.title}`"
+            :aria-labelledby="`group-${group.id}`"
         >
-            <Heading
-                :id="`group-${group.title}`"
-                variant="small"
-                :title="$t(group.title)"
-            />
+            <h2 :id="`group-${group.id}`" class="text-base font-medium">
+                {{ $t(group.title) }}
+            </h2>
 
             <template v-for="row in group.rows" :key="row.key">
                 <AiSettingRow

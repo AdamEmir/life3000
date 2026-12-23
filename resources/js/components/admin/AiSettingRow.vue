@@ -106,22 +106,26 @@ function useEnv(): void {
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <input
+            <label
                 v-if="kind === 'switch'"
-                :id="id"
-                v-model="form.value"
-                type="checkbox"
-                class="size-5 accent-primary"
-                :aria-invalid="form.errors.value ? 'true' : undefined"
-                :aria-describedby="
-                    form.errors.value ? `${id}-error` : undefined
-                "
-            />
+                class="flex min-h-11 min-w-11 items-center justify-center"
+            >
+                <input
+                    :id="id"
+                    v-model="form.value"
+                    type="checkbox"
+                    class="size-5 accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    :aria-invalid="form.errors.value ? 'true' : undefined"
+                    :aria-describedby="
+                        form.errors.value ? `${id}-error` : undefined
+                    "
+                />
+            </label>
             <select
                 v-else-if="kind === 'effort'"
                 :id="id"
                 v-model="form.value"
-                class="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                class="h-11 rounded-lg border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive dark:bg-input/30"
                 :aria-invalid="form.errors.value ? 'true' : undefined"
                 :aria-describedby="
                     form.errors.value ? `${id}-error` : undefined
@@ -137,7 +141,7 @@ function useEnv(): void {
                 :id="id"
                 :model-value="form.value as string | number"
                 @update:model-value="form.value = $event"
-                class="max-w-xs"
+                class="h-11 max-w-xs"
                 :type="kind === 'text' ? 'text' : 'number'"
                 :step="kind === 'decimal' ? '0.1' : '1'"
                 :aria-invalid="form.errors.value ? 'true' : undefined"
@@ -151,12 +155,13 @@ function useEnv(): void {
                     v-if="setting.source === 'here'"
                     type="button"
                     variant="outline"
+                    class="h-11"
                     :disabled="form.processing"
                     @click="useEnv"
                 >
                     {{ $t('Use .env value') }}
                 </Button>
-                <Button type="submit" :disabled="form.processing">
+                <Button type="submit" class="h-11" :disabled="form.processing">
                     {{ $t('Save') }}
                 </Button>
             </div>

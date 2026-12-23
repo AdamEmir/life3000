@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Admin\Models\AppSetting;
 use App\Modules\Admin\Settings\AiSettings;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -60,4 +61,55 @@ it('answers 404 to a non-admin', function () {
     actingAs($user)->get('/admin/ai/settings')->assertNotFound();
     actingAs($user)->put('/admin/ai/settings', ['key' => 'timeout_ms', 'value' => 20000])->assertNotFound();
     actingAs($user)->delete('/admin/ai/settings/timeout_ms')->assertNotFound();
+});
+
+/**
+ * The setting of a key as the page props give it.
+ */
+function pageSetting(User $admin, string $key): array
+{
+    $page = actingAs($admin)->get('/admin/ai/settings')->viewData('page')['props']['settings'];
+
+    return collect(json_decode(json_encode($page), true))->firstWhere('key', $key);
+}
+
+it('shows a saved value as set here and the .env value again after clearing', function () {
+    $confirmed = ['auth.password_confirmed_at' => time()];
+    $before = pageSetting($this->admin, 'limits.chat');
+    expect($before['source'])->toBe('env');
+
+    actingAs($this->admin)->withSession($confirmed)
+        ->put('/admin/ai/settings', ['key' => 'limits.chat', 'value' => 5])->assertRedirect();
+
+    $saved = pageSetting($this->admin, 'limits.chat');
+    expect($saved['source'])->toBe('here')
+        ->and($saved['value'])->toBe(5)
+        ->and($saved['envValue'])->toBe($before['envValue']);
+
+    actingAs($this->admin)->withSession($confirmed)
+        ->delete('/admin/ai/settings/limits.chat')->assertRedirect();
+
+    $cleared = pageSetting($this->admin, 'limits.chat');
+    expect($cleared['source'])->toBe('env')
+        ->and($cleared['value'])->toBe($before['envValue'])
+        ->and(config('llm.limits.chat'))->toBe($before['envValue'])
+        ->and(AppSetting::query()->whereKey('limits.chat')->exists())->toBeFalse();
+});
+
+it('saves a timeout through the page', function () {
+    actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])
+        ->put('/admin/ai/settings', ['key' => 'timeout_ms', 'value' => 45000])->assertRedirect();
+
+    expect(config('llm.timeout_ms'))->toBe(45000);
+});
+
+it('refuses turning AI on when .env has no driver', function () {
+    config(['llm.driver' => null]);
+    app()->forgetInstance(AiSettings::class);
+
+    actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])
+        ->put('/admin/ai/settings', ['key' => 'enabled', 'value' => true])
+        ->assertSessionHasErrors('value');
+
+    expect(AppSetting::query()->whereKey('enabled')->exists())->toBeFalse();
 });
