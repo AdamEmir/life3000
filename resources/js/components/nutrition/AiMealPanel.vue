@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Sparkles, X } from '@lucide/vue';
+import { router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import MealEstimateController from '@/actions/App/Modules/Nutrition/Http/Controllers/MealEstimateController';
@@ -10,22 +11,59 @@ import PhotoButton from '@/components/llm/PhotoButton.vue';
 import { Button } from '@/components/ui/button';
 import { useLlmDraft } from '@/composables/useLlmDraft';
 import type { MealEstimate } from '@/types/llm';
+import type { BackgroundTarget } from '@/types/nutrition';
 
 /**
  * The AI part of the "Log food" box while an AI provider is configured: Photo and Estimate under the description
  * (`text`, the box FoodTextBox renders), the description's error, and the estimate's progress. A picked photo is
  * attached first, shown as a thumbnail with Remove, and Estimate sends it with the description as an optional note
  * ("half the rice"); without a photo, Estimate sends the description alone. Nothing is saved here: the estimate goes
- * to the meal form, where the user checks it and presses Save. Unmounting (closing the sheet) cancels an estimate
- * still running. `estimate()`, `canEstimate`, `hasPhoto` and `textError` are exposed for the box.
+ * to the meal form, where the user checks it and presses Save. Closing the sheet while an estimate runs keeps it going
+ * when `keepTo` is given (the meal is then saved by itself when the AI answers); without it, closing cancels it. `estimate()`, `canEstimate`, `hasPhoto` and `textError` are exposed for the box.
  */
 const text = defineModel<string>('text', { required: true });
+const props = defineProps<{
+    /**
+     * Where the meal goes when the sheet is closed during an estimate: the estimate then goes on and is saved there
+     * by itself. Without it, closing cancels the estimate.
+     */
+    keepTo?: () => BackgroundTarget;
+    /**
+     * Hand every estimate to the background as soon as it starts (needs `keepTo`) and emit `kept`, so the sheet can
+     * close at once. Off when the form already has foods: the estimate then fills the form for a check.
+     */
+    autoKeep?: boolean;
+}>();
 const emit = defineEmits<{
     estimated: [estimate: MealEstimate, draftId: number, photo: File | null];
+    kept: [];
 }>();
 
 const { phase, draft, message, errors, elapsed, start, retry, cancel, reset } =
-    useLlmDraft<MealEstimate>();
+    useLlmDraft<MealEstimate>({ keepOnUnmount: keep });
+
+// The sheet closed mid-estimate: hand the draft to the server, which saves the meal when the AI answers. The visit
+// redirects back to the food page, which then shows the estimate running under its meal.
+let keptId: number | null = null;
+
+function keep(draftId: number): boolean {
+    if (!props.keepTo) {
+        return false;
+    }
+
+    if (keptId === draftId) {
+        return true;
+    }
+
+    keptId = draftId;
+
+    router.post(MealEstimateController.background(draftId), props.keepTo(), {
+        preserveScroll: true,
+        preserveState: true,
+    });
+
+    return true;
+}
 
 // The attached photo: shown as a thumbnail, sent by Estimate, and handed on with the estimate for its preview.
 const photo = ref<File | null>(null);
@@ -118,11 +156,27 @@ function onCancel() {
     focus('meal-text');
 }
 
-// Ready: hand the estimate to the form (which moves the focus to its banner) and get ready for another one.
+// The estimate has started (the server made its draft): with autoKeep it goes on in the background and the sheet closes.
+watch(
+    () => draft.value?.id,
+    (id) => {
+        if (
+            id !== undefined &&
+            phase.value === 'estimating' &&
+            props.autoKeep &&
+            keep(id)
+        ) {
+            emit('kept');
+        }
+    },
+);
+
+// Ready: hand the estimate to the form (which moves the focus to its banner) and get ready for another one. A kept
+// estimate is the server's to save.
 watch(phase, (now) => {
     const current = draft.value;
 
-    if (now !== 'ready' || !current?.result) {
+    if (now !== 'ready' || !current?.result || current.id === keptId) {
         return;
     }
 

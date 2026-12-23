@@ -8,6 +8,7 @@ import { suggestFoods, withoutFragment } from '@/lib/foodSuggest';
 import { foodFromPast, foodFromSaved, formatKcal } from '@/lib/nutrition';
 import type { MealEstimate } from '@/types/llm';
 import type {
+    BackgroundTarget,
     FoodDraft,
     HistoryFood,
     SavedFood,
@@ -33,10 +34,15 @@ const props = defineProps<{
     locale: string;
     /** Whether Photo and Estimate show: an AI provider is configured and the meal is new. */
     aiAvailable: boolean;
+    /** Where a running estimate is saved when the sheet closes (see AiMealPanel). */
+    keepTo?: () => BackgroundTarget;
+    /** Estimate closes the sheet and the meal is saved by itself (see AiMealPanel). */
+    autoKeep?: boolean;
 }>();
 const emit = defineEmits<{
     add: [foods: FoodDraft[]];
     estimated: [estimate: MealEstimate, draftId: number, photo: File | null];
+    kept: [];
 }>();
 
 const text = ref('');
@@ -228,15 +234,22 @@ function onKeydown(event: KeyboardEvent) {
                       ? $t(
                             'Add a note if it helps, like "half the rice", then press Estimate.',
                         )
-                      : $t(
-                            'Pick a suggestion, or press Estimate to let AI fill in the foods.',
-                        )
+                      : autoKeep
+                        ? $t(
+                              'Pick a suggestion, or press Estimate: AI logs the meal while you carry on.',
+                          )
+                        : $t(
+                              'Pick a suggestion, or press Estimate to let AI fill in the foods.',
+                          )
             }}
         </p>
         <AiMealPanel
             v-if="aiAvailable"
             ref="panel"
             v-model:text="text"
+            :keep-to="keepTo"
+            :auto-keep="autoKeep"
+            @kept="emit('kept')"
             @estimated="
                 (estimate, draftId, photo) =>
                     emit('estimated', estimate, draftId, photo)

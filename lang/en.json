@@ -573,5 +573,10 @@
     "yours": "yours",
     "{1} :count day late|[2,*] :count days late": "{1} :count day late|[2,*] :count days late",
     "{1} Every :count month|[2,*] Every :count months": "{1} Every :count month|[2,*] Every :count months",
-    "{1} Every :km or :count month|[2,*] Every :km or :count months": "{1} Every :km or :count month|[2,*] Every :km or :count months"
+    "{1} Every :km or :count month|[2,*] Every :km or :count months": "{1} Every :km or :count month|[2,*] Every :km or :count months",
+    "Analysing food…": "Analysing food…",
+    "You can carry on. It's saved here when it's ready.": "You can carry on. It's saved here when it's ready.",
+    "This meal wasn't saved.": "This meal wasn't saved.",
+    "Dismiss": "Dismiss",
+    "Pick a suggestion, or press Estimate: AI logs the meal while you carry on.": "Pick a suggestion, or press Estimate: AI logs the meal while you carry on."
 }

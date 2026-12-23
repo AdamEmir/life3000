@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useReloadOnResume } from '@/composables/useReloadOnResume';
 import { index } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodDayController';
 import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
@@ -15,6 +15,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import VehicleSheet from '@/components/vehicles/VehicleSheet.vue';
 import { MEAL_TYPES } from '@/lib/nutrition';
 import type {
+    BackgroundEstimate,
     DayProgress,
     HistoryFood,
     Meal,
@@ -30,6 +31,8 @@ const props = defineProps<{
     previousDate: string;
     nextDate: string | null;
     meals: Meal[];
+    /** AI estimates of this day still running or failed after their sheet closed. */
+    estimates: BackgroundEstimate[];
     day: DayProgress;
     savedFoods: SavedFood[];
     suggestedMealType: MealType;
@@ -47,6 +50,35 @@ defineOptions({
 
 const mealsOf = (type: MealType) =>
     props.meals.filter((meal) => meal.mealType === type);
+const estimatesOf = (type: MealType) =>
+    props.estimates.filter((estimate) => estimate.mealType === type);
+
+// While an estimate runs in the background, its meal, the totals and the estimates are fetched again every 3 s, so
+// the saved meal replaces the "Analysing food…" card. A partial reload keeps an open sheet's input.
+const ESTIMATE_POLL_MS = 3000;
+let estimateTimer: ReturnType<typeof setTimeout> | undefined;
+const estimating = computed(() =>
+    props.estimates.some((estimate) => estimate.status === 'pending'),
+);
+
+function pollEstimates() {
+    clearTimeout(estimateTimer);
+
+    if (estimating.value) {
+        estimateTimer = setTimeout(
+            () =>
+                router.reload({
+                    only: ['estimates', 'meals', 'day'],
+                    onFinish: pollEstimates,
+                }),
+            ESTIMATE_POLL_MS,
+        );
+    }
+}
+
+watch(estimating, pollEstimates);
+onMounted(pollEstimates);
+onBeforeUnmount(() => clearTimeout(estimateTimer));
 
 // The meal sheet: a new meal of a type, or an edit. The form is re-keyed on every open (a fresh client key).
 // Totals are not updated optimistically: they come from the server, and the sheet closes when the save succeeds.
@@ -137,6 +169,7 @@ onMounted(() => {
             :key="type"
             :type="type"
             :meals="mealsOf(type)"
+            :estimates="estimatesOf(type)"
             @add="logFood"
             @edit="editMeal"
         />

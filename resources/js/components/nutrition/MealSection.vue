@@ -5,14 +5,21 @@ import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
 import { formatGrams, formatKcal, MEAL_TYPE_LABELS } from '@/lib/nutrition';
-import type { Meal, MealType } from '@/types/nutrition';
+import EstimateCard from '@/components/nutrition/EstimateCard.vue';
 import NutrientIcon from '@/components/nutrition/NutrientIcon.vue';
+import type { BackgroundEstimate, Meal, MealType } from '@/types/nutrition';
 
 /**
- * One meal type of the day: its title and kcal, a row per meal logged (the foods' names, the meal's kcal and macros; a tap
- * edits it) and "Add" for a new meal of this type.
+ * One meal type of the day: its title and kcal, a card per AI estimate still running or failed after its sheet closed,
+ * a row per meal logged (the foods' names, the meal's kcal and macros; a tap edits it) and "Add" for a new meal of this
+ * type.
  */
-const props = defineProps<{ type: MealType; meals: Meal[] }>();
+const props = defineProps<{
+    type: MealType;
+    meals: Meal[];
+    /** AI estimates of this meal still running or failed after their sheet closed. */
+    estimates?: BackgroundEstimate[];
+}>();
 const emit = defineEmits<{ edit: [meal: Meal]; add: [type: MealType] }>();
 
 const page = usePage();
@@ -79,7 +86,13 @@ const macros = (meal: Meal) => {
                 {{ $t('Add') }}
             </Button>
         </div>
-        <ul v-if="meals.length > 0" class="divide-y border-t">
+        <ul
+            v-if="meals.length > 0 || (estimates ?? []).length > 0"
+            class="divide-y border-t"
+        >
+            <li v-for="estimate in estimates" :key="`estimate-${estimate.id}`">
+                <EstimateCard :estimate="estimate" />
+            </li>
             <li v-for="meal in meals" :key="meal.id">
                 <!-- Names and kcal on the first line; the macros take the full width below, so they fit in Malay too. -->
                 <button

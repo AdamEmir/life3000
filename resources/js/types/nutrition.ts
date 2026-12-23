@@ -56,6 +56,24 @@ export type MealItem = {
 };
 
 /** As serialised by App\Modules\Nutrition\Data\MealData. */
+/** Where a meal estimate is saved by itself once its sheet is closed. */
+export type BackgroundTarget = {
+    meal_type: MealType;
+    eaten_on: string;
+    client_key: string;
+};
+
+/** A meal estimate going on after its sheet closed, shown under its meal until the meal is saved. */
+export type BackgroundEstimate = {
+    id: number;
+    mealType: MealType;
+    status: 'pending' | 'failed';
+    /** The failure sentence, already translated, when failed. */
+    message: string | null;
+    /** ISO 8601. */
+    startedAt: string;
+};
+
 export type Meal = {
     id: number;
     /** Y-m-d */

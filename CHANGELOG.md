@@ -6,6 +6,12 @@ for how releases are made.
 
 ## [Unreleased]
 
+### Added
+
+- Background meal estimates: pressing Estimate closes Log food, an "Analysing food…" card shows under the meal while
+  the AI works, and the meal is saved by itself when it answers. A failed one offers Try again and Dismiss. With foods
+  already in the form, the estimate still fills the form for a check.
+
 ### Changed
 
 - AI meal estimates know Malaysian food, drinks and chain menus, give foods their proper name ("McDonald's
