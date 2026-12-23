@@ -586,5 +586,6 @@
     "App health": "App health",
     "Admin area": "Admin area",
     "Owner-only tools for running the app": "Owner-only tools for running the app",
-    "This account is disabled.": "This account is disabled."
+    "This account is disabled.": "This account is disabled.",
+    "No AI driver is set in .env.": "No AI driver is set in .env."
 }

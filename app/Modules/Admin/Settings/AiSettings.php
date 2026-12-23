@@ -105,11 +105,16 @@ final class AiSettings
     /**
      * Save an override and apply it. The log names the key and the admin, never the value.
      *
-     * @throws ValidationException When the key is unknown or the value fails its rules
+     * @throws ValidationException When the key is unknown, the value fails its rules, or enabled is turned on while
+     *                             .env has no driver (it would be saved yet change nothing)
      */
     public function set(string $key, mixed $value, User $by): void
     {
         $value = $this->validated($key, $value);
+
+        if ($key === 'enabled' && $value === true && $this->env()['enabled'] === null) {
+            throw ValidationException::withMessages(['value' => __('No AI driver is set in .env.')]);
+        }
 
         AppSetting::query()->updateOrCreate(['key' => $key], ['value' => $value, 'updated_by' => $by->id]);
 

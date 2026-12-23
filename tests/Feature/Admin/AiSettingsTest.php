@@ -52,14 +52,24 @@ it('turns the AI off and on', function () {
     expect(config('llm.driver'))->toBe('fake');
 });
 
-it('never invents a driver when .env has none', function () {
+it('refuses to turn the AI on when .env has no driver', function () {
     config(['llm.driver' => null]);
     $settings = new AiSettings;
 
-    $settings->set('enabled', true, $this->admin);
+    try {
+        $settings->set('enabled', true, $this->admin);
+        $this->fail('Turning the AI on without a driver was saved.');
+    } catch (ValidationException $e) {
+        expect($e->errors())->toBe(['value' => [__('No AI driver is set in .env.')]]);
+    }
+
+    $settings->set('enabled', false, $this->admin);
+    $enabled = collect($settings->all())->firstOrFail(fn (AiSettingData $s): bool => $s->key === 'enabled');
 
     expect(config('llm.driver'))->toBeNull()
-        ->and(collect($settings->all())->firstOrFail(fn (AiSettingData $s): bool => $s->key === 'enabled')->envValue)->toBeFalse();
+        ->and(AppSetting::query()->findOrFail('enabled')->value)->toBeFalse()
+        ->and($enabled->value)->toBeFalse()
+        ->and($enabled->envValue)->toBeFalse();
 });
 
 it('blocks a task with a limit of 0', function () {
