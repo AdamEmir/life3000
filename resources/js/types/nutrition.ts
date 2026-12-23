@@ -90,3 +90,22 @@ export type FoodDraft = {
     /** The AI's notes on this row's numbers; null or absent when there are none (or the row was retyped). */
     ai_reasoning?: FoodReasoning | null;
 };
+
+/** As serialised by App\Modules\Nutrition\Data\PastFoodData; kcal and macros are totals for the quantity eaten. */
+export type PastFood = {
+    name: string;
+    quantity: number;
+    unit: string | null;
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+};
+
+/** A distinct food from the history, as last logged, with how often it was logged. */
+export type HistoryFood = { food: PastFood; uses: number };
+
+/** A meal logged again and again: the latest meal's foods and how many times in the last 30 days. */
+export type UsualMeal = { foods: PastFood[]; kcal: number; times: number };
+
+export type UsualMeals = Record<MealType, UsualMeal[]>;
