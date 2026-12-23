@@ -114,4 +114,5 @@ export type UsualMeals = Record<MealType, UsualMeal[]>;
 
 /** One entry of the describe box's suggestion list. */
 export type Suggestion =
-    { kind: 'saved'; food: SavedFood } | { kind: 'past'; food: PastFood };
+    | { kind: 'saved'; food: SavedFood }
+    | { kind: 'past'; food: PastFood };
