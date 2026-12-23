@@ -16,6 +16,8 @@ for how releases are made.
   less grid and fewer labels.
 - Log food: a photo is attached first and shown as a thumbnail you can remove or change. Type a note with it, like
   "half the rice" or "2 pieces of chicken", and press Estimate: the AI gets the photo and the note together.
+- Log food: a meal total card (kcal, with protein, carbs and fat tiles) sits above the foods, and each food is a card
+  that folds to its name, amount and macro line; tap it to edit. New blank foods open ready to type in.
 
 ## [0.4.0] - 2026-12-23
 

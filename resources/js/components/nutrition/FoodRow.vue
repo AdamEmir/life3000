@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
-import {
-    BookmarkPlus,
-    Ellipsis,
-    Info,
-    SlidersHorizontal,
-    Trash2,
-} from '@lucide/vue';
+import { BookmarkPlus, ChevronDown, Ellipsis, Info, Trash2 } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
 import SavedFoodController from '@/actions/App/Modules/Nutrition/Http/Controllers/SavedFoodController';
@@ -21,22 +15,31 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { focusFirstError } from '@/lib/focusFirstError';
-import { formatQuantity, parseDecimal } from '@/lib/nutrition';
+import {
+    formatGrams,
+    formatKcal,
+    formatQuantity,
+    parseDecimal,
+    parseKcal,
+} from '@/lib/nutrition';
 import { formatScale } from '@/lib/portion';
 import type { FoodDraft } from '@/types/nutrition';
 
 type Field = keyof FoodDraft;
 
 /**
- * One food of the meal form, on one compact line: name and kcal (editable inline) with the amount under the name
- * ("1 plate", read-only: it is edited in Details), a tag saying where the row came from ("AI" for an estimate,
- * "yours" for the user's own foods and history, none when typed by hand) and a "⋯" menu with Details, Save to My
- * foods and Remove. Details holds quantity, unit, protein / carbs / fat and the AI notes; it
- * opens itself when one of those has an error. "Save to My foods" posts the row as one serving; its errors are shown
- * in the row, beside the field they are about. A low-confidence AI food carries a "Check this" badge, which also
- * describes the name field.
+ * One food of the meal form, as a card that folds. Folded, its header reads the name, the amount ("1 plate") and a
+ * line of kcal, protein, carbs and fat; tapping it opens the fields: name and kcal, then quantity, unit, protein /
+ * carbs / fat and the AI notes. Beside the header: a tag saying where the row came from ("AI" for an estimate,
+ * "yours" for the user's own foods and history, none when typed by hand) and a "⋯" menu with Save to My foods and
+ * Remove. A food with a name and kcal starts folded; a blank or half-filled one starts open, and any error opens it.
+ * "Save to My foods" posts the row as one serving; its errors are shown in the row, beside the field they are about.
+ * A low-confidence AI food carries a "Check this" badge, which also describes the name field.
  *
- * A food with AI notes offers "Why these numbers" in Details (closed at first): the portion assumed and one line per
+ * The fields carry no `required`: a folded row's inputs are hidden, and the browser cannot point at a hidden field.
+ * The server checks them, and its errors open the row.
+ *
+ * A food with AI notes offers "Why these numbers" (closed at first): the portion assumed and one line per
  * number. Typing in the name or one of the numbers drops the notes, since they no longer explain the row (the tag
  * stays); a unit edit keeps them. Every keystroke in the row is reported as `edited`, so the meal form can take the
  * typed numbers as its new portion base.
@@ -55,16 +58,6 @@ const props = defineProps<{
 const emit = defineEmits<{ remove: []; edited: [field: Field] }>();
 
 const food = defineModel<FoodDraft>('food', { required: true });
-
-// The fields inside Details (the AI notes' error included): an error on one opens it.
-const HIDDEN: Field[] = [
-    'quantity',
-    'unit',
-    'protein_g',
-    'carbs_g',
-    'fat_g',
-    'ai_reasoning',
-];
 
 // The fields the AI notes explain: typing in one of them drops the notes.
 const NOTED: Field[] = [
@@ -94,18 +87,58 @@ const saving = ref(false);
 const error = (field: Field) => props.errors[field] ?? saveErrors.value[field];
 
 const rowRoot = ref<HTMLElement | null>(null);
-const showDetails = ref(false);
-const hiddenError = computed(() => HIDDEN.some((field) => error(field)));
+// Folded once it has a name and kcal; a blank row (from "+ Add a food") opens, ready to type in.
+const open = ref(
+    food.value.name.trim() === '' || food.value.kcal.trim() === '',
+);
+const anyError = computed(() =>
+    (Object.keys(props.errors) as Field[])
+        .concat(Object.keys(saveErrors.value) as Field[])
+        .some((field) => error(field)),
+);
 
 watch(
-    hiddenError,
+    anyError,
     (has) => {
         if (has) {
-            showDetails.value = true;
+            open.value = true;
         }
     },
     { immediate: true },
 );
+
+// The folded line: kcal, then protein, carbs and fat in whole grams, each with its colour; a blank number shows "–".
+const summary = computed(() => {
+    const kcal = parseKcal(food.value.kcal);
+    const grams = (text: string) => {
+        const value = parseDecimal(text);
+
+        return value === null
+            ? '–'
+            : `${formatGrams(Math.round(value), locale.value)} g`;
+    };
+
+    return {
+        kcal: kcal === null ? '–' : formatKcal(kcal, locale.value),
+        macros: [
+            {
+                label: trans('Protein'),
+                grams: grams(food.value.protein_g),
+                dot: 'bg-macro-protein',
+            },
+            {
+                label: trans('Carbs'),
+                grams: grams(food.value.carbs_g),
+                dot: 'bg-macro-carbs',
+            },
+            {
+                label: trans('Fat'),
+                grams: grams(food.value.fat_g),
+                dot: 'bg-macro-fat',
+            },
+        ],
+    };
+});
 
 // Called on the input event only, so programmatic changes (a portion, a new estimate) never count as an edit.
 function onEdited(field: Field) {
@@ -204,7 +237,7 @@ function saveToMyFoods() {
                     carbs_g: errors.carbs_g,
                     fat_g: errors.fat_g,
                 };
-                // A hidden detail field opens "Details" first (the watcher); the helper waits for that render.
+                // A folded row opens on its error first (the watcher); the helper waits for that render.
                 void focusFirstError(rowRoot.value);
             },
             onFinish: () => {
@@ -218,68 +251,56 @@ function saveToMyFoods() {
 <template>
     <fieldset
         ref="rowRoot"
-        class="space-y-2 rounded-xl border p-2"
+        class="rounded-xl border bg-card"
         :data-food-row="index"
+        :data-open="open ? '' : undefined"
     >
         <legend class="sr-only">{{ rowName }}</legend>
 
-        <div class="flex items-start gap-2">
-            <div class="grid min-w-0 flex-1 content-start gap-1">
-                <Label :for="`${idPrefix}-name`" class="sr-only">{{
-                    $t('Name')
-                }}</Label>
-                <Input
-                    :id="`${idPrefix}-name`"
-                    v-model="food.name"
-                    maxlength="120"
-                    autocomplete="off"
-                    :placeholder="$t('Name')"
-                    class="h-11"
-                    :aria-invalid="error('name') ? 'true' : undefined"
-                    :aria-describedby="nameDescribedBy"
-                    required
-                    @input="onEdited('name')"
-                />
-                <p
-                    v-if="amount"
-                    :id="`${idPrefix}-amount`"
-                    class="truncate px-1 text-xs text-muted-foreground"
-                    data-food-amount
-                >
-                    {{ amount }}
-                </p>
-                <InputError
-                    :id="`${idPrefix}-name-error`"
-                    :message="error('name')"
-                />
-            </div>
-            <div class="grid w-26 shrink-0 content-start gap-1">
-                <Label :for="`${idPrefix}-kcal`" class="sr-only">kcal</Label>
-                <div class="relative">
-                    <Input
-                        :id="`${idPrefix}-kcal`"
-                        v-model="food.kcal"
-                        inputmode="numeric"
-                        autocomplete="off"
-                        class="h-11 pr-9 text-right tabular-nums"
-                        :aria-invalid="error('kcal') ? 'true' : undefined"
-                        :aria-describedby="
-                            error('kcal') ? `${idPrefix}-kcal-error` : undefined
-                        "
-                        required
-                        @input="onEdited('kcal')"
-                    />
+        <div class="flex items-start gap-1 p-1">
+            <button
+                type="button"
+                class="flex min-h-11 min-w-0 flex-1 items-start gap-2 rounded-lg px-2 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                :aria-expanded="open"
+                :aria-controls="`${idPrefix}-fields`"
+                data-food-toggle
+                @click="open = !open"
+            >
+                <span class="grid min-w-0 flex-1 gap-1">
+                    <span class="font-medium break-words">{{ rowName }}</span>
                     <span
-                        aria-hidden="true"
-                        class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-xs text-muted-foreground"
-                        >kcal</span
+                        v-if="amount"
+                        :id="`${idPrefix}-amount`"
+                        class="truncate text-xs text-muted-foreground"
+                        data-food-amount
+                        >{{ amount }}</span
                     >
-                </div>
-                <InputError
-                    :id="`${idPrefix}-kcal-error`"
-                    :message="error('kcal')"
+                    <span
+                        class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums"
+                        data-food-summary
+                    >
+                        <span class="font-medium text-foreground"
+                            >{{ summary.kcal }} kcal</span
+                        >
+                        <span
+                            v-for="macro in summary.macros"
+                            :key="macro.label"
+                            class="inline-flex items-center gap-1"
+                            ><span
+                                aria-hidden="true"
+                                :class="['size-2 rounded-full', macro.dot]"
+                            />{{ macro.label }} {{ macro.grams }}</span
+                        >
+                    </span>
+                </span>
+                <ChevronDown
+                    aria-hidden="true"
+                    :class="[
+                        'mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none',
+                        open ? 'rotate-180' : '',
+                    ]"
                 />
-            </div>
+            </button>
             <span
                 v-if="originTag"
                 :id="`${idPrefix}-origin`"
@@ -301,10 +322,6 @@ function saveToMyFoods() {
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                    <DropdownMenuItem @select="showDetails = !showDetails">
-                        <SlidersHorizontal aria-hidden="true" />
-                        {{ showDetails ? $t('Hide details') : $t('Details') }}
-                    </DropdownMenuItem>
                     <DropdownMenuItem
                         :disabled="saving"
                         data-save-to-my-foods
@@ -328,13 +345,63 @@ function saveToMyFoods() {
         <p
             v-if="lowConfidence"
             :id="`${idPrefix}-check`"
-            class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-amber-950 dark:bg-amber-400/20 dark:text-amber-100"
+            class="mx-3 mb-2 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-amber-950 dark:bg-amber-400/20 dark:text-amber-100"
             data-low-confidence
         >
             {{ $t('Check this') }}
         </p>
 
-        <div v-show="showDetails" :id="`${idPrefix}-details`" class="space-y-2">
+        <div
+            v-show="open"
+            :id="`${idPrefix}-fields`"
+            class="space-y-3 border-t p-3"
+            data-food-fields
+        >
+            <div class="flex items-start gap-2">
+                <div class="grid min-w-0 flex-1 content-start gap-1">
+                    <Label :for="`${idPrefix}-name`" class="text-xs">{{
+                        $t('Name')
+                    }}</Label>
+                    <Input
+                        :id="`${idPrefix}-name`"
+                        v-model="food.name"
+                        maxlength="120"
+                        autocomplete="off"
+                        class="h-11"
+                        :aria-invalid="error('name') ? 'true' : undefined"
+                        :aria-describedby="nameDescribedBy"
+                        aria-required="true"
+                        @input="onEdited('name')"
+                    />
+                    <InputError
+                        :id="`${idPrefix}-name-error`"
+                        :message="error('name')"
+                    />
+                </div>
+                <div class="grid w-26 shrink-0 content-start gap-1">
+                    <Label :for="`${idPrefix}-kcal`" class="text-xs"
+                        >kcal</Label
+                    >
+                    <Input
+                        :id="`${idPrefix}-kcal`"
+                        v-model="food.kcal"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        class="h-11 text-right tabular-nums"
+                        :aria-invalid="error('kcal') ? 'true' : undefined"
+                        :aria-describedby="
+                            error('kcal') ? `${idPrefix}-kcal-error` : undefined
+                        "
+                        aria-required="true"
+                        @input="onEdited('kcal')"
+                    />
+                    <InputError
+                        :id="`${idPrefix}-kcal-error`"
+                        :message="error('kcal')"
+                    />
+                </div>
+            </div>
+
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 <div
                     v-for="detail in details"
@@ -367,7 +434,6 @@ function saveToMyFoods() {
                     />
                 </div>
             </div>
-
             <div v-if="food.ai_reasoning" class="space-y-2">
                 <Button
                     type="button"
