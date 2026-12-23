@@ -2,6 +2,7 @@
 
 use App\Modules\Admin\Http\Controllers\AiSettingsController;
 use App\Modules\Admin\Http\Controllers\AiUsageController;
+use App\Modules\Admin\Http\Controllers\HealthController;
 use App\Modules\Admin\Http\Controllers\UserController;
 use App\Modules\Admin\Http\Middleware\EnsureAdmin;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -29,4 +30,12 @@ Route::middleware(['web', 'auth', 'verified', EnsureAdmin::class])
         Route::post('users/{user}/enable', [UserController::class, 'enable'])
             ->middleware(RequirePassword::class)
             ->name('users.enable');
+
+        Route::get('health', [HealthController::class, 'index'])->name('health.index');
+        Route::post('health/failed/{uuid}/retry', [HealthController::class, 'retry'])
+            ->middleware(RequirePassword::class)
+            ->name('health.retry');
+        Route::delete('health/failed/{uuid}', [HealthController::class, 'forget'])
+            ->middleware(RequirePassword::class)
+            ->name('health.forget');
     });
