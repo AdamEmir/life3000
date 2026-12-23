@@ -24,6 +24,10 @@ return [
     'max_tokens' => max(4000, (int) (env('LLM_MAX_TOKENS') ?: 6000)),
     'temperature' => 0.2,
 
+    // How hard the model thinks before it answers: low, medium, high or xhigh (fewer thinking tokens is a faster
+    // answer). Empty or anything else leaves it to the model's own default. The model refuses "none": thinking stays on.
+    'reasoning_effort' => env('LLM_REASONING_EFFORT') ?: null,
+
     // refine_meal (Fix with AI) has no keys of its own: it uses the meal_text model and limit.
     'models' => [
         'meal_text' => env('LLM_MODEL_MEAL_TEXT') ?: $defaultModel,

@@ -203,15 +203,15 @@ With `MAIL_MAILER=log`, verification and password-reset links are written to `st
 
 These are the settings beyond Laravel's defaults:
 
-| Variable          | Purpose                                                                                                                                                                       |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_URL`         | Public URL. Use `https://` in every non-local environment.                                                                                                                    |
-| `DB_*`            | PostgreSQL connection. For Supabase, use the Supavisor session pooler on port 5432.                                                                                           |
-| `TRUSTED_PROXIES` | `*` or a comma-separated list of proxy IPs/CIDRs. Required behind a load balancer or reverse proxy so HTTPS is detected.                                                      |
-| `MAIL_*`          | Outgoing mail for verification and password reset. Mail is sent in the user's language.                                                                                       |
-| `OLLAMA_*`        | The AI server (`BASE_URL`, `USERNAME`, `PASSWORD`, `MODEL`, `TIMEOUT_MS`). Unset: the AI features are hidden.                                                                 |
-| `VAPID_*`         | `VAPID_SUBJECT` (`mailto:` address, required by Apple), `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. Created once by `php artisan webpush:vapid`. Unset: push is unavailable.  |
-| `LLM_*`           | `LLM_DRIVER`, `LLM_FAKE_DELAY_MS`, `LLM_MAX_TOKENS` and a model per task (`LLM_MODEL_INSIGHTS`, `LLM_MODEL_CHAT` for M7). See [`docs/features/llm.md`](docs/features/llm.md). |
+| Variable          | Purpose                                                                                                                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`         | Public URL. Use `https://` in every non-local environment.                                                                                                                                            |
+| `DB_*`            | PostgreSQL connection. For Supabase, use the Supavisor session pooler on port 5432.                                                                                                                   |
+| `TRUSTED_PROXIES` | `*` or a comma-separated list of proxy IPs/CIDRs. Required behind a load balancer or reverse proxy so HTTPS is detected.                                                                              |
+| `MAIL_*`          | Outgoing mail for verification and password reset. Mail is sent in the user's language.                                                                                                               |
+| `OLLAMA_*`        | The AI server (`BASE_URL`, `USERNAME`, `PASSWORD`, `MODEL`, `TIMEOUT_MS`). Unset: the AI features are hidden.                                                                                         |
+| `VAPID_*`         | `VAPID_SUBJECT` (`mailto:` address, required by Apple), `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. Created once by `php artisan webpush:vapid`. Unset: push is unavailable.                          |
+| `LLM_*`           | `LLM_DRIVER`, `LLM_FAKE_DELAY_MS`, `LLM_MAX_TOKENS`, `LLM_REASONING_EFFORT` and a model per task (`LLM_MODEL_INSIGHTS`, `LLM_MODEL_CHAT` for M7). See [`docs/features/llm.md`](docs/features/llm.md). |
 
 ## Testing and quality
 

@@ -61,6 +61,17 @@ it('posts an OpenAI chat request with basic auth and JSON mode', function () {
         ->and($response->tokensOut)->toBe(1430);
 });
 
+it('asks for a thinking level only when one is set', function () {
+    Http::fake(['llm.test/*' => Http::response(okBody('{"foods":[]}'))]);
+
+    llmClient()->chat([LlmMessage::user('x')], new LlmOptions(LlmTask::MealText, 'Muse-Glimmer-1.5', 6000, 0.2, 'low'));
+    llmClient()->chat([LlmMessage::user('x')], llmOptions());
+
+    $sent = Http::recorded()->map(fn (array $pair) => $pair[0]->data());
+    expect($sent[0]['reasoning_effort'])->toBe('low')
+        ->and($sent[1])->not->toHaveKey('reasoning_effort');
+});
+
 it('sends no auth header without a username', function () {
     Http::fake(['llm.test/*' => Http::response(okBody('{}'))]);
 

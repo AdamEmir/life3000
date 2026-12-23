@@ -23,6 +23,8 @@ for how releases are made.
 - Icons for each nutrient (a drumstick for protein, wheat for carbs, a drop for fat, and more) replace the colour
   dots, and "Why these numbers" reads more easily: each line has its icon and name as a heading, with the
   explanation under it.
+- AI: `LLM_REASONING_EFFORT` sets how hard the model thinks (`low`, `medium`, `high`, `xhigh`; empty is the model's
+  default), and `llm:smoke --effort=…` compares the levels on the real model.
 
 ## [0.4.0] - 2026-12-23
 
