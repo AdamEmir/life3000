@@ -573,5 +573,10 @@
     "yours": "sendiri",
     "{1} :count day late|[2,*] :count days late": "{1} lewat :count hari|[2,*] lewat :count hari",
     "{1} Every :count month|[2,*] Every :count months": "{1} Setiap :count bulan|[2,*] Setiap :count bulan",
-    "{1} Every :km or :count month|[2,*] Every :km or :count months": "{1} Setiap :km atau :count bulan|[2,*] Setiap :km atau :count bulan"
+    "{1} Every :km or :count month|[2,*] Every :km or :count months": "{1} Setiap :km atau :count bulan|[2,*] Setiap :km atau :count bulan",
+    "Analysing food…": "Menganalisis makanan…",
+    "You can carry on. It's saved here when it's ready.": "Anda boleh teruskan. Ia disimpan di sini apabila siap.",
+    "This meal wasn't saved.": "Hidangan ini tidak disimpan.",
+    "Dismiss": "Tutup",
+    "Pick a suggestion, or press Estimate: AI logs the meal while you carry on.": "Pilih cadangan, atau tekan Anggar: AI merekod hidangan sementara anda teruskan."
 }

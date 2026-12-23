@@ -6,8 +6,18 @@ for how releases are made.
 
 ## [Unreleased]
 
+### Added
+
+- Background meal estimates: pressing Estimate closes Log food, an "Analysing food…" card shows under the meal while
+  the AI works, and the meal is saved by itself when it answers. A failed one offers Try again and Dismiss. With foods
+  already in the form, the estimate still fills the form for a check.
+
 ### Changed
 
+- AI meal estimates know Malaysian food, drinks and chain menus, give foods their proper name ("McDonald's
+  Prosperity Burger (beef)", not the words typed), split a set meal into its parts, and explain each number from the
+  food itself ("Bun about 180 kcal, beef patty 240…") instead of from an earlier estimate.
+- An AI answer with a list or object closed in the wrong order or left open is repaired and read instead of failing.
 - Food: a Monday-to-Sunday week strip replaces the previous and next day buttons, so any day of the week is one tap
   away; arrows step a week back or forward, and "Today" jumps back. Each meal shows its protein, carbs and fat.
 - Back to the original black, white and grey colours, with the teal app icon. Protein, carbs and fat each have their

@@ -7,10 +7,14 @@ use App\Modules\Llm\Data\LlmDraftData;
 use App\Modules\Llm\Enums\LlmTask;
 use App\Modules\Llm\Exceptions\LlmRateLimited;
 use App\Modules\Llm\Services\LlmDrafts;
+use App\Modules\Nutrition\Enums\MealType;
 use App\Modules\Nutrition\Http\Requests\EstimateMealPhotoRequest;
 use App\Modules\Nutrition\Http\Requests\EstimateMealTextRequest;
+use App\Modules\Nutrition\Http\Requests\KeepEstimateRequest;
 use App\Modules\Nutrition\Http\Requests\RefineMealRequest;
+use App\Modules\Nutrition\Services\BackgroundEstimates;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -76,6 +80,29 @@ class MealEstimateController extends Controller
         }
 
         return response()->json(LlmDraftData::fromDraft($draft), 202);
+    }
+
+    /**
+     * Keep a meal estimate going after its sheet closed: it is saved by itself to the given meal and day as soon as
+     * the AI answers (at once when it already has). Redirects back, so the food page shows it running.
+     *
+     * Refused: 404 without a provider, when the draft is not the user's or is not a text or photo estimate; 422 on
+     * the meal, day or client key.
+     */
+    public function background(KeepEstimateRequest $request, BackgroundEstimates $estimates, int $draft): RedirectResponse
+    {
+        $model = $request->user()->llmDrafts()
+            ->whereIn('task', array_map(fn (LlmTask $task) => $task->value, BackgroundEstimates::TASKS))
+            ->findOrFail($draft);
+
+        $estimates->keep(
+            $model,
+            MealType::from($request->string('meal_type')->toString()),
+            $request->string('eaten_on')->toString(),
+            $request->string('client_key')->toString(),
+        );
+
+        return back();
     }
 
     /**

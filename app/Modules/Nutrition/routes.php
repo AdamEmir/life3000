@@ -19,6 +19,7 @@ Route::middleware(['web', 'auth', 'verified'])->prefix('food')->name('food.')->g
     Route::post('estimates/text', [MealEstimateController::class, 'text'])->name('estimates.text');
     Route::post('estimates/photo', [MealEstimateController::class, 'photo'])->name('estimates.photo');
     Route::post('estimates/refine', [MealEstimateController::class, 'refine'])->name('estimates.refine');
+    Route::post('estimates/{draft}/background', [MealEstimateController::class, 'background'])->name('estimates.background')->whereNumber('draft');
 
     Route::post('saved-foods', [SavedFoodController::class, 'store'])->name('saved.store');
     Route::put('saved-foods/{savedFood}', [SavedFoodController::class, 'update'])->name('saved.update')->whereNumber('savedFood');

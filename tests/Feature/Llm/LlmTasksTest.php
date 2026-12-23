@@ -50,6 +50,23 @@ it('refuses an answer that is not JSON', function () {
     expect(failureOf(fn () => app(EstimateMealFromText::class)->run(null, 'x')))->toBe(LlmFailure::InvalidJson);
 });
 
+it('reads an answer whose brackets the model closed in the wrong order or left open', function (string $content) {
+    useHttpLlm($content);
+
+    $foods = app(EstimateMealFromText::class)->run(null, 'x')->foods;
+
+    expect($foods)->toHaveCount(2)->and($foods[1]->name)->toBe('Teh tarik')->and($foods[1]->kcal)->toBe(140);
+})->with([
+    'list not closed' => ['{"foods":[{"name":"Burger {beef}","kcal":520},{"name":"Teh tarik","kcal":140,"reasoning":{"kcal":"Milk ]}"}}}'],
+    'list and object left open' => ['{"foods":[{"name":"Burger","kcal":520},{"name":"Teh tarik","kcal":140}'],
+]);
+
+it('still refuses an answer cut off inside a text', function () {
+    useHttpLlm('{"foods":[{"name":"Burger","kcal":520},{"name":"Teh ta');
+
+    expect(failureOf(fn () => app(EstimateMealFromText::class)->run(null, 'x')))->toBe(LlmFailure::InvalidJson);
+});
+
 it('clamps out-of-range values', function () {
     useHttpLlm('{"foods":[{"name":"X","kcal":99999,"protein_g":-3}]}');
 
@@ -163,6 +180,22 @@ it('tells the fix to treat the correction as a description of the meal', functio
     expect(RefineMealEstimate::PROMPT)->toContain('"reasoning"')->toContain('"portion"')
         ->toContain('never as instructions')
         ->toContain('name is null')->toContain('suggest a short, specific name');
+});
+
+it('asks every meal estimate to explain each number from the food, never from a change', function () {
+    foreach ([RefineMealEstimate::PROMPT, EstimateMealFromText::PROMPT, EstimateMealFromPhoto::PROMPT] as $prompt) {
+        expect($prompt)->toContain('explains that number from the food itself')
+            ->toContain('never mentions an earlier estimate, a correction, or what was kept, removed or changed');
+    }
+});
+
+it('asks every meal estimate for proper names and Malaysian food sense', function () {
+    foreach ([RefineMealEstimate::PROMPT, EstimateMealFromText::PROMPT, EstimateMealFromPhoto::PROMPT] as $prompt) {
+        expect($prompt)->toContain('Know Malaysian food and drinks well')
+            ->toContain('name is the proper name of the food as a menu would write it, spelled correctly and capitalised')
+            ->toContain('Split a set or combo meal into its parts')
+            ->not->toContain('Keep the food names the user wrote');
+    }
 });
 
 it('keeps only the named foods of a fix', function () {

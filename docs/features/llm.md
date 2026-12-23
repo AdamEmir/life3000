@@ -46,7 +46,8 @@ Pages and components: `resources/js/components/llm/`, `components/nutrition/AiMe
 3. **Poll.** The page asks `llm.drafts.show` every **2 s**, one request at a time. A draft still pending **210 s** after
    `started_at` is reported failed (`timeout`). The page's own backstop is **240 s**: it cancels the draft and shows
    "The estimate took too long. Try again."
-4. **Review.** A ready draft fills the form; the banner takes the focus. The user edits and presses Save.
+4. **Review.** A ready draft fills the form; the banner takes the focus. The user edits and presses Save. (A new
+   meal's estimate skips this: it is saved by itself in the background, see below.)
 5. **Save.** The form posts `draft_id` with the usual fields. The save claims the draft **atomically inside its
    transaction** (see deviations): only the save that claims it keeps the photo and records the `source`
    (`text_ai`, `photo_ai`, `receipt_ai`). A draft that is not the user's, not ready, for another task or already pruned
@@ -54,8 +55,29 @@ Pages and components: `resources/js/components/llm/`, `components/nutrition/AiMe
    was already claimed still passes that check: the second save gets the AI source but not the photo.
 
 Cancel (`DELETE llm.drafts.destroy`) and Try again (`POST llm.drafts.retry`, which counts against the limit) work on the
-user's own drafts only; another user's draft is a 404. Closing the sheet cancels an estimate still running. Drafts older
-than 24 h are removed by `model:prune` together with an unsaved photo.
+user's own drafts only; another user's draft is a 404. Drafts older than 24 h are removed by `model:prune` together
+with an unsaved photo.
+
+### Background meal estimates (saved by themselves)
+
+A new meal's estimate does not wait in the sheet. When Estimate starts a text or photo estimate on an empty form, the
+page posts `food.estimates.background` (`POST food/estimates/{draft}/background`, an Inertia visit that redirects back)
+with the sheet's `meal_type`, `eaten_on` and `client_key`, and the sheet closes at once. Closing the sheet during an
+estimate does the same. The food page then shows the estimate under its meal ("Analysing food…") and reloads
+`estimates`, `meals` and `day` every 3 s while one is running.
+
+- `BackgroundEstimates::keep` stores the target in the draft's `context.background`; `RunLlmDraft` fires
+  `LlmDraftReady` when a draft turns ready, and the Nutrition module's `SaveBackgroundEstimate` listener saves it.
+  Whichever comes second (keep or the job) saves the meal, through `MealWriter::create` with the sheet's client key
+  and the draft id, so it is one meal however often it runs, and a photo estimate keeps its photo.
+- The meal is saved as the AI gave it (source `text_ai` / `photo_ai`, confidence and reasoning kept); the user can open
+  it to check or change it.
+- A failed estimate stays under its meal ("This meal wasn't saved." with the reason) with Try again (`llm.drafts.retry`,
+  still saved by itself) and Dismiss (`llm.drafts.destroy`). A running one past the stale limit shows as failed.
+- When the form already has foods, Estimate keeps the old flow (the estimate fills the form for Save), so nothing typed
+  is lost. Fix with AI and edits never run in the background.
+- Refused: 404 without a provider, for another user's draft or for a fix; 422 on the meal, a day after today or a bad
+  client key.
 
 These are the only JSON endpoints in the app (start, poll, cancel, retry); every Save is an ordinary Inertia form post.
 
@@ -206,6 +228,13 @@ touch photos call `Storage::fake('local')`, and tests that need a pending draft 
 
 - The notes ("Why these numbers") are English only; the prompts stay English.
 - Reasoning makes answers longer, so an estimate or fix can take a few seconds more (see `LLM_MAX_TOKENS`).
+- **Meal prompts** share `MealPrompt::RULES`: Malaysian food, drinks and chain menus as context, the proper name of
+  each food (brand for a chain item, spelling fixed, in the user's language), a set meal split into its parts, and
+  reasoning lines that explain each number from the food with rough figures, never from an earlier estimate or a
+  correction.
+- **Bracket repair:** the model sometimes closes a long answer as `}}}` instead of `}}]}`. `LlmCaller` first reads the
+  answer as is, then between the first `{` and last `}`, then with lists and objects closed in the right order. An
+  answer cut off inside a string stays `invalid_json`.
 - **Thinking level:** `LLM_REASONING_EFFORT` is sent as `reasoning_effort` on every call when set. The self-hosted
   model accepts `low`, `medium`, `high` and `xhigh` and answers 400 to anything else, `none` included, so thinking
   cannot be switched off; the app only ever sends one of those four. `llm:smoke --effort=…` overrides it for one run,

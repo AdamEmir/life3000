@@ -5,6 +5,7 @@ namespace App\Modules\Llm\Jobs;
 use App\Modules\Llm\Enums\LlmDraftStatus;
 use App\Modules\Llm\Enums\LlmFailure;
 use App\Modules\Llm\Enums\LlmTask;
+use App\Modules\Llm\Events\LlmDraftReady;
 use App\Modules\Llm\Exceptions\LlmException;
 use App\Modules\Llm\Models\LlmDraft;
 use App\Modules\Llm\Tasks\EstimateMealFromPhoto;
@@ -44,7 +45,8 @@ class RunLlmDraft implements ShouldQueue
     }
 
     /**
-     * Run the draft's task; nothing happens when the draft is gone or no longer pending.
+     * Run the draft's task; nothing happens when the draft is gone or no longer pending. A draft that becomes ready
+     * fires LlmDraftReady.
      *
      * Failures land on the draft: an LlmException as its code, anything else reported and stored as Error. The
      * task classes are resolved inside the try, so a missing provider (the client throws Unavailable when resolved)
@@ -59,7 +61,10 @@ class RunLlmDraft implements ShouldQueue
         }
 
         try {
-            $draft->markReady($this->estimate($draft));
+            if ($draft->markReady($this->estimate($draft))) {
+                // After the commit of the result: a listener (a background estimate's auto-save) reads it fresh.
+                LlmDraftReady::dispatch($draft->id);
+            }
         } catch (LlmException $e) {
             $draft->markFailed($e->failure);
         } catch (Throwable $e) {

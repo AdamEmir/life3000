@@ -42,6 +42,7 @@ import {
 import type { PortionBase, PortionFactor } from '@/lib/portion';
 import type { MealEstimate } from '@/types/llm';
 import type {
+    BackgroundTarget,
     FoodDraft,
     HistoryFood,
     Meal,
@@ -122,6 +123,13 @@ const { confirm } = useConfirm();
 
 const root = ref<HTMLElement | null>(null);
 const clientKey = newClientKey();
+
+// Closing the sheet mid-estimate saves the meal by itself, to the day and meal shown, once with this form's key.
+const keepTo = (): BackgroundTarget => ({
+    meal_type: form.meal_type,
+    eaten_on: form.eaten_on,
+    client_key: clientKey,
+});
 
 type Row = { key: number; food: FoodDraft };
 let lastKey = 0;
@@ -374,6 +382,9 @@ const photoUrl = ref<string | null>(null);
 // A saved meal's photo that failed to load (its file is gone) is hidden rather than shown broken.
 const savedPhotoFailed = ref(false);
 
+// Estimate closes the sheet (the meal is saved by itself) only while no food is in the form, so none is lost.
+const formEmpty = computed(() => rows.value.every((r) => isBlank(r.food)));
+
 const isBlank = (food: FoodDraft) =>
     [food.name, food.kcal, food.protein_g, food.carbs_g, food.fat_g].every(
         (value) => value.trim() === '',
@@ -547,6 +558,9 @@ async function destroy() {
             :history="foodHistory"
             :locale="locale"
             :ai-available="aiAvailable && !meal"
+            :keep-to="keepTo"
+            :auto-keep="formEmpty"
+            @kept="emit('done')"
             @add="addFoods"
             @estimated="onEstimated"
         />
