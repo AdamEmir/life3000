@@ -7,8 +7,10 @@ use Carbon\CarbonImmutable;
 use Database\Factories\LlmRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -29,7 +31,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class LlmRequest extends Model
 {
     /** @use HasFactory<LlmRequestFactory> */
-    use HasFactory;
+    use HasFactory, Prunable;
 
     public const UPDATED_AT = null;
 
@@ -41,6 +43,16 @@ class LlmRequest extends Model
     protected function casts(): array
     {
         return ['created_at' => 'immutable_datetime'];
+    }
+
+    /**
+     * Calls older than 90 days are dropped (model:prune).
+     *
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        return static::query()->where('created_at', '<', CarbonImmutable::now()->subDays(90));
     }
 
     /**
