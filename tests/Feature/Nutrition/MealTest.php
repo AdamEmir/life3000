@@ -5,6 +5,7 @@ use App\Modules\Nutrition\Enums\MealSource;
 use App\Modules\Nutrition\Enums\MealType;
 use App\Modules\Nutrition\Models\Meal;
 use App\Modules\Nutrition\Models\MealItem;
+use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
     $this->withoutVite();
@@ -93,6 +94,20 @@ it('saves a meal once when posted twice', function () {
 
     expect(Meal::count())->toBe(1)
         ->and(MealItem::count())->toBe(2);
+});
+
+it('ignores an origin key on posted foods', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('food.meals.store'), mealPayload(['foods' => [
+        ['name' => 'Nasi lemak', 'quantity' => '1', 'unit' => 'plate', 'kcal' => '650', 'origin' => 'yours'],
+    ]]))->assertRedirect(route('food.index'))->assertSessionHasNoErrors();
+
+    $item = $user->meals()->sole()->items()->sole();
+    expect($item->name)->toBe('Nasi lemak')
+        ->and($item->kcal)->toBe(650)
+        ->and(Schema::hasColumn('meal_items', 'origin'))->toBeFalse()
+        ->and($item->getAttributes())->not->toHaveKey('origin');
 });
 
 it('accepts a meal just after local midnight', function () {

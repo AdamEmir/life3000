@@ -171,6 +171,7 @@ onMounted(() => {
                 :ai-available="aiAvailable"
                 @done="mealOpen = false"
                 @deleted="onDeleted"
+                @cancel="mealOpen = false"
             />
         </VehicleSheet>
 

@@ -5,6 +5,7 @@ import { trans } from 'laravel-vue-i18n';
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import MealController from '@/actions/App/Modules/Nutrition/Http/Controllers/MealController';
 import MealPhotoController from '@/actions/App/Modules/Nutrition/Http/Controllers/MealPhotoController';
+import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
 import FixWithAiPanel from '@/components/nutrition/FixWithAiPanel.vue';
 import FoodRow from '@/components/nutrition/FoodRow.vue';
@@ -24,6 +25,7 @@ import {
     isLowConfidence,
     newClientKey,
     parseKcal,
+    toPostedFood,
 } from '@/lib/nutrition';
 import { focusFirstError } from '@/lib/focusFirstError';
 import {
@@ -46,14 +48,17 @@ import type {
 } from '@/types/nutrition';
 
 /**
- * Log or edit a meal: when (a "Lunch · Today" line whose Change reveals the date and meal type), the foods, notes
- * behind "More", and a live kcal total. Editing also offers Delete. The page re-keys this form each time its sheet
- * opens, so a new meal's client key is made once per sheet and kept for every retry of its Save.
+ * Log or edit a meal: when (a "Lunch · Today" line whose Change reveals the date and meal type), the foods, a note
+ * behind "+ Add a note", and the footer: Delete meal (editing only) on the far left, then Cancel and "Save N kcal"
+ * (the live total) on the right. The page re-keys this form each time its sheet opens, so a new meal's client key is
+ * made once per sheet and kept for every retry of its Save.
  *
- * A new meal starts with "Eat these again" (usual meals of the chosen type) and the "What did you eat?" box, which
- * suggests the user's own foods. A chip or a suggestion appends its foods as rows (addFoods). While an AI provider is
- * configured the box also offers Photo and Estimate: an estimate replaces the blank rows and is appended as foods to
- * check, and Save sends the draft's id so the meal keeps its source (and photo). Editing a meal with a photo shows it.
+ * A new meal starts small, with no rows: "Eat these again" (usual meals of the chosen type), the "What did you eat?"
+ * box, which suggests the user's own foods, and "+ Add a food". A chip or a suggestion appends its foods as rows
+ * (addFoods). While an AI provider is configured the box also offers Photo and Estimate: an estimate replaces the
+ * blank rows and is appended as foods to check, and Save sends the draft's id so the meal keeps its source (and
+ * photo). The form "grows" once it has a row: the food list and "+ Add a note" show, then the portion and Fix with AI
+ * once a row has something in it. An edit opens grown, without the start controls; a meal with a photo shows it.
  *
  * "Portion" scales every food's amount, kcal and macros from a 1× base taken when a factor is first picked, so
  * ½× then 2× is twice the base, not the half. Any typed number or change to the rows makes what is shown the new 1×.
@@ -73,7 +78,11 @@ const props = defineProps<{
     /** Whether an AI provider is configured (Photo and Estimate, new meals only). */
     aiAvailable: boolean;
 }>();
-const emit = defineEmits<{ done: []; deleted: [mealType: MealType] }>();
+const emit = defineEmits<{
+    done: [];
+    deleted: [mealType: MealType];
+    cancel: [];
+}>();
 
 const MAX_FOODS = 30;
 const FIELDS: (keyof FoodDraft)[] = [
@@ -121,9 +130,13 @@ const rows = ref<Row[]>(
                           ? ''
                           : String(item.aiConfidence),
                   ai_reasoning: item.aiReasoning,
+                  // A saved meal does not record where a row came from: only its AI confidence says "AI".
+                  ...(item.aiConfidence === null
+                      ? {}
+                      : { origin: 'ai' as const }),
               }),
           )
-        : [row(blankFood())],
+        : [],
 );
 
 const form = useForm({
@@ -169,11 +182,31 @@ const total = computed(() =>
     rows.value.reduce((sum, r) => sum + (parseKcal(r.food.kcal) ?? 0), 0),
 );
 
+// "Save :kcal kcal" around the live total, which is its own element (data-meal-total).
+const saveLabel = computed(() => {
+    const [before = '', after = ''] = trans('Save :kcal kcal').split(':kcal');
+
+    return [before, after];
+});
+
 // The portion picked and each row's 1× numbers (by row key), taken on the first pick, when there is no base yet.
 const portion = ref<PortionFactor>(1);
 const portionSnapshot = ref<Map<number, PortionBase> | null>(null);
 
 const showPortion = computed(() => rows.value.some((r) => !isBlank(r.food)));
+
+// The "grown" form: the food list and "+ Add a note" show once there is a row (a blank one from "+ Add a food" too, so
+// its fields can be typed in), always on an edit, and when Save was refused for having no food. The portion and Fix
+// with AI wait for a row with something in it (showPortion; FixWithAiPanel hides itself without foods).
+const grown = computed(
+    () =>
+        Boolean(props.meal) ||
+        rows.value.length > 0 ||
+        Boolean(errors.value.foods),
+);
+
+// An edit keeps at least one food (the server refuses an empty meal); a new meal may go back to having none.
+const canRemove = computed(() => !props.meal || rows.value.length > 1);
 
 /** Shows every row at `factor` of its base, snapshotting the rows as shown when there is no base yet. */
 function setPortion(factor: PortionFactor) {
@@ -217,9 +250,23 @@ async function addRow() {
     document.getElementById(`meal-food-${added.key}-name`)?.focus();
 }
 
-function removeRow(key: number) {
+/** Removes a row and moves focus to the row that took its place (or the one before; the text box when none is left). */
+async function removeRow(key: number) {
     rebase();
+    const index = rows.value.findIndex((r) => r.key === key);
     rows.value = rows.value.filter((r) => r.key !== key);
+    await nextTick();
+
+    const next = rows.value[Math.min(index, rows.value.length - 1)];
+    document
+        .getElementById(next ? `meal-food-${next.key}-name` : 'meal-text')
+        ?.focus();
+}
+
+async function addNote() {
+    showNotes.value = true;
+    await nextTick();
+    document.getElementById('meal-notes')?.focus();
 }
 
 /**
@@ -338,7 +385,7 @@ function submit() {
             ? {}
             : { client_key: clientKey, draft_id: draftId.value }),
         foods: rows.value.map((r) => ({
-            ...r.food,
+            ...toPostedFood(r.food),
             ai_confidence: r.food.ai_confidence ?? '',
             ai_reasoning: r.food.ai_reasoning ?? null,
         })),
@@ -431,7 +478,7 @@ async function destroy() {
             @error="savedPhotoFailed = true"
         />
 
-        <fieldset class="space-y-2">
+        <fieldset v-if="grown" class="space-y-2">
             <legend class="mb-2 text-sm font-medium">{{ $t('Foods') }}</legend>
             <div
                 v-if="draftId !== null || reviewing !== null || errors.draft_id"
@@ -470,7 +517,7 @@ async function destroy() {
                 :index="i"
                 :id-prefix="`meal-food-${r.key}`"
                 :errors="rowErrors(r.key)"
-                :can-remove="rows.length > 1"
+                :can-remove="canRemove"
                 :low-confidence="isLowConfidence(r.food)"
                 @remove="removeRow(r.key)"
                 @edited="onRowEdited"
@@ -481,17 +528,47 @@ async function destroy() {
                 :tabindex="errors.foods ? -1 : undefined"
                 :data-error-focus="errors.foods ? '' : undefined"
             />
+        </fieldset>
+
+        <div class="flex flex-wrap gap-x-2">
             <Button
                 type="button"
-                variant="outline"
-                class="h-11"
+                variant="ghost"
+                class="h-11 px-3"
                 :disabled="rows.length >= MAX_FOODS"
+                data-add-food
                 @click="addRow"
             >
-                <Plus />
-                {{ $t('Add food') }}
+                <Plus aria-hidden="true" />
+                {{ $t('Add a food') }}
             </Button>
-        </fieldset>
+            <Button
+                v-if="grown && !showNotes"
+                type="button"
+                variant="ghost"
+                class="h-11 px-3"
+                data-add-note
+                @click="addNote"
+            >
+                <Plus aria-hidden="true" />
+                {{ $t('Add a note') }}
+            </Button>
+        </div>
+
+        <div v-show="showNotes" class="grid gap-2">
+            <Label for="meal-notes">{{ $t('Notes') }}</Label>
+            <Input
+                id="meal-notes"
+                v-model="form.notes"
+                maxlength="500"
+                class="h-11"
+                :aria-invalid="form.errors.notes ? 'true' : undefined"
+                :aria-describedby="
+                    form.errors.notes ? 'meal-notes-error' : undefined
+                "
+            />
+            <InputError id="meal-notes-error" :message="form.errors.notes" />
+        </div>
 
         <fieldset v-if="showPortion" aria-describedby="meal-portion-hint">
             <legend class="text-sm font-medium">{{ $t('Portion') }}</legend>
@@ -532,55 +609,36 @@ async function destroy() {
             @refined="onRefined"
         />
 
-        <div>
+        <FormActions class="border-t pt-4">
+            <template v-if="meal" #destructive>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    class="h-11 text-destructive-text hover:text-destructive-text"
+                    @click="destroy"
+                >
+                    <Trash2 aria-hidden="true" />
+                    {{ $t('Delete meal') }}
+                </Button>
+            </template>
             <Button
                 type="button"
-                variant="ghost"
-                class="h-11 px-3"
-                :aria-expanded="showNotes"
-                aria-controls="meal-more"
-                @click="showNotes = !showNotes"
+                variant="outline"
+                class="h-11 rounded-xl"
+                @click="emit('cancel')"
             >
-                {{ showNotes ? $t('Less') : $t('More') }}
+                {{ $t('Cancel') }}
             </Button>
-            <div v-show="showNotes" id="meal-more" class="grid gap-2 pt-2">
-                <Label for="meal-notes">{{ $t('Notes') }}</Label>
-                <Input
-                    id="meal-notes"
-                    v-model="form.notes"
-                    maxlength="500"
-                    class="h-11"
-                    :aria-invalid="form.errors.notes ? 'true' : undefined"
-                    :aria-describedby="
-                        form.errors.notes ? 'meal-notes-error' : undefined
-                    "
-                />
-                <InputError
-                    id="meal-notes-error"
-                    :message="form.errors.notes"
-                />
-            </div>
-        </div>
-
-        <div class="flex items-center justify-between gap-3 border-t pt-4">
-            <p class="text-sm">
-                {{ $t('Total') }}
-                <span class="text-lg font-semibold tabular-nums" data-meal-total
-                    >{{ formatKcal(total, locale) }} kcal</span
+            <SaveButton :state="save.state.value" class="h-11">
+                <!-- One span, so the button's flex gap does not eat the spaces around the total. -->
+                <span
+                    >{{ saveLabel[0]
+                    }}<span class="tabular-nums" data-meal-total>{{
+                        formatKcal(total, locale)
+                    }}</span
+                    >{{ saveLabel[1] }}</span
                 >
-            </p>
-            <SaveButton :state="save.state.value" class="h-11" />
-        </div>
-
-        <Button
-            v-if="meal"
-            type="button"
-            variant="ghost"
-            class="h-11 w-full text-destructive-text hover:text-destructive-text"
-            @click="destroy"
-        >
-            <Trash2 />
-            {{ $t('Delete meal') }}
-        </Button>
+            </SaveButton>
+        </FormActions>
     </form>
 </template>
