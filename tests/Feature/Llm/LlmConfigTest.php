@@ -17,7 +17,7 @@ it('uses the default model for every task', function () {
     }
 
     expect(config('llm.max_tokens'))->toBeGreaterThanOrEqual(4000)
-        ->and(config('llm.timeout_ms'))->toBe(60000);
+        ->and(config('llm.timeout_ms'))->toBe(120000);
 });
 
 it('sends 6000 max tokens by default', function () {
@@ -51,4 +51,14 @@ it('gives insights and chat their own model and limit', function () {
 
     config(['llm.models.chat' => 'chat-model']);
     expect(LlmTask::Chat->model())->toBe('chat-model');
+});
+
+it('lets a slow AI answer finish before the queue retries it or the page gives up', function () {
+    // An AI job may run for the client timeout plus 20 s (RunLlmDraft, AnswerChatJob, GenerateWeeklyInsightJob).
+    $jobSeconds = (int) ceil(config('llm.timeout_ms') / 1000) + 20;
+
+    expect(config('queue.connections.database.retry_after'))->toBeGreaterThan($jobSeconds)
+        ->and(config('llm.draft_stale_after_s'))->toBeGreaterThan($jobSeconds)
+        ->and(config('insights.chat_stale_after_s'))->toBeGreaterThan($jobSeconds)
+        ->and(config('insights.insight_stale_after_s'))->toBeGreaterThan($jobSeconds);
 });

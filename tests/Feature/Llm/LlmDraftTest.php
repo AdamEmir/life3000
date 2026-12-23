@@ -48,8 +48,8 @@ it('shows a failed draft with a message', function () {
 
 it('reports a draft stuck pending as timed out', function () {
     $user = User::factory()->create();
-    $stuck = LlmDraft::factory()->for($user)->create(['started_at' => now()->subSeconds(151)]);
-    $busy = LlmDraft::factory()->for($user)->create(['started_at' => now()->subSeconds(30)]);
+    $stuck = LlmDraft::factory()->for($user)->create(['started_at' => now()->subSeconds(config('llm.draft_stale_after_s') + 1)]);
+    $busy = LlmDraft::factory()->for($user)->create(['started_at' => now()->subSeconds(170)]); // a slow answer, past the old 150 s window
 
     $this->actingAs($user)->getJson(route('llm.drafts.show', $stuck))
         ->assertOk()

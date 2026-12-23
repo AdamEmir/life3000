@@ -31,7 +31,8 @@ type Body = LlmInput;
 type Kind = 'start' | 'poll' | 'other';
 
 const POLL_MS = 2000;
-const BACKSTOP_MS = 180_000;
+// Above the server's draft_stale_after_s (210 s), so the server's own timeout answer normally arrives first.
+const BACKSTOP_MS = 240_000;
 const UNAVAILABLE =
     "The AI service isn't available right now. Try again later, or enter it yourself.";
 const TOO_LONG = 'The estimate took too long. Try again.';
@@ -51,7 +52,7 @@ function statusOf(error: unknown): number | null {
 /**
  * Runs one AI estimate: start POSTs the input (a File in `data` makes it multipart) and gets a draft back; while
  * the draft is pending it is polled every 2 s, one request at a time; ready or failed ends it. A 422 on start leaves
- * the phase idle with the errors in `errors`. After 180 s without an answer the draft is cancelled and the estimate
+ * the phase idle with the errors in `errors`. After 240 s without an answer the draft is cancelled and the estimate
  * fails ("took too long"). Unmounting stops the polling and cancels a pending draft, so closing the sheet cancels
  * the estimate. Requests go out one after another, never side by side.
  */

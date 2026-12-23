@@ -248,5 +248,5 @@ no `herd secure`, no phone test). Headless Chromium cannot make a real subscript
 - Serve over HTTPS and deploy a production build (the service worker registers only there).
 - Keep `QUEUE_CONNECTION=database` with `DB_QUEUE_CONNECTION` unset: the send-once claim and the queued push job share
   one transaction. With Redis or SQS a crash between the push and the commit could send a reminder twice.
-- Run the queue worker `php artisan queue:work --tries=1 --timeout=85` (it also sends the pushes) and the scheduler
+- Run the queue worker `php artisan queue:work --tries=1 --timeout=145` (it also sends the pushes) and the scheduler
   `php artisan schedule:run` every minute (reminders every 15 minutes, pruning daily).

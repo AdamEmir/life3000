@@ -342,7 +342,7 @@ it('clears the chat', function () {
 
 it('reports an answer stuck pending as failed', function () {
     ChatMessage::factory()->for($this->user)->create(['content' => 'Hello?']);
-    $answer = ChatMessage::factory()->for($this->user)->pending()->create(['updated_at' => now()->subSeconds(151)]);
+    $answer = ChatMessage::factory()->for($this->user)->pending()->create(['updated_at' => now()->subSeconds(config('insights.chat_stale_after_s') + 1)]);
 
     $this->actingAs($this->user)->get(route('insights.index'))
         ->assertInertia(fn (Assert $page) => $page

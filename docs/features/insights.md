@@ -65,7 +65,7 @@ Related: [Reminders](reminders.md) · [Nutrition](nutrition.md) · [Weight](weig
 4. **Cancel** deletes the pending answer and its question, and puts the question back in the box. A job still
    running for it finds no row and stores nothing.
 5. **Try again** asks again for a failed answer.
-6. **Stale.** A pending answer older than 150 s (`insights.chat_stale_after_s`) is reported failed (`timeout`).
+6. **Stale.** A pending answer older than 210 s (`insights.chat_stale_after_s`) is reported failed (`timeout`).
 7. **Limit.** 30 questions or retries per user per hour (`chat` in `config/llm.php`). A retry that is refused because
    an answer is already pending does not use up the limit.
 8. **Clear chat** deletes every message. The page shows the newest 50 (`insights.chat_shown`); all are kept until
@@ -101,7 +101,7 @@ Related: [Reminders](reminders.md) · [Nutrition](nutrition.md) · [Weight](weig
 ## Configuration
 
 `config/insights.php`: `generate_from` (06:00), `min_logged_days` (3), `keep_weeks` (52), `earlier_shown` (12),
-`insight_stale_after_s` (600), `chat_stale_after_s` (150), `chat_history` (10), `chat_history_chars` (8000),
+`insight_stale_after_s` (600), `chat_stale_after_s` (210), `chat_history` (10), `chat_history_chars` (8000),
 `chat_shown` (50), `push_within_days` (3), `max_cars` (5).
 
 `.env` keys (names only): `LLM_MODEL_INSIGHTS` and `LLM_MODEL_CHAT` pick the model per task, else `OLLAMA_MODEL`

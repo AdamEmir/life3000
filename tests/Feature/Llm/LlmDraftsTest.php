@@ -190,8 +190,8 @@ it('deleting an account deletes all its photos', function () {
 });
 
 it('compares draft times in the database at the right instant', function () {
-    $fresh = LlmDraft::factory()->create(['started_at' => now()->subSeconds(100)]);
-    $stale = LlmDraft::factory()->create(['started_at' => now()->subSeconds(200)]);
+    $fresh = LlmDraft::factory()->create(['started_at' => now()->subSeconds((int) config('llm.draft_stale_after_s') - 50)]);
+    $stale = LlmDraft::factory()->create(['started_at' => now()->subSeconds((int) config('llm.draft_stale_after_s') + 50)]);
     $cutoff = now()->subSeconds((int) config('llm.draft_stale_after_s'));
 
     expect(LlmDraft::query()->where('started_at', '<', $cutoff)->pluck('id')->all())->toBe([$stale->id])

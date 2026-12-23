@@ -189,7 +189,7 @@ With Herd, the site is served at `http://life3000.test`. Service workers and Ine
 context, so to test the PWA locally, enable HTTPS with `herd secure life3000` and set `APP_URL` to `https://`.
 
 AI estimates run in the queue, so the queue listener started by `composer dev` must be running (in production:
-`php artisan queue:work --tries=1 --timeout=85`). Without `OLLAMA_BASE_URL` the AI features are hidden in production; in
+`php artisan queue:work --tries=1 --timeout=145`). Without `OLLAMA_BASE_URL` the AI features are hidden in production; in
 local development `LLM_DRIVER=fake` answers with canned results.
 
 Push reminders need a production build: the service worker registers only in production builds, so under `composer dev`
@@ -255,7 +255,7 @@ A production checklist:
     ```
 4. Generate the VAPID keys once per environment with `php artisan webpush:vapid` and keep them (changing them
    disconnects every registered device), and set `VAPID_SUBJECT`.
-5. Run a queue worker (`php artisan queue:work --tries=1 --timeout=85`; it also sends the push reminders) and the
+5. Run a queue worker (`php artisan queue:work --tries=1 --timeout=145`; it also sends the push reminders) and the
    scheduler (`php artisan schedule:run` every minute). The scheduler prunes AI drafts (typed text, results, unsaved
    photos) and the reminder log daily, and sends reminders every 15 minutes.
 

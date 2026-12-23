@@ -22,7 +22,7 @@ return [
     | Seconds after which a pending insight or chat answer counts as stale and may be retried.
     */
     'insight_stale_after_s' => 600,
-    'chat_stale_after_s' => 150,
+    'chat_stale_after_s' => 210,
 
     /*
     | Chat: messages and characters of history sent to the model, and messages shown on the page.

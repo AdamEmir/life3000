@@ -35,8 +35,8 @@ Pages and components: `resources/js/components/llm/`, `components/nutrition/AiMe
 2. **Queued job.** `RunLlmDraft` (`$tries = 1`, `$timeout = ceil(OLLAMA_TIMEOUT_MS / 1000) + 20` = 80 s) calls the
    task, validates and clamps the JSON into a DTO, and stores it as the draft's `result` (`ready`) or a failure code
    (`failed`).
-3. **Poll.** The page asks `llm.drafts.show` every **2 s**, one request at a time. A draft still pending **150 s** after
-   `started_at` is reported failed (`timeout`). The page's own backstop is **180 s**: it cancels the draft and shows
+3. **Poll.** The page asks `llm.drafts.show` every **2 s**, one request at a time. A draft still pending **210 s** after
+   `started_at` is reported failed (`timeout`). The page's own backstop is **240 s**: it cancels the draft and shows
    "The estimate took too long. Try again."
 4. **Review.** A ready draft fills the form; the banner takes the focus. The user edits and presses Save.
 5. **Save.** The form posts `draft_id` with the usual fields. The save claims the draft **atomically inside its
@@ -59,7 +59,7 @@ Keys are read from `.env` (names only here; an empty value counts as unset, so e
 | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
 | `OLLAMA_BASE_URL`, `OLLAMA_USERNAME`, `OLLAMA_PASSWORD`                                    | The OpenAI-compatible server (the URL already ends in `/v1`); basic auth |
 | `OLLAMA_MODEL`, `LLM_MODEL_MEAL_TEXT`, `LLM_MODEL_MEAL_PHOTO`, `LLM_MODEL_SERVICE_RECEIPT` | Model: the task's key, else `OLLAMA_MODEL`, else `Muse-Glimmer-1.5`      |
-| `OLLAMA_TIMEOUT_MS`                                                                        | Request timeout (default 60000)                                          |
+| `OLLAMA_TIMEOUT_MS`                                                                        | Request timeout (default 120000)                                         |
 | `LLM_DRIVER`, `LLM_FAKE_DELAY_MS`                                                          | Force the fake driver; delay its answers (to see the waiting state)      |
 | `LLM_MAX_TOKENS`                                                                           | Reply token limit (default 6000, never below 4000), see driver rules     |
 | `LLM_PHOTO_DISK`                                                                           | Disk for meal and receipt photos (default `local`)                       |
@@ -169,10 +169,10 @@ The estimates run in the queue, so a worker must be running. In development `com
 `queue:listen --tries=1 --timeout=0`. In production:
 
 ```bash
-php artisan queue:work --tries=1 --timeout=85
+php artisan queue:work --tries=1 --timeout=145
 ```
 
-Keep `DB_QUEUE_RETRY_AFTER` (default 90) above the worker timeout; raise both if `OLLAMA_TIMEOUT_MS` grows.
+Keep `DB_QUEUE_RETRY_AFTER` (default 180) above the worker timeout; raise both if `OLLAMA_TIMEOUT_MS` grows.
 
 The scheduler must also run in production (`php artisan schedule:run` every minute): its daily `model:prune` is what
 deletes drafts, and so their typed text, results and unsaved photos, after 24 hours.

@@ -29,7 +29,7 @@ class RunLlmDraft implements ShouldQueue
     /** One try; a retry is the user's choice. */
     public int $tries = 1;
 
-    /** Seconds before the worker kills the job: the client timeout plus 20 s, below DB_QUEUE_RETRY_AFTER (90 s). */
+    /** Seconds before the worker kills the job: the client timeout plus 20 s, below DB_QUEUE_RETRY_AFTER (180 s). */
     public int $timeout;
 
     /** A killed job counts as failed, so failed() marks the draft. */

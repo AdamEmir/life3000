@@ -18,7 +18,7 @@ return [
     'base_url' => env('OLLAMA_BASE_URL') ?: null,
     'username' => env('OLLAMA_USERNAME') ?: null,
     'password' => env('OLLAMA_PASSWORD') ?: null,
-    'timeout_ms' => (int) (env('OLLAMA_TIMEOUT_MS') ?: 60000),
+    'timeout_ms' => (int) (env('OLLAMA_TIMEOUT_MS') ?: 120000),
 
     // Reasoning tokens count against this; below ~4000 the answer can come back empty, so it never goes lower.
     'max_tokens' => max(4000, (int) (env('LLM_MAX_TOKENS') ?: 6000)),
@@ -47,7 +47,7 @@ return [
         'weekly_insight' => 86400,
     ],
 
-    'draft_stale_after_s' => 150,
+    'draft_stale_after_s' => 210,
     'draft_ttl_hours' => 24,
 
     'photo_disk' => env('LLM_PHOTO_DISK') ?: 'local',
