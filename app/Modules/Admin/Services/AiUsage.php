@@ -44,7 +44,7 @@ class AiUsage
         $inPeriod = fn () => LlmRequest::query()->where('created_at', '>=', $since)->where('created_at', '<=', $now);
 
         $stats = $inPeriod()
-            ->selectRaw('task, status, count(*) as calls, avg(tokens_out) as avg_out')
+            ->selectRaw('task, status, count(*) as calls, coalesce(sum(tokens_out), 0) as sum_out, count(tokens_out) as n_out')
             ->groupBy('task', 'status')
             ->toBase()
             ->get();
@@ -67,8 +67,9 @@ class AiUsage
                 $failures[$row->status] = (int) $row->calls;
             }
 
-            $weighted = $rows->sum(fn ($r) => (float) $r->avg_out * (int) $r->calls);
-            $withTokens = $calls > 0 ? $weighted / $calls : null;
+            // Calls without tokens_out (e.g. failures) are left out of the average.
+            $tokenCalls = (int) $rows->sum('n_out');
+            $tokenSum = (int) $rows->sum('sum_out');
             $p = $percentiles->get($task);
 
             $tasks[] = new AiTaskUsageData(
@@ -79,7 +80,7 @@ class AiUsage
                 failures: $failures,
                 medianMs: $p === null ? null : (int) round((float) $p->median),
                 p90Ms: $p === null ? null : (int) round((float) $p->p90),
-                avgTokensOut: $withTokens === null || $weighted == 0.0 ? null : (int) round($withTokens),
+                avgTokensOut: $tokenCalls === 0 ? null : (int) round($tokenSum / $tokenCalls),
             );
         }
 
@@ -110,6 +111,7 @@ class AiUsage
      */
     private function perDay(CarbonImmutable $since, CarbonImmutable $now, \Closure $inPeriod): array
     {
+        // created_at::date buckets in the database time zone, which matches $now only while the app time zone is UTC.
         $counts = $inPeriod()
             ->selectRaw("created_at::date as day, count(*) filter (where status = 'ok') as ok, count(*) filter (where status <> 'ok') as failed")
             ->groupBy(DB::raw('created_at::date'))

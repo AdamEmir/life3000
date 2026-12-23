@@ -81,3 +81,52 @@ it('prunes calls older than 90 days', function () {
 it('answers 404 to a non-admin', function () {
     actingAs(User::factory()->create())->get('/admin/ai')->assertNotFound();
 });
+
+it('computes the 90th percentile and the average reply tokens, leaving out calls without tokens', function () {
+    foreach ([10000, 20000, 30000, 40000, 50000] as $ms) {
+        call('chat', $ms);
+    }
+    LlmRequest::query()->where('task', 'chat')->orderBy('ms')->get()->each(
+        fn ($r, $i) => $r->update(['tokens_out' => [100, 200, 300, null, null][$i]]),
+    );
+    LlmRequest::query()->where('ms', '>=', 40000)->update(['status' => 'timeout']);
+
+    actingAs($this->admin)->get('/admin/ai')->assertInertia(fn (Assert $page) => $page
+        ->where('usage.tasks', function ($tasks) {
+            $chat = collect($tasks)->firstWhere('task', 'chat');
+
+            return $chat['p90Ms'] === 46000 && $chat['medianMs'] === 30000 && $chat['avgTokensOut'] === 200;
+        }));
+});
+
+it('counts ok and failed calls per day and fills empty days with zeros', function () {
+    $today = now()->startOfDay();
+    call('chat', 1, 'ok', $today->addHour());
+    call('chat', 1, 'ok', $today->addHours(2));
+    call('chat', 1, 'invalid_json', $today->addHours(3));
+    call('chat', 1, 'ok', $today->subDays(2)->addHour());
+
+    actingAs($this->admin)->get('/admin/ai?period=7d')->assertInertia(fn (Assert $page) => $page
+        ->where('usage.perDay', function ($days) use ($today) {
+            $days = collect($days)->keyBy('date');
+
+            return count($days) === 8
+                && $days[$today->toDateString()]['ok'] === 2
+                && $days[$today->toDateString()]['failed'] === 1
+                && $days[$today->subDay()->toDateString()]['ok'] === 0
+                && $days[$today->subDay()->toDateString()]['failed'] === 0
+                && $days[$today->subDays(2)->toDateString()]['ok'] === 1;
+        }));
+});
+
+it('uses a window of 24 hours, 7 days or 30 days', function () {
+    call('chat', 1, 'ok', now()->subHours(23));
+    call('chat', 1, 'ok', now()->subDays(5));
+    call('chat', 1, 'ok', now()->subDays(20));
+    call('chat', 1, 'ok', now()->subDays(40));
+
+    foreach (['24h' => 1, '7d' => 2, '30d' => 3] as $period => $calls) {
+        actingAs($this->admin)->get("/admin/ai?period={$period}")->assertInertia(fn (Assert $page) => $page
+            ->where('usage.tasks', fn ($tasks) => collect($tasks)->firstWhere('task', 'chat')['calls'] === $calls));
+    }
+});
