@@ -17,7 +17,8 @@ import type {
 /**
  * "What did you eat?": a WAI-ARIA combobox over the user's own foods. Focused while empty it lists My foods; while
  * typing it lists the foods matching the one being typed (after the last comma, "+", "and"/"dan" or newline).
- * Picking one adds it as a food row (`add`) and takes that fragment out of the box; the focus stays in the box.
+ * Picking one adds it as a food row (`add`) and takes that fragment out of the box; the focus stays in the box. After a
+ * pick or Esc, a click on the box or ArrowDown opens the list again.
  *
  * With an AI provider, Photo and Estimate sit under the box (AiMealPanel, which does the estimate) and Enter with no
  * suggestion highlighted runs Estimate on a computer (Shift+Enter, and Enter on touch screens, add a line).
@@ -83,6 +84,11 @@ function onFocus() {
     }
 }
 
+// A click on the box while it already has the focus fires no focus event: it reopens a list closed by a pick or Esc.
+function onClick() {
+    open.value = true;
+}
+
 // Not v-model: that waits for an IME's composition to end, and Android keyboards compose every word.
 function onInput(event: Event) {
     text.value = (event.target as HTMLTextAreaElement).value;
@@ -120,6 +126,14 @@ function onKeydown(event: KeyboardEvent) {
             if (expanded.value) {
                 event.preventDefault();
                 move(event.key === 'ArrowDown' ? 1 : -1);
+            } else if (
+                event.key === 'ArrowDown' &&
+                suggestions.value.length > 0
+            ) {
+                // WAI-ARIA combobox: Down opens the list on its first option, Alt+Down opens it without moving.
+                event.preventDefault();
+                open.value = true;
+                active.value = event.altKey ? -1 : 0;
             }
 
             break;
@@ -178,6 +192,7 @@ function onKeydown(event: KeyboardEvent) {
                 :aria-describedby="describedBy"
                 class="min-h-11 w-full resize-y rounded-lg border border-input bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:aria-invalid:ring-destructive/40"
                 @focus="onFocus"
+                @click="onClick"
                 @blur="close"
                 @input="onInput"
                 @keydown="onKeydown"

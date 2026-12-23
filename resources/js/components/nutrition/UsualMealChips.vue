@@ -20,6 +20,10 @@ const emit = defineEmits<{ add: [foods: FoodDraft[]] }>();
 const MAX_CHIPS = 4;
 
 const chips = computed(() => props.meals?.slice(0, MAX_CHIPS) ?? []);
+
+function chipLabel(meal: UsualMeal): string {
+    return `${usualMealNames(meal)} · ${formatKcal(meal.kcal, props.locale)} kcal`;
+}
 </script>
 
 <template>
@@ -42,12 +46,12 @@ const chips = computed(() => props.meals?.slice(0, MAX_CHIPS) ?? []);
                 <button
                     type="button"
                     class="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border px-3 text-left text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    :aria-label="$t('Add :meal', { meal: chipLabel(meal) })"
                     data-usual-meal
                     @click="emit('add', meal.foods.map(foodFromPast))"
                 >
                     <Plus class="size-4 shrink-0" aria-hidden="true" />
-                    {{ usualMealNames(meal) }} ·
-                    {{ formatKcal(meal.kcal, locale) }} kcal
+                    {{ chipLabel(meal) }}
                 </button>
             </li>
         </ul>

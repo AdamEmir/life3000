@@ -224,12 +224,15 @@ function removeRow(key: number) {
 
 /**
  * Appends foods (a usual meal or a suggestion) as rows, up to MAX_FOODS, first dropping the rows that are completely
- * blank (the starting one). It leaves the AI draft, its banner and the portion base alone.
+ * blank (the starting one). It leaves the AI draft and its banner alone. The added rows are not scaled: as with any
+ * change to the rows, the portion resets to 1× with the rows as shown as the new base.
  */
 function addFoods(drafts: FoodDraft[]) {
     if (drafts.length === 0) {
         return;
     }
+
+    rebase();
 
     const kept = rows.value.filter((r) => !isBlank(r.food));
     const room = Math.max(0, MAX_FOODS - kept.length);
