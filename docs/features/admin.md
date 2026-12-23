@@ -26,7 +26,7 @@ confirmation first.
   another admin.
 - **App health** (`/admin/health`). The queue, failed jobs (retry or delete one), push failures, and the scheduler's
   heartbeats: each scheduled command (`reminders:dispatch`, `insights:generate`, `model:prune`) shows when it last
-  ran and is marked "Late" when it has not run for twice its interval.
+  ran and is marked "Late" when it has not run for twice its interval, or has never run.
 
 ## What is never shown
 
@@ -36,7 +36,7 @@ connection (base URL, username, password) is never editable and never shown; it 
 ## AI settings
 
 Settings are stored in the `app_settings` table and override the `.env` values: the on/off switch, the reasoning
-effort, a model per task, a daily limit per task, the AI timeout (10 to 150 s), the reply token limit and the
+effort, a model per task, a per-user call limit per task (per hour, or per 24 hours for the weekly insight), the AI timeout (10 to 150 s), the reply token limit and the
 temperature.
 
 - **Use .env value** removes one override, so the `.env` value applies again.

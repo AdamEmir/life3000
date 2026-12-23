@@ -205,10 +205,10 @@ The estimates run in the queue, so a worker must be running. In development `com
 `queue:listen --tries=1 --timeout=0`. In production:
 
 ```bash
-php artisan queue:work --tries=1 --timeout=145
+php artisan queue:work --tries=1 --timeout=170
 ```
 
-Keep `DB_QUEUE_RETRY_AFTER` (default 180) above the worker timeout; raise both if `OLLAMA_TIMEOUT_MS` grows.
+AI jobs have a fixed 170 s timeout (the AI timeout setting is capped at 150 s); keep `DB_QUEUE_RETRY_AFTER` (default 180) above 170.
 
 The scheduler must also run in production (`php artisan schedule:run` every minute): its daily `model:prune` is what
 deletes drafts, and so their typed text, results and unsaved photos, after 24 hours.
