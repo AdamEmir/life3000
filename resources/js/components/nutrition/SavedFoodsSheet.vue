@@ -4,6 +4,7 @@ import { Trash2 } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, nextTick, ref } from 'vue';
 import SavedFoodController from '@/actions/App/Modules/Nutrition/Http/Controllers/SavedFoodController';
+import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -178,14 +179,7 @@ async function remove(food: SavedFood) {
                                 :message="editing.errors[field.key]"
                             />
                         </div>
-                        <div class="col-span-2 flex gap-2 sm:col-span-3">
-                            <Button
-                                type="submit"
-                                class="h-11"
-                                :disabled="editing.processing"
-                            >
-                                {{ $t('Save') }}
-                            </Button>
+                        <FormActions class="col-span-2 sm:col-span-3">
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -194,7 +188,14 @@ async function remove(food: SavedFood) {
                             >
                                 {{ $t('Cancel') }}
                             </Button>
-                        </div>
+                            <Button
+                                type="submit"
+                                class="h-11"
+                                :disabled="editing.processing"
+                            >
+                                {{ $t('Save') }}
+                            </Button>
+                        </FormActions>
                     </form>
 
                     <div v-else class="flex items-center gap-2">
@@ -278,14 +279,16 @@ async function remove(food: SavedFood) {
                             :message="adding.errors[field.key]"
                         />
                     </div>
-                    <Button
-                        type="submit"
-                        variant="outline"
-                        class="col-span-2 h-11 sm:col-span-1 sm:col-start-3"
-                        :disabled="adding.processing"
-                    >
-                        {{ $t('Add to My foods') }}
-                    </Button>
+                    <FormActions class="col-span-2 sm:col-span-3">
+                        <Button
+                            type="submit"
+                            variant="outline"
+                            class="h-11"
+                            :disabled="adding.processing"
+                        >
+                            {{ $t('Add to My foods') }}
+                        </Button>
+                    </FormActions>
                 </form>
             </section>
         </div>

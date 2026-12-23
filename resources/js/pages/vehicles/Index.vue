@@ -59,7 +59,7 @@ const adding = ref(false);
                 <Link
                     :href="VehicleController.show(vehicle.id)"
                     prefetch
-                    class="flex items-center gap-3 rounded-2xl border bg-card p-4 outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    class="flex items-center gap-3 rounded-2xl border bg-card p-4 outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     :data-vehicle-id="vehicle.id"
                 >
                     <div class="min-w-0 flex-1 space-y-1">

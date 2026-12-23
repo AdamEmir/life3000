@@ -5,6 +5,7 @@ import { trans } from 'laravel-vue-i18n';
 import { ref } from 'vue';
 import { toast } from 'vue-sonner';
 import WeightEntryController from '@/actions/App/Modules/Weight/Http/Controllers/WeightEntryController';
+import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
 import SaveButton from '@/components/SaveButton.vue';
 import { Button } from '@/components/ui/button';
@@ -273,6 +274,8 @@ function onNetworkError() {
             </div>
         </div>
 
-        <SaveButton :state="save.state.value" class="h-11 w-full sm:w-auto" />
+        <FormActions>
+            <SaveButton :state="save.state.value" class="h-11" />
+        </FormActions>
     </Form>
 </template>

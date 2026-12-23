@@ -2,6 +2,7 @@
 import { Form, Head } from '@inertiajs/vue3';
 import { computed, useTemplateRef, ref } from 'vue';
 import PreferencesController from '@/actions/App/Http/Controllers/Settings/PreferencesController';
+import FormActions from '@/components/FormActions.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import SaveButton from '@/components/SaveButton.vue';
@@ -142,13 +143,13 @@ function onSaved() {
                 <InputError id="timezone-error" :message="errors.timezone" />
             </div>
 
-            <div class="flex items-center gap-4">
+            <FormActions>
                 <SaveButton
                     :state="save.state.value"
                     :disabled="processing"
                     data-test="update-preferences-button"
                 />
-            </div>
+            </FormActions>
         </Form>
     </div>
 </template>

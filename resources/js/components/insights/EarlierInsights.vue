@@ -38,7 +38,7 @@ const locale = computed(() => page.props.locale as string);
                     class="rounded-2xl border bg-card text-card-foreground shadow-sm"
                 >
                     <CollapsibleTrigger
-                        class="flex min-h-11 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        class="flex min-h-11 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
                         <span class="grid min-w-0 flex-1 gap-0.5">
                             <span class="text-sm text-muted-foreground">

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     blankFood,
     foodFromEstimate,
+    foodFromPast,
     foodFromSaved,
     formatGrams,
     formatKcal,
@@ -14,9 +15,10 @@ import {
     parseDecimal,
     parseKcal,
     round,
+    toPostedFood,
 } from '@/lib/nutrition';
 import type { FoodEstimate } from '@/types/llm';
-import type { SavedFood } from '@/types/nutrition';
+import type { PastFood, SavedFood } from '@/types/nutrition';
 
 describe('meal types', () => {
     it('lists the types in day order, each with a label', () => {
@@ -179,6 +181,7 @@ describe('foodFromSaved', () => {
             protein_g: '24.7',
             carbs_g: '160.1',
             fat_g: '60',
+            origin: 'yours',
         });
     });
 
@@ -191,6 +194,7 @@ describe('foodFromSaved', () => {
             protein_g: '0',
             carbs_g: '0',
             fat_g: '0',
+            origin: 'yours',
         });
     });
 
@@ -225,6 +229,7 @@ describe('foodFromEstimate', () => {
             fat_g: '25',
             ai_confidence: '0.45',
             ai_reasoning: null,
+            origin: 'ai',
         });
     });
 
@@ -235,6 +240,41 @@ describe('foodFromEstimate', () => {
         expect(
             foodFromEstimate({ ...estimate, confidence: 0 }).ai_confidence,
         ).toBe('0');
+    });
+});
+
+describe('foodFromPast', () => {
+    const past: PastFood = {
+        name: 'Teh tarik',
+        quantity: 2,
+        unit: 'cup',
+        kcal: 240.4,
+        proteinG: 4.26,
+        carbsG: 38,
+        fatG: 7,
+    };
+
+    it('turns the numbers into strings and marks the row as yours', () => {
+        expect(foodFromPast(past)).toEqual({
+            name: 'Teh tarik',
+            quantity: '2',
+            unit: 'cup',
+            kcal: '240',
+            protein_g: '4.3',
+            carbs_g: '38',
+            fat_g: '7',
+            origin: 'yours',
+        });
+        expect(foodFromPast({ ...past, unit: null }).unit).toBe('');
+    });
+});
+
+describe('toPostedFood', () => {
+    it('toPostedFood strips origin', () => {
+        const posted = toPostedFood({ ...blankFood(), origin: 'ai' });
+
+        expect(posted).toEqual(blankFood());
+        expect('origin' in posted).toBe(false);
     });
 });
 

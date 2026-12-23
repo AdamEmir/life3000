@@ -55,7 +55,7 @@ const names = (meal: Meal) => meal.items.map((item) => item.name).join(', ');
             <li v-for="meal in meals" :key="meal.id">
                 <button
                     type="button"
-                    class="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+                    class="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                     :data-meal="meal.id"
                     @click="emit('edit', meal)"
                 >

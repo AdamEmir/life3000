@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { KeyRound, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
+import FormActions from '@/components/FormActions.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogClose,
     DialogContent,
     DialogDescription,
-    DialogFooter,
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
@@ -81,7 +81,7 @@ const handleDelete = () => {
                         )
                     }}
                 </DialogDescription>
-                <DialogFooter class="gap-2">
+                <FormActions>
                     <DialogClose as-child>
                         <Button variant="secondary">{{ $t('Cancel') }}</Button>
                     </DialogClose>
@@ -96,7 +96,7 @@ const handleDelete = () => {
                                 : $t('Remove passkey')
                         }}
                     </Button>
-                </DialogFooter>
+                </FormActions>
             </DialogContent>
         </Dialog>
     </div>

@@ -2,6 +2,7 @@
 import { useForm, usePage } from '@inertiajs/vue3';
 import { computed, useTemplateRef } from 'vue';
 import NotificationSettingsController from '@/actions/App/Modules/Reminders/Http/Controllers/NotificationSettingsController';
+import FormActions from '@/components/FormActions.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import SaveButton from '@/components/SaveButton.vue';
@@ -210,11 +211,13 @@ function submit() {
                 </div>
             </div>
 
-            <SaveButton
-                :state="save.state.value"
-                :disabled="form.processing"
-                data-test="save-reminders-button"
-            />
+            <FormActions>
+                <SaveButton
+                    :state="save.state.value"
+                    :disabled="form.processing"
+                    data-test="save-reminders-button"
+                />
+            </FormActions>
         </form>
     </div>
 </template>

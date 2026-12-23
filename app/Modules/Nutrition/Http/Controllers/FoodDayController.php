@@ -7,6 +7,7 @@ use App\Modules\Llm\Services\LlmDrafts;
 use App\Modules\Nutrition\Data\SavedFoodData;
 use App\Modules\Nutrition\Enums\MealType;
 use App\Modules\Nutrition\Services\FoodDiary;
+use App\Modules\Nutrition\Services\FoodHistory;
 use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Http\Request;
@@ -23,9 +24,11 @@ class FoodDayController extends Controller
      *
      * Props: date, today, previousDate, nextDate (null on today), meals (breakfast to snack), day (totals, targets,
      * remaining, kcal percent), suggestedMealType for the user's current local time and savedFoods (all of the
-     * user's, by name) and aiAvailable (whether an AI provider is configured).
+     * user's, by name) and aiAvailable (whether an AI provider is configured). usualMeals (up to 4 per meal type
+     * from the last 30 days) and foodHistory (the 200 most recently used distinct foods) are deferred, in the
+     * "history" group, so they load in one reload after the page paints.
      */
-    public function index(Request $request, FoodDiary $diary, LlmDrafts $drafts): Response
+    public function index(Request $request, FoodDiary $diary, FoodHistory $history, LlmDrafts $drafts): Response
     {
         $user = $request->user();
         $today = $user->today();
@@ -41,6 +44,8 @@ class FoodDayController extends Controller
             'day' => $food->day,
             'savedFoods' => $user->savedFoods()->orderByRaw('lower(name)')->get()->map(SavedFoodData::fromFood(...))->all(),
             'aiAvailable' => $drafts->available(),
+            'usualMeals' => Inertia::defer(fn () => $history->usualMeals($user), 'history'),
+            'foodHistory' => Inertia::defer(fn () => $history->foods($user), 'history'),
             'suggestedMealType' => MealType::suggestedAt(CarbonImmutable::now($user->timezone))->value,
         ]);
     }

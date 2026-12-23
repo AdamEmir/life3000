@@ -16,7 +16,7 @@ defineProps<{
             :id="id"
             :tabindex="tabindex"
             :data-error-focus="dataErrorFocus"
-            class="text-sm text-destructive-text outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            class="text-sm text-destructive-text outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
             {{ message }}
         </p>

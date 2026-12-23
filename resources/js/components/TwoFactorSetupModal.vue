@@ -4,6 +4,7 @@ import { useClipboard } from '@vueuse/core';
 import { Check, Copy, ScanLine } from '@lucide/vue';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import AlertError from '@/components/AlertError.vue';
+import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -187,11 +188,11 @@ watch(
                             </div>
                         </div>
 
-                        <div class="flex w-full items-center space-x-5">
-                            <Button class="w-full" @click="handleModalNextStep">
+                        <FormActions>
+                            <Button @click="handleModalNextStep">
                                 {{ $t(modalConfig.buttonText) }}
                             </Button>
-                        </div>
+                        </FormActions>
 
                         <div
                             class="relative flex w-full items-center justify-center"
@@ -285,11 +286,10 @@ watch(
                                 />
                             </div>
 
-                            <div class="flex w-full items-center space-x-5">
+                            <FormActions>
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    class="w-auto flex-1"
                                     @click="showVerificationStep = false"
                                     :disabled="processing"
                                 >
@@ -297,12 +297,11 @@ watch(
                                 </Button>
                                 <Button
                                     type="submit"
-                                    class="w-auto flex-1"
                                     :disabled="processing || code.length < 6"
                                 >
                                     {{ $t('Confirm') }}
                                 </Button>
-                            </div>
+                            </FormActions>
                         </div>
                     </Form>
                 </template>

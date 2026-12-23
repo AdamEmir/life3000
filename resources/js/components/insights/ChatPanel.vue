@@ -210,7 +210,7 @@ watch(
             id="chat-title"
             ref="heading"
             tabindex="-1"
-            class="rounded-lg leading-none font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            class="rounded-lg leading-none font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
             {{ $t('Ask about your logs') }}
         </h2>
@@ -224,7 +224,7 @@ watch(
             aria-live="polite"
             :aria-label="$t('Chat')"
             :tabindex="messages.length ? 0 : undefined"
-            class="max-h-[min(32rem,60vh)] overflow-y-auto overscroll-contain rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            class="max-h-[min(32rem,60vh)] overflow-y-auto overscroll-contain rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             data-chat-thread
         >
             <ol class="grid gap-3" :class="messages.length ? 'p-1' : undefined">

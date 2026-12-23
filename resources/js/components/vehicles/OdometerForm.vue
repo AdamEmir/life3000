@@ -2,6 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import OdometerReadingController from '@/actions/App/Modules/Vehicles/Http/Controllers/OdometerReadingController';
+import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
 import SaveButton from '@/components/SaveButton.vue';
 import { Input } from '@/components/ui/input';
@@ -73,9 +74,8 @@ function submit() {
                 :message="form.errors.read_on"
             />
         </div>
-        <SaveButton
-            :state="save.state.value"
-            class="h-11 w-full sm:mt-[1.375rem] sm:w-auto"
-        />
+        <FormActions class="sm:mt-[1.375rem]">
+            <SaveButton :state="save.state.value" class="h-11" />
+        </FormActions>
     </form>
 </template>

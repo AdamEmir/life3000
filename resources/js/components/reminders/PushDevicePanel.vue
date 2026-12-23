@@ -97,7 +97,7 @@ watch(
             role="alert"
             tabindex="-1"
             data-error-focus
-            class="text-sm text-destructive-text outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            class="text-sm text-destructive-text outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             data-test="push-device-error"
         >
             {{ error }}
