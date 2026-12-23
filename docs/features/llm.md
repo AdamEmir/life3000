@@ -206,6 +206,13 @@ touch photos call `Storage::fake('local')`, and tests that need a pending draft 
 
 - The notes ("Why these numbers") are English only; the prompts stay English.
 - Reasoning makes answers longer, so an estimate or fix can take a few seconds more (see `LLM_MAX_TOKENS`).
+- **Meal prompts** share `MealPrompt::RULES`: Malaysian food, drinks and chain menus as context, the proper name of
+  each food (brand for a chain item, spelling fixed, in the user's language), a set meal split into its parts, and
+  reasoning lines that explain each number from the food with rough figures, never from an earlier estimate or a
+  correction.
+- **Bracket repair:** the model sometimes closes a long answer as `}}}` instead of `}}]}`. `LlmCaller` first reads the
+  answer as is, then between the first `{` and last `}`, then with lists and objects closed in the right order. An
+  answer cut off inside a string stays `invalid_json`.
 - **Thinking level:** `LLM_REASONING_EFFORT` is sent as `reasoning_effort` on every call when set. The self-hosted
   model accepts `low`, `medium`, `high` and `xhigh` and answers 400 to anything else, `none` included, so thinking
   cannot be switched off; the app only ever sends one of those four. `llm:smoke --effort=…` overrides it for one run,

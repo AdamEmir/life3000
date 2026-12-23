@@ -68,10 +68,50 @@ class LlmCaller
                 return null;
             }
 
-            $data = $this->asObject(substr($text, $from, $to - $from + 1));
+            $data = $this->asObject(substr($text, $from, $to - $from + 1))
+                ?? $this->asObject($this->closeBrackets(substr($text, $from)));
         }
 
         return $data;
+    }
+
+    /**
+     * Repair the one slip the self-hosted model makes in long answers: a list or object closed in the wrong order
+     * (`}}}` for `}}]}`) or left open at the end. Text inside strings is left alone; an answer cut off inside a
+     * string is not repaired (its last value is lost), so it stays unreadable.
+     */
+    private function closeBrackets(string $json): string
+    {
+        $json = (string) preg_replace('/\s*```\s*$/', '', $json);
+        $out = '';
+        $open = [];
+        $inString = false;
+        $escaped = false;
+
+        foreach (str_split($json) as $char) {
+            if ($inString) {
+                $out .= $char;
+                $escaped = ! $escaped && $char === '\\';
+                $inString = $escaped || $char !== '"';
+
+                continue;
+            }
+
+            if ($char === '"') {
+                $inString = true;
+            } elseif ($char === '{' || $char === '[') {
+                $open[] = $char === '{' ? '}' : ']';
+            } elseif (($char === '}' || $char === ']') && in_array($char, $open, true)) {
+                // Close whatever the model left open inside, then this one.
+                while (($closer = array_pop($open)) !== $char) {
+                    $out .= $closer;
+                }
+            }
+
+            $out .= $char;
+        }
+
+        return $inString ? '' : $out.implode('', array_reverse($open));
     }
 
     /**
