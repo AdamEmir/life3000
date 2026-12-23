@@ -9,4 +9,4 @@ jobs:
         - name: Say hello
           run: echo "Hellow from GitHub Actions"
         - name: Show the machine
-          run: | whoami pwd ls
+          run: whoami
