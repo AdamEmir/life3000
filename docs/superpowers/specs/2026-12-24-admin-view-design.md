@@ -36,11 +36,11 @@ The admin view puts those four things on screens only he (and any admin he grant
 
 ## Approaches considered
 
-| Approach | Trade-off | Decision |
-|---|---|---|
-| **Admin area in the app (`/admin`), Inertia + Vue + shadcn-vue** | Same stack, look, tests and auth; more screens to write by hand | **Chosen** (Claude's call, Adam agreed) |
-| Filament admin panel | Fast tables and forms, but a second front-end stack (Livewire) and a different look | Rejected |
-| Read-only dashboard, settings stay in `.env` | Least work, but Adam asked to change settings on screen | Rejected |
+| Approach                                                         | Trade-off                                                                           | Decision                                |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------- |
+| **Admin area in the app (`/admin`), Inertia + Vue + shadcn-vue** | Same stack, look, tests and auth; more screens to write by hand                     | **Chosen** (Claude's call, Adam agreed) |
+| Filament admin panel                                             | Fast tables and forms, but a second front-end stack (Livewire) and a different look | Rejected                                |
+| Read-only dashboard, settings stay in `.env`                     | Least work, but Adam asked to change settings on screen                             | Rejected                                |
 
 **Who is admin** (Adam's choice): a `users.is_admin` flag set with an artisan command, not an `.env` list.
 
@@ -85,15 +85,15 @@ A new `app_settings` table (`key` primary, `value` json, `updated_by` user id, t
 value in effect and where it comes from: **Set here** or **From .env** (with the `.env` value), plus **Use .env value**
 to clear the override.
 
-| Setting | Values | Notes |
-|---|---|---|
-| AI on/off | switch | Off hides every AI feature for everyone (the app behaves as with no provider: Estimate, Photo, Fix with AI, receipts, insights' AI and chat are hidden, AI endpoints 404) |
-| Thinking level | model default, low, medium, high, xhigh | The four the model accepts |
-| Model per task | text, one per task (meal text, meal photo, receipt, insight, chat) | Fix uses the meal text model, as today |
-| Hourly limit per task | whole numbers, 0–1000 (insight: per day) | 0 stops that task for users |
-| Timeout | 10–150 s | Must stay under the queue's retry window (180 s); the job timeout follows it |
-| Reply token limit | 4000–32000 | As `LLM_MAX_TOKENS` |
-| Temperature | 0–1 | Hard-coded 0.2 today |
+| Setting               | Values                                                             | Notes                                                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AI on/off             | switch                                                             | Off hides every AI feature for everyone (the app behaves as with no provider: Estimate, Photo, Fix with AI, receipts, insights' AI and chat are hidden, AI endpoints 404) |
+| Thinking level        | model default, low, medium, high, xhigh                            | The four the model accepts                                                                                                                                                |
+| Model per task        | text, one per task (meal text, meal photo, receipt, insight, chat) | Fix uses the meal text model, as today                                                                                                                                    |
+| Hourly limit per task | whole numbers, 0–1000 (insight: per day)                           | 0 stops that task for users                                                                                                                                               |
+| Timeout               | 10–150 s                                                           | Must stay under the queue's retry window (180 s); the job timeout follows it                                                                                              |
+| Reply token limit     | 4000–32000                                                         | As `LLM_MAX_TOKENS`                                                                                                                                                       |
+| Temperature           | 0–1                                                                | Hard-coded 0.2 today                                                                                                                                                      |
 
 **How overrides take effect:** an `AppSettings` service reads the table (cached, cleared on every save) and writes the
 overrides into `config('llm.*')` at boot and before each queued job, so every existing `config('llm.…')` read gets the

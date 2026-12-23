@@ -30,10 +30,10 @@ shadcn-vue, Chart.js via vue-chartjs, SweetAlert2 via `resources/js/composables/
 - Every new UI string goes into both `lang/en.json` and `lang/ms.json` (Malay translation), because the
   translation parity test requires both.
 - Accessibility (WCAG 2.2 AA):
-  - tables have `<th scope="col">`;
-  - every control has a visible label or an `aria-label`;
-  - focus is visible and targets are at least 44 px (`h-11`);
-  - confirms use `useConfirm` (SweetAlert2), never `confirm()`.
+    - tables have `<th scope="col">`;
+    - every control has a visible label or an `aria-label`;
+    - focus is visible and targets are at least 44 px (`h-11`);
+    - confirms use `useConfirm` (SweetAlert2), never `confirm()`.
 - Before every commit, run Pint (`vendor/bin/pint --dirty`), `npx vp check --fix` and `npm run types:check`.
   Node needs this PATH prefix:
   `export PATH="$HOME/Library/Application Support/Herd/config/nvm/versions/node/v26.13.1/bin:$PATH"`.
@@ -57,6 +57,7 @@ shadcn-vue, Chart.js via vue-chartjs, SweetAlert2 via `resources/js/composables/
 ### Task 1: Admin access, module and layout
 
 **Files:**
+
 - Create: `database/migrations/2026_12_24_000001_add_admin_columns_to_users_table.php` (`is_admin` boolean default
   false, `disabled_at` timestampTz nullable, `last_seen_at` timestampTz nullable)
 - Modify: `app/Models/User.php` (casts: `is_admin` bool, `disabled_at` and `last_seen_at` immutable_datetime;
@@ -82,39 +83,41 @@ shadcn-vue, Chart.js via vue-chartjs, SweetAlert2 via `resources/js/composables/
 - Test: `tests/Feature/Admin/AdminAccessTest.php`
 
 **Interfaces:**
+
 - Produces:
-  - `User::isActiveAdmin(): bool` (is_admin and disabled_at null);
-  - `UserFactory::admin()` and `UserFactory::disabled()`;
-  - gate `admin`;
-  - middleware `App\Modules\Admin\Http\Middleware\EnsureAdmin`;
-  - the route group above (later tasks add routes inside it);
-  - `AuthUser->isAdmin`;
-  - the Vue layout `@/layouts/admin/Layout.vue`, which wraps a page through `defineOptions({ layout: [AppLayout, AdminLayout] })`
-    in the same way the settings pages use their layout.
+    - `User::isActiveAdmin(): bool` (is_admin and disabled_at null);
+    - `UserFactory::admin()` and `UserFactory::disabled()`;
+    - gate `admin`;
+    - middleware `App\Modules\Admin\Http\Middleware\EnsureAdmin`;
+    - the route group above (later tasks add routes inside it);
+    - `AuthUser->isAdmin`;
+    - the Vue layout `@/layouts/admin/Layout.vue`, which wraps a page through `defineOptions({ layout: [AppLayout, AdminLayout] })`
+      in the same way the settings pages use their layout.
 
 - [ ] **Step 1: Write the failing tests** in `AdminAccessTest.php`:
-  - `it answers 404 to a guest, a user and a disabled admin`: a guest gets a redirect to login. A plain user, and an
-    admin made `->admin()->disabled()`, each `->get('/admin')->assertNotFound()`.
-  - `it lets an admin in`: `actingAs(User::factory()->admin()->create())->get('/admin')->assertRedirect('/admin/ai')`.
-  - `it grants and revokes admin from the command line`:
-    - `artisan('admin:grant', ['email' => $u->email])->assertSuccessful()` makes `is_admin` true.
-    - `admin:grant` with an unknown email ends with `assertFailed()`.
-    - `admin:revoke` on the only admin ends with `assertFailed()`, and the user stays admin.
-    - With two admins, `admin:revoke` succeeds.
-  - `it never mass-assigns the admin flag`: `User::factory()->create()->fill(['is_admin' => true])` leaves `is_admin`
-    false.
-  - `it shares isAdmin only with an active admin`: `get('/dashboard')` gives `auth.user.isAdmin` false for a user and
-    true for an admin.
+    - `it answers 404 to a guest, a user and a disabled admin`: a guest gets a redirect to login. A plain user, and an
+      admin made `->admin()->disabled()`, each `->get('/admin')->assertNotFound()`.
+    - `it lets an admin in`: `actingAs(User::factory()->admin()->create())->get('/admin')->assertRedirect('/admin/ai')`.
+    - `it grants and revokes admin from the command line`:
+        - `artisan('admin:grant', ['email' => $u->email])->assertSuccessful()` makes `is_admin` true.
+        - `admin:grant` with an unknown email ends with `assertFailed()`.
+        - `admin:revoke` on the only admin ends with `assertFailed()`, and the user stays admin.
+        - With two admins, `admin:revoke` succeeds.
+    - `it never mass-assigns the admin flag`: `User::factory()->create()->fill(['is_admin' => true])` leaves `is_admin`
+      false.
+    - `it shares isAdmin only with an active admin`: `get('/dashboard')` gives `auth.user.isAdmin` false for a user and
+      true for an admin.
 - [ ] **Step 2: Run** `php artisan test --compact tests/Feature/Admin/AdminAccessTest.php`. Expected: FAIL (no route
-  or column).
+      or column).
 - [ ] **Step 3: Implement** the files above. The commands print only the email and the result, never other user data.
-  Run `php artisan migrate`.
+      Run `php artisan migrate`.
 - [ ] **Step 4: Run** the test file. Expected: PASS. Then run `php artisan test --compact`. Expected: all pass.
 - [ ] **Step 5: Commit** `feat: admin flag, admin:grant and admin:revoke, and the hidden /admin area`
 
 ### Task 2: Disabled accounts and last seen
 
 **Files:**
+
 - Create: `app/Modules/Admin/Http/Middleware/BlockDisabledUser.php`. When the authenticated user has `disabled_at`, it
   logs them out (`Auth::guard('web')->logout()`, invalidates the session and regenerates the token), then redirects to
   `route('login')` with `status` = "This account is disabled.".
@@ -127,28 +130,29 @@ shadcn-vue, Chart.js via vue-chartjs, SweetAlert2 via `resources/js/composables/
   `ValidationException::withMessages([Fortify::username() => __('This account is disabled.')])`. Two-factor, passkeys
   and remember-me are covered by the middleware.
 - Create: `app/Modules/Admin/Services/AccountStatus.php`:
-  - `disable(User $user): void` sets `disabled_at`, deletes the user's `sessions` rows and nulls `remember_token`.
-  - `enable(User $user): void` clears `disabled_at`.
+    - `disable(User $user): void` sets `disabled_at`, deletes the user's `sessions` rows and nulls `remember_token`.
+    - `enable(User $user): void` clears `disabled_at`.
 - Test: `tests/Feature/Admin/DisabledAccountTest.php`
 
 **Interfaces:**
+
 - Consumes: `UserFactory::disabled()` and `admin()` (Task 1).
 - Produces: `App\Modules\Admin\Services\AccountStatus::disable(User): void` and `::enable(User): void` (used by Task 6).
 
 - [ ] **Step 1: Write the failing tests:**
-  - `it refuses the login of a disabled account`: post `/login` with the right password. The response has session
-    errors on `email` and the user is not authenticated (`assertGuest()`).
-  - `it logs a disabled user out on the next request`: `actingAs($admin)`, then set `disabled_at`.
-    `get('/dashboard')` redirects to `/login` and the user is a guest. `get('/admin')` then redirects to login.
-  - `it ends every session and remembered login when disabled`: insert 2 `sessions` rows for the user and set a
-    `remember_token`. After `AccountStatus::disable`, the sessions count is 0, `remember_token` is null and
-    `disabled_at` is not null.
-  - `it lets an enabled account log in again`.
-  - `it records when a user was last seen, at most every 5 minutes`:
-    - `travelTo('2026-12-24 10:00')`; `get('/dashboard')` sets `last_seen_at` to 10:00.
-    - At 10:03, another request leaves it at 10:00.
-    - At 10:06, it moves to 10:06.
-    - `updated_at` is unchanged.
+    - `it refuses the login of a disabled account`: post `/login` with the right password. The response has session
+      errors on `email` and the user is not authenticated (`assertGuest()`).
+    - `it logs a disabled user out on the next request`: `actingAs($admin)`, then set `disabled_at`.
+      `get('/dashboard')` redirects to `/login` and the user is a guest. `get('/admin')` then redirects to login.
+    - `it ends every session and remembered login when disabled`: insert 2 `sessions` rows for the user and set a
+      `remember_token`. After `AccountStatus::disable`, the sessions count is 0, `remember_token` is null and
+      `disabled_at` is not null.
+    - `it lets an enabled account log in again`.
+    - `it records when a user was last seen, at most every 5 minutes`:
+        - `travelTo('2026-12-24 10:00')`; `get('/dashboard')` sets `last_seen_at` to 10:00.
+        - At 10:03, another request leaves it at 10:00.
+        - At 10:06, it moves to 10:06.
+        - `updated_at` is unchanged.
 - [ ] **Step 2: Run** `php artisan test --compact tests/Feature/Admin/DisabledAccountTest.php`. Expected: FAIL.
 - [ ] **Step 3: Implement.** Add "This account is disabled." to both lang files (ms: "Akaun ini telah dinyahaktifkan.").
 - [ ] **Step 4: Run** the file and then the full suite. Expected: PASS (the existing auth tests stay green).
@@ -157,11 +161,12 @@ shadcn-vue, Chart.js via vue-chartjs, SweetAlert2 via `resources/js/composables/
 ### Task 3: AI settings service (overrides on top of .env)
 
 **Files:**
+
 - Create: `database/migrations/2026_12_24_000002_create_app_settings_table.php`:
-  - `key` string(100) primary;
-  - `value` jsonb;
-  - `updated_by` foreignId nullable to users, nullOnDelete;
-  - timestamps.
+    - `key` string(100) primary;
+    - `value` jsonb;
+    - `updated_by` foreignId nullable to users, nullOnDelete;
+    - timestamps.
 - Create: `app/Modules/Admin/Models/AppSetting.php`.
 - Create: `app/Modules/Admin/Settings/AiSettings.php`.
 - Create: `app/Modules/Admin/Data/AiSettingData.php` (`key`, `value`, `source` 'here'|'env', `envValue`).
@@ -173,85 +178,88 @@ shadcn-vue, Chart.js via vue-chartjs, SweetAlert2 via `resources/js/composables/
 - Test: `tests/Feature/Admin/AiSettingsTest.php`
 
 **Interfaces:**
+
 - Produces, on `App\Modules\Admin\Settings\AiSettings`:
-  - `public const array KEYS`. Each key maps to its `config('llm.…')` path and its validation rules:
-    - `enabled` → `llm.driver`. Boolean; false sets the driver to null.
-    - `reasoning_effort` → `llm.reasoning_effort`. Null or one of `LlmOptions::REASONING_EFFORTS`.
-    - `models.meal_text`, `models.meal_photo`, `models.service_receipt`, `models.weekly_insight`, `models.chat`.
-      String 1–100.
-    - `limits.meal_text`, `limits.meal_photo`, `limits.service_receipt`, `limits.weekly_insight`, `limits.chat`.
-      Integer 0–1000.
-    - `timeout_ms`. Integer 10000–150000.
-    - `max_tokens`. Integer 4000–32000.
-    - `temperature`. Number 0–1.
-  - `apply(): void`. Writes every stored override into config, on top of the `.env` values. It keeps the original
-    values from its first call, so a later save or clear can restore them. It then calls
-    `app()->forgetInstance(LlmClient::class)`.
-  - `set(string $key, mixed $value, User $by): void`. Stores the value, clears the cache, applies and logs
-    `Log::info('AI setting changed', ['key' => $key, 'by' => $by->id])`. The value itself is never logged.
-  - `clear(string $key, User $by): void`. Removes the override.
-  - `all(): list<AiSettingData>`. The value in effect, its source and the `.env` value, for every key.
+    - `public const array KEYS`. Each key maps to its `config('llm.…')` path and its validation rules:
+        - `enabled` → `llm.driver`. Boolean; false sets the driver to null.
+        - `reasoning_effort` → `llm.reasoning_effort`. Null or one of `LlmOptions::REASONING_EFFORTS`.
+        - `models.meal_text`, `models.meal_photo`, `models.service_receipt`, `models.weekly_insight`, `models.chat`.
+          String 1–100.
+        - `limits.meal_text`, `limits.meal_photo`, `limits.service_receipt`, `limits.weekly_insight`, `limits.chat`.
+          Integer 0–1000.
+        - `timeout_ms`. Integer 10000–150000.
+        - `max_tokens`. Integer 4000–32000.
+        - `temperature`. Number 0–1.
+    - `apply(): void`. Writes every stored override into config, on top of the `.env` values. It keeps the original
+      values from its first call, so a later save or clear can restore them. It then calls
+      `app()->forgetInstance(LlmClient::class)`.
+    - `set(string $key, mixed $value, User $by): void`. Stores the value, clears the cache, applies and logs
+      `Log::info('AI setting changed', ['key' => $key, 'by' => $by->id])`. The value itself is never logged.
+    - `clear(string $key, User $by): void`. Removes the override.
+    - `all(): list<AiSettingData>`. The value in effect, its source and the `.env` value, for every key.
 - Effect of `enabled`: true keeps the `.env`-resolved driver; false sets `llm.driver` to null.
 
 - [ ] **Step 1: Write the failing tests:**
-  - `it overrides the thinking level and the model from the database`: `set('reasoning_effort','low')` gives
-    `LlmOptions::forTask(LlmTask::MealText)->reasoningEffort === 'low'`. `set('models.meal_photo','x-vision')` gives
-    `LlmTask::MealPhoto->model() === 'x-vision'`.
-  - `it turns the AI off and on`: `set('enabled', false)` makes `app(LlmDrafts::class)->available()` false. `clear`
-    makes it true again (with `config(['llm.driver' => 'fake'])` as the `.env` value).
-  - `it blocks a task with a limit of 0`: `set('limits.meal_text', 0)`; `LlmLimiter::hit` throws `LlmRateLimited` on
-    the first call.
-  - `it shows where each value comes from`: before a save, `source` is `env`. After `set` with the same value as
-    `.env` it is `here`. After `clear` it is `env` again.
-  - `it applies saved settings before each queued job`:
-    - `set('models.meal_text','m2')` happens directly in the DB, simulating another process.
-    - Then `Queue::before`'s callbacks are fired by dispatching a sync job (or by calling the registered callback).
-    - Then `LlmTask::MealText->model() === 'm2'`, and `app(LlmClient::class)` is a fresh instance.
-  - `it never stores or shows the connection`: `KEYS` has no `base_url`, `username` or `password`, and
-    `all()` output, JSON-encoded, does not contain `config('llm.password')`.
+    - `it overrides the thinking level and the model from the database`: `set('reasoning_effort','low')` gives
+      `LlmOptions::forTask(LlmTask::MealText)->reasoningEffort === 'low'`. `set('models.meal_photo','x-vision')` gives
+      `LlmTask::MealPhoto->model() === 'x-vision'`.
+    - `it turns the AI off and on`: `set('enabled', false)` makes `app(LlmDrafts::class)->available()` false. `clear`
+      makes it true again (with `config(['llm.driver' => 'fake'])` as the `.env` value).
+    - `it blocks a task with a limit of 0`: `set('limits.meal_text', 0)`; `LlmLimiter::hit` throws `LlmRateLimited` on
+      the first call.
+    - `it shows where each value comes from`: before a save, `source` is `env`. After `set` with the same value as
+      `.env` it is `here`. After `clear` it is `env` again.
+    - `it applies saved settings before each queued job`:
+        - `set('models.meal_text','m2')` happens directly in the DB, simulating another process.
+        - Then `Queue::before`'s callbacks are fired by dispatching a sync job (or by calling the registered callback).
+        - Then `LlmTask::MealText->model() === 'm2'`, and `app(LlmClient::class)` is a fresh instance.
+    - `it never stores or shows the connection`: `KEYS` has no `base_url`, `username` or `password`, and
+      `all()` output, JSON-encoded, does not contain `config('llm.password')`.
 - [ ] **Step 2: Run** `php artisan test --compact tests/Feature/Admin/AiSettingsTest.php`. Expected: FAIL.
 - [ ] **Step 3: Implement.**
-  - Cache the rows under `admin:app_settings` with `Cache::rememberForever`, and forget the key on set and clear.
-  - Validate in the service with `Validator::make` against `KEYS`; a bad value throws `ValidationException`.
+    - Cache the rows under `admin:app_settings` with `Cache::rememberForever`, and forget the key on set and clear.
+    - Validate in the service with `Validator::make` against `KEYS`; a bad value throws `ValidationException`.
 - [ ] **Step 4: Run** the file and then the full suite. Expected: PASS.
 - [ ] **Step 5: Commit** `feat: AI settings stored in the database override .env, applied before each job`
 
 ### Task 4: AI settings page
 
 **Files:**
+
 - Create: `app/Modules/Admin/Http/Controllers/AiSettingsController.php`:
-  - `edit()` renders `admin/AiSettings` with prop `settings` = `AiSettings::all()` and prop `efforts` =
-    `LlmOptions::REASONING_EFFORTS`.
-  - `update(UpdateAiSettingRequest)` handles `PUT /admin/ai/settings`, body `{ key, value }`, then redirects back.
-  - `destroy(string $key)` handles `DELETE /admin/ai/settings/{key}`, where `key` must be in `KEYS` (else 404), then
-    redirects back.
-  - Both write routes carry `RequirePassword::class`.
+    - `edit()` renders `admin/AiSettings` with prop `settings` = `AiSettings::all()` and prop `efforts` =
+      `LlmOptions::REASONING_EFFORTS`.
+    - `update(UpdateAiSettingRequest)` handles `PUT /admin/ai/settings`, body `{ key, value }`, then redirects back.
+    - `destroy(string $key)` handles `DELETE /admin/ai/settings/{key}`, where `key` must be in `KEYS` (else 404), then
+      redirects back.
+    - Both write routes carry `RequirePassword::class`.
 - Create: `app/Modules/Admin/Http/Requests/UpdateAiSettingRequest.php` (`key` in `KEYS`; `value` per the key's rules).
 - Create: `resources/js/pages/admin/AiSettings.vue`:
-  - Groups: **General** (AI on, Thinking level, Timeout, Reply token limit, Temperature), **Model per task** and
-    **Hourly limit per task** (the insight limit labelled "per day").
-  - Each row shows a label, the control, a source badge ("Set here" / "From .env: <value>"), a **Save** button and a
-    **Use .env value** button (shown only when the source is `here`).
-  - Field errors use `InputError`. AI on is a checkbox. Thinking level is a native `<select>` with "Model default"
-    plus the four levels.
+    - Groups: **General** (AI on, Thinking level, Timeout, Reply token limit, Temperature), **Model per task** and
+      **Hourly limit per task** (the insight limit labelled "per day").
+    - Each row shows a label, the control, a source badge ("Set here" / "From .env: <value>"), a **Save** button and a
+      **Use .env value** button (shown only when the source is `here`).
+    - Field errors use `InputError`. AI on is a checkbox. Thinking level is a native `<select>` with "Model default"
+      plus the four levels.
 - Modify: the `admin/Layout.vue` link for AI settings to use the Wayfinder action.
 - Test: `tests/Feature/Admin/AiSettingsPageTest.php`
 
 **Interfaces:**
+
 - Consumes: `AiSettings`, `AiSettingData` (Task 3).
 - Produces: routes `admin.ai.settings.edit`, `admin.ai.settings.update` and `admin.ai.settings.destroy`.
 
 - [ ] **Step 1: Write the failing tests:**
-  - `it shows every setting with its source`: the Inertia component is `admin/AiSettings` and `settings` has as many
-    entries as `KEYS`.
-  - `it saves a setting after the password was confirmed`: with `session(['auth.password_confirmed_at' => time()])`,
-    `put` `{key:'reasoning_effort', value:'medium'}` redirects, and `config('llm.reasoning_effort')` is `'medium'`.
-  - `it asks for the password first`: without the confirmation it redirects to `password.confirm`.
-  - `it refuses a value out of range`:
-    - `timeout_ms` 200000 gives session errors on `value`.
-    - Key `password` gives errors on `key`.
-    - DELETE `/admin/ai/settings/password` is a 404.
-  - `it answers 404 to a non-admin` for GET, PUT and DELETE.
+    - `it shows every setting with its source`: the Inertia component is `admin/AiSettings` and `settings` has as many
+      entries as `KEYS`.
+    - `it saves a setting after the password was confirmed`: with `session(['auth.password_confirmed_at' => time()])`,
+      `put` `{key:'reasoning_effort', value:'medium'}` redirects, and `config('llm.reasoning_effort')` is `'medium'`.
+    - `it asks for the password first`: without the confirmation it redirects to `password.confirm`.
+    - `it refuses a value out of range`:
+        - `timeout_ms` 200000 gives session errors on `value`.
+        - Key `password` gives errors on `key`.
+        - DELETE `/admin/ai/settings/password` is a 404.
+    - `it answers 404 to a non-admin` for GET, PUT and DELETE.
 - [ ] **Step 2: Run** the file. Expected: FAIL.
 - [ ] **Step 3: Implement** the controller, request, routes, Wayfinder regeneration, page and lang keys (en + ms).
 - [ ] **Step 4: Run** the file and the full suite, plus `npm run types:check`. Expected: PASS.
@@ -260,6 +268,7 @@ shadcn-vue, Chart.js via vue-chartjs, SweetAlert2 via `resources/js/composables/
 ### Task 5: AI usage page
 
 **Files:**
+
 - Create: `app/Modules/Admin/Services/AiUsage.php`, with
   `forPeriod(string $period, CarbonImmutable $now): AiUsageData`. `$period` is one of `24h`, `7d`, `30d`; anything
   else means `7d`.
@@ -269,44 +278,45 @@ shadcn-vue, Chart.js via vue-chartjs, SweetAlert2 via `resources/js/composables/
 - Modify: `app/Modules/Llm/Models/LlmRequest.php`. Use `Prunable`: rows with `created_at` older than 90 days.
 - Modify: `routes/console.php`. Add `LlmRequest::class` to the `model:prune` list and update the comment.
 - Create: `resources/js/pages/admin/AiUsage.vue`:
-  - a period switch (three links, `aria-current` on the active one);
-  - the per-task table;
-  - "Over 60 s: N calls";
-  - a stacked bar chart of ok and failed per day (vue-chartjs, colours from the CSS tokens as in
-    `WeightChart.vue`);
-  - the last-50 table.
+    - a period switch (three links, `aria-current` on the active one);
+    - the per-task table;
+    - "Over 60 s: N calls";
+    - a stacked bar chart of ok and failed per day (vue-chartjs, colours from the CSS tokens as in
+      `WeightChart.vue`);
+    - the last-50 table.
 - Add the shadcn-vue table component: `npx shadcn-vue@latest add table`. If the CLI cannot run, write
   `resources/js/components/ui/table/*` by hand, with the same API.
 - Test: `tests/Feature/Admin/AiUsageTest.php`
 
 **Interfaces:**
+
 - `AiUsageData`:
-  - `period: string`;
-  - `tasks: list<AiTaskUsageData>`;
-  - `perDay: list<array{date: string, ok: int, failed: int}>`;
-  - `overLimit: int` (calls with ms > 60000);
-  - `recent: list<AiCallData>`.
+    - `period: string`;
+    - `tasks: list<AiTaskUsageData>`;
+    - `perDay: list<array{date: string, ok: int, failed: int}>`;
+    - `overLimit: int` (calls with ms > 60000);
+    - `recent: list<AiCallData>`.
 - `AiTaskUsageData`:
-  - `task` (the `llm_requests.task` value) and `label`, one of: Meal (typed) for meal_text, Meal (photo) for
-    meal_photo, Fix with AI for refine_meal, Receipt for service_receipt, Weekly insight for weekly_insight, Chat
-    for chat;
-  - `calls`, `ok`;
-  - `failures: array<string,int>`;
-  - `medianMs: ?int`, `p90Ms: ?int` (Postgres `percentile_cont`), `avgTokensOut: ?int`.
+    - `task` (the `llm_requests.task` value) and `label`, one of: Meal (typed) for meal_text, Meal (photo) for
+      meal_photo, Fix with AI for refine_meal, Receipt for service_receipt, Weekly insight for weekly_insight, Chat
+      for chat;
+    - `calls`, `ok`;
+    - `failures: array<string,int>`;
+    - `medianMs: ?int`, `p90Ms: ?int` (Postgres `percentile_cont`), `avgTokensOut: ?int`.
 - `AiCallData`: `at` (ISO 8601), `task`, `model`, `ms`, `tokensIn`, `tokensOut`, `status`, `userId`.
 
 - [ ] **Step 1: Write the failing tests.** Seed `llm_requests` rows directly.
-  - `it summarises each task over the period`:
-    - Insert 3 meal_text rows (ok 10000 ms, ok 30000 ms, invalid_json 70000 ms) and 1 chat row from 10 days ago.
-    - With period `7d`, meal_text has calls 3, ok 2, failures `['invalid_json' => 1]` and medianMs 30000.
-    - `overLimit` is 1. Chat is absent, or has calls 0.
-  - `it shows zeros when there were no calls`: every task has calls 0, `recent` is empty and the response is 200.
-  - `it lists the last 50 calls without any user content`: insert 60 rows; `recent` has 50, newest first. The JSON
-    of the page props contains none of the strings in any `llm_drafts.input_text` seeded with marker text
-    "SECRET-MEAL".
-  - `it prunes calls older than 90 days`: `artisan('model:prune', ['--model' => [LlmRequest::class]])` removes a
-    91-day-old row and keeps an 89-day-old one.
-  - `it answers 404 to a non-admin`.
+    - `it summarises each task over the period`:
+        - Insert 3 meal_text rows (ok 10000 ms, ok 30000 ms, invalid_json 70000 ms) and 1 chat row from 10 days ago.
+        - With period `7d`, meal_text has calls 3, ok 2, failures `['invalid_json' => 1]` and medianMs 30000.
+        - `overLimit` is 1. Chat is absent, or has calls 0.
+    - `it shows zeros when there were no calls`: every task has calls 0, `recent` is empty and the response is 200.
+    - `it lists the last 50 calls without any user content`: insert 60 rows; `recent` has 50, newest first. The JSON
+      of the page props contains none of the strings in any `llm_drafts.input_text` seeded with marker text
+      "SECRET-MEAL".
+    - `it prunes calls older than 90 days`: `artisan('model:prune', ['--model' => [LlmRequest::class]])` removes a
+      91-day-old row and keeps an 89-day-old one.
+    - `it answers 404 to a non-admin`.
 - [ ] **Step 2: Run** the file. Expected: FAIL.
 - [ ] **Step 3: Implement**, with lang keys in en + ms.
 - [ ] **Step 4: Run** the file, the full suite and the JS checks. Expected: PASS.
@@ -315,44 +325,46 @@ shadcn-vue, Chart.js via vue-chartjs, SweetAlert2 via `resources/js/composables/
 ### Task 6: Users page
 
 **Files:**
+
 - Create: `app/Modules/Admin/Http/Controllers/UserController.php`:
-  - `index(Request)` handles `GET /admin/users?search=&page=`, 25 a page, newest first.
-  - `disable(User $user)` handles `POST /admin/users/{user}/disable`.
-  - `enable(User $user)` handles `POST /admin/users/{user}/enable`.
-  - The two write routes carry `RequirePassword`.
+    - `index(Request)` handles `GET /admin/users?search=&page=`, 25 a page, newest first.
+    - `disable(User $user)` handles `POST /admin/users/{user}/disable`.
+    - `enable(User $user)` handles `POST /admin/users/{user}/enable`.
+    - The two write routes carry `RequirePassword`.
 - Create: `app/Modules/Admin/Data/AdminUserData.php`:
-  - `id`, `name`, `email`;
-  - `joinedAt`, `lastSeenAt: ?string`;
-  - `verified: bool`, `twoFactor: bool`, `isAdmin: bool`, `disabled: bool`;
-  - `meals: int`, `aiCalls30d: int`.
-  - Build the counts with `withCount`; there must be no N+1 queries.
+    - `id`, `name`, `email`;
+    - `joinedAt`, `lastSeenAt: ?string`;
+    - `verified: bool`, `twoFactor: bool`, `isAdmin: bool`, `disabled: bool`;
+    - `meals: int`, `aiCalls30d: int`.
+    - Build the counts with `withCount`; there must be no N+1 queries.
 - Create: `resources/js/pages/admin/Users.vue`:
-  - a search box (debounced 300 ms, `router.get` with `preserveState`);
-  - a table with the columns above;
-  - pagination links;
-  - per row, **Disable** or **Enable**, each with a `useConfirm` dialog ("Disable <name>? They are logged out and
-    can't log in until enabled.").
-  - Admin rows and your own row have no Disable button.
+    - a search box (debounced 300 ms, `router.get` with `preserveState`);
+    - a table with the columns above;
+    - pagination links;
+    - per row, **Disable** or **Enable**, each with a `useConfirm` dialog ("Disable <name>? They are logged out and
+      can't log in until enabled.").
+    - Admin rows and your own row have no Disable button.
 - Test: `tests/Feature/Admin/UsersTest.php`
 
 **Interfaces:**
+
 - Consumes: `AccountStatus` (Task 2).
 - Produces: routes `admin.users.index`, `admin.users.disable` and `admin.users.enable`.
 
 - [ ] **Step 1: Write the failing tests:**
-  - `it lists users newest first with their counts`: a user with 2 meals and 3 llm_requests in the last 30 days
-    (plus 1 older) has `meals` 2 and `aiCalls30d` 3.
-  - `it searches literally`:
-    - Users "50% Ali" and "Abu".
-    - `search=50%` returns only "50% Ali".
-    - `search=_` returns none, unless a name contains `_`.
-    - Escape `%`, `_` and `\` and use `ilike`.
-  - `it pages 25 at a time`.
-  - `it disables and enables a user after the password was confirmed`.
-  - `it refuses to disable yourself or another admin`: both give a 422 with session errors on `user`, and nothing
-    changes.
-  - `it never shows a user's content`: the page props JSON lacks a seeded meal item name, "SECRET-FOOD".
-  - `it answers 404 to a non-admin` for all three routes.
+    - `it lists users newest first with their counts`: a user with 2 meals and 3 llm_requests in the last 30 days
+      (plus 1 older) has `meals` 2 and `aiCalls30d` 3.
+    - `it searches literally`:
+        - Users "50% Ali" and "Abu".
+        - `search=50%` returns only "50% Ali".
+        - `search=_` returns none, unless a name contains `_`.
+        - Escape `%`, `_` and `\` and use `ilike`.
+    - `it pages 25 at a time`.
+    - `it disables and enables a user after the password was confirmed`.
+    - `it refuses to disable yourself or another admin`: both give a 422 with session errors on `user`, and nothing
+      changes.
+    - `it never shows a user's content`: the page props JSON lacks a seeded meal item name, "SECRET-FOOD".
+    - `it answers 404 to a non-admin` for all three routes.
 - [ ] **Step 2: Run** the file. Expected: FAIL.
 - [ ] **Step 3: Implement**, with lang keys in en + ms.
 - [ ] **Step 4: Run** the file, the full suite and the JS checks. Expected: PASS.
@@ -361,6 +373,7 @@ shadcn-vue, Chart.js via vue-chartjs, SweetAlert2 via `resources/js/composables/
 ### Task 7: App health page
 
 **Files:**
+
 - Create: `database/migrations/2026_12_24_000003_create_push_failures_table.php`: `id`, `host` string(255) nullable,
   `status` smallint nullable, `expired` boolean, `reason` string(200), `created_at`.
 - Create: `app/Modules/Reminders/Models/PushFailure.php`. Prunable after 30 days; added to the `model:prune` list in
@@ -371,37 +384,38 @@ shadcn-vue, Chart.js via vue-chartjs, SweetAlert2 via `resources/js/composables/
   `->onSuccess(fn () => Cache::forever("admin:schedule:<command>", now()->toIso8601String()))`.
 - Create: `app/Modules/Admin/Services/AppHealth.php`, with `snapshot(CarbonImmutable $now): AppHealthData`.
 - Create: `app/Modules/Admin/Data/AppHealthData.php`:
-  - `queueWaiting: int`, `oldestWaitingSeconds: ?int`;
-  - `failedJobs: int`, `failed: list<FailedJobData>`, where each entry has `uuid`, `job` (the payload's
-    `displayName`), `queue`, `failedAt`, and `error` (the exception's first line, cut to 200 characters);
-  - `pushFailures24h: int`, `pushFailures7d: int`, `pushRecent: list<…>` (the last 20);
-  - `schedule: list<array{command: string, lastRunAt: ?string, late: bool}>`. `late` means the last run is older
-    than twice the interval: dispatch 15 min, insights 60 min, prune 1440 min.
+    - `queueWaiting: int`, `oldestWaitingSeconds: ?int`;
+    - `failedJobs: int`, `failed: list<FailedJobData>`, where each entry has `uuid`, `job` (the payload's
+      `displayName`), `queue`, `failedAt`, and `error` (the exception's first line, cut to 200 characters);
+    - `pushFailures24h: int`, `pushFailures7d: int`, `pushRecent: list<…>` (the last 20);
+    - `schedule: list<array{command: string, lastRunAt: ?string, late: bool}>`. `late` means the last run is older
+      than twice the interval: dispatch 15 min, insights 60 min, prune 1440 min.
 - Create: `app/Modules/Admin/Http/Controllers/HealthController.php`:
-  - `index` handles `GET /admin/health`;
-  - `retry(string $uuid)` handles `POST /admin/health/failed/{uuid}/retry` via `Artisan::call('queue:retry', ['id' => [$uuid]])`;
-  - `forget(string $uuid)` handles `DELETE /admin/health/failed/{uuid}` via `queue:forget`;
-  - both write routes carry `RequirePassword`; an unknown uuid is a 404.
+    - `index` handles `GET /admin/health`;
+    - `retry(string $uuid)` handles `POST /admin/health/failed/{uuid}/retry` via `Artisan::call('queue:retry', ['id' => [$uuid]])`;
+    - `forget(string $uuid)` handles `DELETE /admin/health/failed/{uuid}` via `queue:forget`;
+    - both write routes carry `RequirePassword`; an unknown uuid is a 404.
 - Create: `resources/js/pages/admin/Health.vue`: four cards (Queue, Failed jobs with Retry / Delete and a confirm for
   Delete, Push failures, Scheduler with a "Late" badge).
 - Test: `tests/Feature/Admin/HealthTest.php`
 
 **Interfaces:**
+
 - Produces: routes `admin.health.index`, `admin.health.retry` and `admin.health.forget`.
 
 - [ ] **Step 1: Write the failing tests:**
-  - `it counts waiting jobs and the oldest age`: insert 2 `jobs` rows (available_at 5 min and 1 min ago);
-    `queueWaiting` is 2 and `oldestWaitingSeconds` is about 300.
-  - `it lists failed jobs and retries or forgets one`: insert a `failed_jobs` row. The page shows its job name and an
-    error line of at most 200 characters. With the password confirmed, retry moves it to `jobs`, and forget deletes
-    it.
-  - `it records a push failure without the endpoint`: dispatch a `NotificationFailed` built as in the existing
-    `LogPushFailure` test. A `push_failures` row exists whose host and reason contain no `https://` and no endpoint
-    path.
-  - `it flags a late scheduled command`: `Cache::forever('admin:schedule:reminders:dispatch', now()->subMinutes(40))`
-    sets `late` to true. A missing entry is `lastRunAt` null and `late` true.
-  - `it prunes push failures after 30 days`.
-  - `it answers 404 to a non-admin` for all routes.
+    - `it counts waiting jobs and the oldest age`: insert 2 `jobs` rows (available_at 5 min and 1 min ago);
+      `queueWaiting` is 2 and `oldestWaitingSeconds` is about 300.
+    - `it lists failed jobs and retries or forgets one`: insert a `failed_jobs` row. The page shows its job name and an
+      error line of at most 200 characters. With the password confirmed, retry moves it to `jobs`, and forget deletes
+      it.
+    - `it records a push failure without the endpoint`: dispatch a `NotificationFailed` built as in the existing
+      `LogPushFailure` test. A `push_failures` row exists whose host and reason contain no `https://` and no endpoint
+      path.
+    - `it flags a late scheduled command`: `Cache::forever('admin:schedule:reminders:dispatch', now()->subMinutes(40))`
+      sets `late` to true. A missing entry is `lastRunAt` null and `late` true.
+    - `it prunes push failures after 30 days`.
+    - `it answers 404 to a non-admin` for all routes.
 - [ ] **Step 2: Run** the file. Expected: FAIL.
 - [ ] **Step 3: Implement**, with lang keys in en + ms.
 - [ ] **Step 4: Run** the file, the full suite and the JS checks. Expected: PASS.
@@ -410,6 +424,7 @@ shadcn-vue, Chart.js via vue-chartjs, SweetAlert2 via `resources/js/composables/
 ### Task 8: Docs and the last pass
 
 **Files:**
+
 - Create: `docs/features/admin.md`: who is admin and the commands; each page; what is never shown; the settings
   override and "Use .env value"; disabling; pruning windows (AI calls 90 days, push failures 30 days).
 - Modify: `README.md`: an **Admin** row in the features table and `admin:grant` in the setup steps.
