@@ -578,5 +578,12 @@
     "You can carry on. It's saved here when it's ready.": "You can carry on. It's saved here when it's ready.",
     "This meal wasn't saved.": "This meal wasn't saved.",
     "Dismiss": "Dismiss",
-    "Pick a suggestion, or press Estimate: AI logs the meal while you carry on.": "Pick a suggestion, or press Estimate: AI logs the meal while you carry on."
+    "Pick a suggestion, or press Estimate: AI logs the meal while you carry on.": "Pick a suggestion, or press Estimate: AI logs the meal while you carry on.",
+    "Admin": "Admin",
+    "AI usage": "AI usage",
+    "AI settings": "AI settings",
+    "Users": "Users",
+    "App health": "App health",
+    "Admin area": "Admin area",
+    "Owner-only tools for running the app": "Owner-only tools for running the app"
 }

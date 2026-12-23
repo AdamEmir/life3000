@@ -16,6 +16,7 @@ final readonly class AuthUser
      * @param  string|null  $emailVerifiedAt  ISO 8601 timestamp, null while unverified
      * @param  string|null  $locale  Display language, en or ms
      * @param  string  $timezone  IANA time zone name
+     * @param  bool  $isAdmin  True only for an active (not disabled) admin
      */
     public function __construct(
         public int $id,
@@ -24,6 +25,7 @@ final readonly class AuthUser
         public ?string $emailVerifiedAt,
         public ?string $locale,
         public string $timezone,
+        public bool $isAdmin,
     ) {}
 
     /**
@@ -38,6 +40,7 @@ final readonly class AuthUser
             $user->email_verified_at?->toIso8601String(),
             $user->locale,
             $user->timezone,
+            $user->isActiveAdmin(),
         );
     }
 }

@@ -43,6 +43,9 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property bool $is_admin Owner-only admin flag; never mass-assigned, set with admin:grant / admin:revoke
+ * @property CarbonImmutable|null $disabled_at When the account was disabled (null while active)
+ * @property CarbonImmutable|null $last_seen_at Last authenticated request, throttled
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  *
@@ -66,6 +69,9 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'is_admin' => 'boolean',
+            'disabled_at' => 'immutable_datetime',
+            'last_seen_at' => 'immutable_datetime',
         ];
     }
 
@@ -80,6 +86,14 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function preferredLocale(): ?string
     {
         return $this->locale;
+    }
+
+    /**
+     * Whether the user is an admin and the account is not disabled.
+     */
+    public function isActiveAdmin(): bool
+    {
+        return $this->is_admin && $this->disabled_at === null;
     }
 
     /**

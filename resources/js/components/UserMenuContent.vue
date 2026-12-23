@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
-import { LogOut, Settings } from '@lucide/vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { LogOut, Settings, ShieldCheck } from '@lucide/vue';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -24,6 +24,8 @@ const handleLogout = () => {
 };
 
 defineProps<Props>();
+
+const page = usePage();
 </script>
 
 <template>
@@ -38,6 +40,12 @@ defineProps<Props>();
             <Link class="block w-full cursor-pointer" :href="edit()" prefetch>
                 <Settings class="mr-2 h-4 w-4" />
                 {{ $t('Settings') }}
+            </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="page.props.auth.user.isAdmin" :as-child="true">
+            <Link class="block w-full cursor-pointer" href="/admin">
+                <ShieldCheck class="mr-2 h-4 w-4" />
+                {{ $t('Admin') }}
             </Link>
         </DropdownMenuItem>
     </DropdownMenuGroup>
