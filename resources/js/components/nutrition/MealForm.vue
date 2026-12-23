@@ -55,11 +55,12 @@ import type {
  *
  * A new meal starts small, with no rows: "Eat these again" (usual meals of the chosen type), the "What did you eat?"
  * box, which suggests the user's own foods, and "+ Add a food". A chip or a suggestion appends its foods as rows
- * (addFoods). While an AI provider is configured the box also offers Photo and Estimate: an estimate replaces the
- * blank rows and is appended as foods to check, and Save sends the draft's id so the meal keeps its source (and
- * photo). The form "grows" once it has a row: the food list, "+ Add a note" and Save show (until then the footer has
- * only Cancel, so Estimate is the one main button), then the portion and Fix with AI once a row has something in it.
- * An edit opens grown, without the start controls; a meal with a photo shows it.
+ * (addFoods), announced to screen readers ("Added …"). While an AI provider is configured the box also offers Photo
+ * and Estimate: an estimate replaces the blank rows and is appended as foods to check, and Save sends the draft's id so
+ * the meal keeps its source (and photo); removing every row forgets the draft. The form "grows" once it has a row: the
+ * food list, "+ Add a note" and Save show (until then the footer has only Cancel, so Estimate is the one main button),
+ * then the portion and Fix with AI once a row has something in it. An edit opens grown, without the usual meals, and
+ * its box only suggests (no Photo or Estimate); a meal with a photo shows it.
  *
  * "Portion" scales every food's amount, kcal and macros from a 1× base taken when a factor is first picked, so
  * ½× then 2× is twice the base, not the half. Any typed number or change to the rows makes what is shown the new 1×.
@@ -74,7 +75,7 @@ const props = defineProps<{
     savedFoods: SavedFood[];
     /** Deferred: undefined until loaded. Chips for a new meal. */
     usualMeals?: UsualMeals;
-    /** Deferred: undefined until loaded. Suggestions for a new meal. */
+    /** Deferred: undefined until loaded. Suggestions in "What did you eat?". */
     foodHistory?: HistoryFood[];
     /** Whether an AI provider is configured (Photo and Estimate, new meals only). */
     aiAvailable: boolean;
@@ -252,11 +253,20 @@ async function addRow() {
     document.getElementById(`meal-food-${added.key}-name`)?.focus();
 }
 
-/** Removes a row and moves focus to the row that took its place (or the one before; the text box when none is left). */
+/**
+ * Removes a row and moves focus to the row that took its place (or the one before; the text box when none is left).
+ * With the last row gone the AI draft goes too (only a new meal can lose every row): foods added afterwards are not
+ * the estimate's, so they are saved as typed, without its banner or photo.
+ */
 async function removeRow(key: number) {
     rebase();
     const index = rows.value.findIndex((r) => r.key === key);
     rows.value = rows.value.filter((r) => r.key !== key);
+
+    if (rows.value.length === 0) {
+        forgetDraft();
+    }
+
     await nextTick();
 
     const next = rows.value[Math.min(index, rows.value.length - 1)];
@@ -271,10 +281,20 @@ async function addNote() {
     document.getElementById('meal-notes')?.focus();
 }
 
+// What the polite live region last said: a chip or a suggestion adds rows away from the focus, which stays put.
+const announcement = ref('');
+
+/** Says `message` in the live region, emptying it first so the same words twice are read twice. */
+async function announce(message: string) {
+    announcement.value = '';
+    await nextTick();
+    announcement.value = message;
+}
+
 /**
  * Appends foods (a usual meal or a suggestion) as rows, up to MAX_FOODS, first dropping the rows that are completely
- * blank (the starting one). It leaves the AI draft and its banner alone. The added rows are not scaled: as with any
- * change to the rows, the portion resets to 1× with the rows as shown as the new base.
+ * blank (the starting one), and announces them. It leaves the AI draft and its banner alone. The added rows are not
+ * scaled: as with any change to the rows, the portion resets to 1× with the rows as shown as the new base.
  */
 function addFoods(drafts: FoodDraft[]) {
     if (drafts.length === 0) {
@@ -284,9 +304,17 @@ function addFoods(drafts: FoodDraft[]) {
     rebase();
 
     const kept = rows.value.filter((r) => !isBlank(r.food));
-    const room = Math.max(0, MAX_FOODS - kept.length);
+    const added = drafts.slice(0, Math.max(0, MAX_FOODS - kept.length));
 
-    rows.value = [...kept, ...drafts.slice(0, room).map(row)];
+    rows.value = [...kept, ...added.map(row)];
+
+    if (added.length > 0) {
+        void announce(
+            trans('Added :foods', {
+                foods: added.map((food) => food.name).join(', '),
+            }),
+        );
+    }
 }
 
 // "Eat these again" for the chosen meal type: undefined while loading.
@@ -331,6 +359,13 @@ function revokePhoto() {
 }
 
 onBeforeUnmount(revokePhoto);
+
+/** Drops the AI draft the rows came from, with its banner and photo preview. */
+function forgetDraft() {
+    draftId.value = null;
+    reviewing.value = null;
+    revokePhoto();
+}
 
 async function onEstimated(
     estimate: MealEstimate,
@@ -454,21 +489,24 @@ async function destroy() {
             :meal-type-error="form.errors.meal_type"
         />
 
-        <template v-if="!meal">
-            <UsualMealChips
-                :meals="usualForType"
-                :locale="locale"
-                @add="addFoods"
-            />
-            <FoodTextBox
-                :saved-foods="savedFoods"
-                :history="foodHistory"
-                :locale="locale"
-                :ai-available="aiAvailable"
-                @add="addFoods"
-                @estimated="onEstimated"
-            />
-        </template>
+        <UsualMealChips
+            v-if="!meal"
+            :meals="usualForType"
+            :locale="locale"
+            @add="addFoods"
+        />
+        <!-- An edit never sends an AI draft: its box only suggests. -->
+        <FoodTextBox
+            :saved-foods="savedFoods"
+            :history="foodHistory"
+            :locale="locale"
+            :ai-available="aiAvailable && !meal"
+            @add="addFoods"
+            @estimated="onEstimated"
+        />
+        <p class="sr-only" aria-live="polite" data-meal-announcer>
+            {{ announcement }}
+        </p>
 
         <img
             v-if="meal?.hasPhoto && !savedPhotoFailed"
