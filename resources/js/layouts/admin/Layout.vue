@@ -6,13 +6,14 @@ import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { index as aiUsage } from '@/routes/admin/ai';
 import { edit as aiSettings } from '@/routes/admin/ai/settings';
+import { index as users } from '@/routes/admin/users';
 import type { NavItem } from '@/types';
 
-// Titles are translation keys. Hrefs are plain strings until the pages get Wayfinder actions (AI usage and AI settings have one).
+// Titles are translation keys. Hrefs are plain strings until the pages get Wayfinder actions (AI usage, AI settings and Users have one).
 const sidebarNavItems: NavItem[] = [
     { title: 'AI usage', href: aiUsage() },
     { title: 'AI settings', href: aiSettings() },
-    { title: 'Users', href: '/admin/users' },
+    { title: 'Users', href: users() },
     { title: 'App health', href: '/admin/health' },
 ];
 

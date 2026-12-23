@@ -2,6 +2,7 @@
 
 use App\Modules\Admin\Http\Controllers\AiSettingsController;
 use App\Modules\Admin\Http\Controllers\AiUsageController;
+use App\Modules\Admin\Http\Controllers\UserController;
 use App\Modules\Admin\Http\Middleware\EnsureAdmin;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
@@ -20,4 +21,12 @@ Route::middleware(['web', 'auth', 'verified', EnsureAdmin::class])
         Route::delete('ai/settings/{key}', [AiSettingsController::class, 'destroy'])
             ->middleware(RequirePassword::class)
             ->name('ai.settings.destroy');
+
+        Route::get('users', [UserController::class, 'index'])->name('users.index');
+        Route::post('users/{user}/disable', [UserController::class, 'disable'])
+            ->middleware(RequirePassword::class)
+            ->name('users.disable');
+        Route::post('users/{user}/enable', [UserController::class, 'enable'])
+            ->middleware(RequirePassword::class)
+            ->name('users.enable');
     });
