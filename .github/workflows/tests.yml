@@ -1,23 +1,24 @@
 name: pipeline
 
-#Mula apabila push berlaku pada setiap branch
+# mula apabila push berlaku pada setiap branch
 on: push
 
-#Senarai job yang akan run
+# senarai job yang akan run
 jobs:
-    #Nama Job atau Job ID
+    # nama Job atau Job ID
     quality:
       runs-on: ubuntu-latest
-      #Apa job akan buat dalam Sequence Order
+      # apa job akan buat dalam Sequence Order
       steps:
-        #Label kepada task
+        # label kepada task
         - name: Setup PHP
-          #Step yang sedia ada dibuat oleh orang lain, pakai script yang org lain dah buat mcm pakai plugin
+          # step yang sedia ada dibuat oleh orang lain, pakai script yang org lain dah buat mcm pakai plugin
           uses: shivammathur/setup-php@v2
-          #Boleh tukar setting apa kita ingin pakai
+          # boleh tukar setting apa kita ingin pakai
           with:
             php-version: 8.5
             coverage: none
+            extensions: pdo_pgsql, pgsql
 
         - name: Setup Node
           uses: actions/setup-node@v7.2.0
@@ -27,12 +28,15 @@ jobs:
         - name: Get the code
           uses: actions/checkout@v7
 
-        - name: Say hello
-          #Apa yang akan ditaip dalam shell command, mcm dekat terminal
-          run: echo "Hello from GitHub Actions"
+          # run without question
+          # faster downloads and cleaner log
+        - name: Install PHP packages
+          run: composer install --no-interaction --prefer-dist --no-progress
 
-        - name: Show the machine
-          run: whoami && pwd && ls
+          # Check code format php laravel
+        - name: Code style (Pint)
+          run: composer lint:check
 
         - name : What tools are here?
+          # apa yang akan ditaip dalam shell command, mcm dekat terminal
           run: php -v && node -v && composer --version
