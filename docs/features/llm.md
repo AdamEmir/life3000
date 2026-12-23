@@ -7,7 +7,9 @@ Pages and components: `resources/js/components/llm/`, `components/nutrition/AiMe
 
 ## What users can do
 
-- **Food, "Log food":** describe the meal ("2 roti canai and teh tarik") and press Estimate, or add a photo. The foods
+- **Food, "Log food":** describe the meal ("2 roti canai and teh tarik") and press Estimate, or add a photo. A photo is
+  attached first (a thumbnail with Remove); whatever is typed in the box goes with it as a note ("half the rice",
+  "2 pieces of chicken"), stored as the draft's `input_text` and added to the request, then Estimate starts it. The foods
   appear below as editable rows with a banner ("AI estimate: check the amounts, then save."). A food the model was
   unsure about (confidence below 0.6) shows "Check this". The meal keeps its photo, shown when the meal is edited.
 - **Food, "Fix with AI":** once any row has something in it, a "Fix with AI" button asks "What should change?" (for

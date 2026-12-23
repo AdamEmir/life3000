@@ -94,7 +94,7 @@ class RunLlmDraft implements ShouldQueue
                 ->run($user, (string) $draft->input_text)
                 ->toArray(),
             LlmTask::MealPhoto => app(EstimateMealFromPhoto::class)
-                ->run($user, (string) $draft->photo_path)
+                ->run($user, (string) $draft->photo_path, $draft->input_text)
                 ->toArray(),
             LlmTask::ServiceReceipt => app(ParseServiceReceipt::class)
                 ->run($user, (string) $draft->photo_path, $this->services($draft), $this->today($draft))

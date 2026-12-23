@@ -222,11 +222,15 @@ function onKeydown(event: KeyboardEvent) {
         </div>
         <p id="meal-text-hint" class="text-sm text-muted-foreground">
             {{
-                aiAvailable
-                    ? $t(
-                          'Pick a suggestion, or press Estimate to let AI fill in the foods.',
-                      )
-                    : $t('Pick a suggestion, or use "+ Add a food" below.')
+                !aiAvailable
+                    ? $t('Pick a suggestion, or use "+ Add a food" below.')
+                    : panel?.hasPhoto
+                      ? $t(
+                            'Add a note if it helps, like "half the rice", then press Estimate.',
+                        )
+                      : $t(
+                            'Pick a suggestion, or press Estimate to let AI fill in the foods.',
+                        )
             }}
         </p>
         <AiMealPanel

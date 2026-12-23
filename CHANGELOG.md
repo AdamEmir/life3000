@@ -14,6 +14,8 @@ for how releases are made.
   own colour on the bars and the meal lines.
 - Weight: the chart joins each weigh-in into one line, with the 7-day average as a faint line behind it, and shows
   less grid and fewer labels.
+- Log food: a photo is attached first and shown as a thumbnail you can remove or change. Type a note with it, like
+  "half the rice" or "2 pieces of chicken", and press Estimate: the AI gets the photo and the note together.
 
 ## [0.4.0] - 2026-12-23
 
