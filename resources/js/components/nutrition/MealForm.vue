@@ -6,9 +6,11 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import MealController from '@/actions/App/Modules/Nutrition/Http/Controllers/MealController';
 import MealPhotoController from '@/actions/App/Modules/Nutrition/Http/Controllers/MealPhotoController';
 import InputError from '@/components/InputError.vue';
-import AiMealPanel from '@/components/nutrition/AiMealPanel.vue';
 import FixWithAiPanel from '@/components/nutrition/FixWithAiPanel.vue';
 import FoodRow from '@/components/nutrition/FoodRow.vue';
+import FoodTextBox from '@/components/nutrition/FoodTextBox.vue';
+import MealWhenLine from '@/components/nutrition/MealWhenLine.vue';
+import UsualMealChips from '@/components/nutrition/UsualMealChips.vue';
 import SaveButton from '@/components/SaveButton.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,11 +20,8 @@ import { useSaveState } from '@/composables/useSaveState';
 import {
     blankFood,
     foodFromEstimate,
-    foodFromSaved,
     formatKcal,
     isLowConfidence,
-    MEAL_TYPE_LABELS,
-    MEAL_TYPES,
     newClientKey,
     parseKcal,
 } from '@/lib/nutrition';
@@ -37,16 +36,24 @@ import {
 } from '@/lib/portion';
 import type { PortionBase, PortionFactor } from '@/lib/portion';
 import type { MealEstimate } from '@/types/llm';
-import type { FoodDraft, Meal, MealType, SavedFood } from '@/types/nutrition';
+import type {
+    FoodDraft,
+    HistoryFood,
+    Meal,
+    MealType,
+    SavedFood,
+    UsualMeals,
+} from '@/types/nutrition';
 
 /**
- * Log or edit a meal: date, meal type, the foods (a "My foods" chip adds one serving as a row), notes behind
- * "More", and a live kcal total. Editing also offers Delete. The page re-keys this form each time its sheet opens,
- * so a new meal's client key is made once per sheet and kept for every retry of its Save.
+ * Log or edit a meal: when (a "Lunch · Today" line whose Change reveals the date and meal type), the foods, notes
+ * behind "More", and a live kcal total. Editing also offers Delete. The page re-keys this form each time its sheet
+ * opens, so a new meal's client key is made once per sheet and kept for every retry of its Save.
  *
- * A new meal, while an AI provider is configured, starts with the AI panel: its estimate replaces the blank rows and
- * is appended as foods to check, and Save sends the draft's id so the meal keeps its source (and photo). Editing a
- * meal with a photo shows it.
+ * A new meal starts with "Eat these again" (usual meals of the chosen type) and the "What did you eat?" box, which
+ * suggests the user's own foods. A chip or a suggestion appends its foods as rows (addFoods). While an AI provider is
+ * configured the box also offers Photo and Estimate: an estimate replaces the blank rows and is appended as foods to
+ * check, and Save sends the draft's id so the meal keeps its source (and photo). Editing a meal with a photo shows it.
  *
  * "Portion" scales every food's amount, kcal and macros from a 1× base taken when a factor is first picked, so
  * ½× then 2× is twice the base, not the half. Any typed number or change to the rows makes what is shown the new 1×.
@@ -59,7 +66,11 @@ const props = defineProps<{
     date: string;
     today: string;
     savedFoods: SavedFood[];
-    /** Whether an AI provider is configured (the AI panel, new meals only). */
+    /** Deferred: undefined until loaded. Chips for a new meal. */
+    usualMeals?: UsualMeals;
+    /** Deferred: undefined until loaded. Suggestions for a new meal. */
+    foodHistory?: HistoryFood[];
+    /** Whether an AI provider is configured (Photo and Estimate, new meals only). */
     aiAvailable: boolean;
 }>();
 const emit = defineEmits<{ done: []; deleted: [mealType: MealType] }>();
@@ -211,26 +222,25 @@ function removeRow(key: number) {
     rows.value = rows.value.filter((r) => r.key !== key);
 }
 
-// "My foods": a tap adds one serving; it fills the first row while that is still empty.
-const filter = ref('');
-const chips = computed(() => {
-    const needle = filter.value.trim().toLowerCase();
-
-    return needle === ''
-        ? props.savedFoods
-        : props.savedFoods.filter((f) => f.name.toLowerCase().includes(needle));
-});
-
-function addSaved(food: SavedFood) {
-    rebase();
-    const only = rows.value.length === 1 ? rows.value[0] : undefined;
-
-    if (only && only.food.name === '' && only.food.kcal === '') {
-        only.food = foodFromSaved(food, 1);
-    } else if (rows.value.length < MAX_FOODS) {
-        rows.value.push(row(foodFromSaved(food, 1)));
+/**
+ * Appends foods (a usual meal or a suggestion) as rows, up to MAX_FOODS, first dropping the rows that are completely
+ * blank (the starting one). It leaves the AI draft, its banner and the portion base alone.
+ */
+function addFoods(drafts: FoodDraft[]) {
+    if (drafts.length === 0) {
+        return;
     }
+
+    const kept = rows.value.filter((r) => !isBlank(r.food));
+    const room = Math.max(0, MAX_FOODS - kept.length);
+
+    rows.value = [...kept, ...drafts.slice(0, room).map(row)];
 }
+
+// "Eat these again" for the chosen meal type: undefined while loading.
+const usualForType = computed(() =>
+    props.usualMeals ? (props.usualMeals[form.meal_type] ?? []) : undefined,
+);
 
 // The AI estimate the foods came from (the latest one wins); Save sends it so the meal keeps its source and photo.
 const draftId = ref<number | null>(null);
@@ -383,7 +393,30 @@ async function destroy() {
 
 <template>
     <form ref="root" class="space-y-4" @submit.prevent="submit">
-        <AiMealPanel v-if="aiAvailable && !meal" @estimated="onEstimated" />
+        <MealWhenLine
+            v-model:date="form.eaten_on"
+            v-model:meal-type="form.meal_type"
+            :today="today"
+            :locale="locale"
+            :date-error="form.errors.eaten_on"
+            :meal-type-error="form.errors.meal_type"
+        />
+
+        <template v-if="!meal">
+            <UsualMealChips
+                :meals="usualForType"
+                :locale="locale"
+                @add="addFoods"
+            />
+            <FoodTextBox
+                :saved-foods="savedFoods"
+                :history="foodHistory"
+                :locale="locale"
+                :ai-available="aiAvailable"
+                @add="addFoods"
+                @estimated="onEstimated"
+            />
+        </template>
 
         <img
             v-if="meal?.hasPhoto && !savedPhotoFailed"
@@ -394,93 +427,6 @@ async function destroy() {
             data-meal-photo
             @error="savedPhotoFailed = true"
         />
-
-        <div class="grid gap-2 sm:w-1/2">
-            <Label for="meal-date">{{ $t('Date') }}</Label>
-            <Input
-                id="meal-date"
-                v-model="form.eaten_on"
-                type="date"
-                min="2000-01-01"
-                :max="today"
-                class="h-11"
-                required
-                :aria-invalid="form.errors.eaten_on ? 'true' : undefined"
-                :aria-describedby="
-                    form.errors.eaten_on ? 'meal-date-error' : undefined
-                "
-            />
-            <InputError id="meal-date-error" :message="form.errors.eaten_on" />
-        </div>
-
-        <fieldset>
-            <legend class="mb-2 text-sm font-medium">{{ $t('Meal') }}</legend>
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <label
-                    v-for="type in MEAL_TYPES"
-                    :key="type"
-                    class="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 text-center text-sm font-medium has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50 dark:has-checked:border-ring"
-                >
-                    <input
-                        v-model="form.meal_type"
-                        type="radio"
-                        name="meal_type"
-                        :value="type"
-                        class="sr-only"
-                        :aria-invalid="
-                            form.errors.meal_type ? 'true' : undefined
-                        "
-                        :aria-describedby="
-                            form.errors.meal_type
-                                ? 'meal-type-error'
-                                : undefined
-                        "
-                    />
-                    <Check
-                        v-if="form.meal_type === type"
-                        class="size-4 shrink-0"
-                        aria-hidden="true"
-                    />
-                    {{ $t(MEAL_TYPE_LABELS[type]) }}
-                </label>
-            </div>
-            <InputError id="meal-type-error" :message="form.errors.meal_type" />
-        </fieldset>
-
-        <section
-            v-if="savedFoods.length > 0"
-            aria-labelledby="meal-my-foods-title"
-            class="space-y-2"
-        >
-            <h3 id="meal-my-foods-title" class="text-sm font-medium">
-                {{ $t('My foods') }}
-            </h3>
-            <Input
-                v-if="savedFoods.length > 8"
-                v-model="filter"
-                type="search"
-                class="h-11"
-                :placeholder="$t('Filter My foods')"
-                :aria-label="$t('Filter My foods')"
-            />
-            <ul class="flex max-h-36 flex-wrap gap-2 overflow-y-auto p-0.5">
-                <li v-for="food in chips" :key="food.id">
-                    <button
-                        type="button"
-                        class="inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                        :aria-label="$t('Add :food', { food: food.name })"
-                        data-saved-chip
-                        @click="addSaved(food)"
-                    >
-                        <Plus class="size-4" aria-hidden="true" />
-                        {{ food.name }}
-                    </button>
-                </li>
-            </ul>
-            <p v-if="chips.length === 0" class="text-sm text-muted-foreground">
-                {{ $t('No food matches.') }}
-            </p>
-        </section>
 
         <fieldset class="space-y-2">
             <legend class="mb-2 text-sm font-medium">{{ $t('Foods') }}</legend>
