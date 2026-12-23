@@ -67,6 +67,8 @@ it('keeps at most 4 usual meals per type and lists every type', function () {
 });
 
 it("counts 30 days back from the user's own today", function () {
+    // The 21st in UTC is already the 22nd in Kuala Lumpur: day 30 back is the 23rd of November there, the 22nd in UTC.
+    $this->travelTo('2026-12-21 17:00:00');
     $user = User::factory()->create(['timezone' => 'Asia/Kuala_Lumpur']);
     logMeal($user, '2026-11-23', MealType::Lunch, [['In', 500]]);
     logMeal($user, '2026-11-22', MealType::Lunch, [['Out', 500]]);
