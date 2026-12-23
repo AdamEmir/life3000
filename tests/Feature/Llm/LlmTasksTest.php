@@ -192,7 +192,7 @@ it('asks every meal estimate to explain each number from the food, never from a 
 it('asks every meal estimate for proper names and Malaysian food sense', function () {
     foreach ([RefineMealEstimate::PROMPT, EstimateMealFromText::PROMPT, EstimateMealFromPhoto::PROMPT] as $prompt) {
         expect($prompt)->toContain('Know Malaysian food and drinks well')
-            ->toContain('name is the proper name of the food, spelled correctly')
+            ->toContain('name is the proper name of the food as a menu would write it, spelled correctly and capitalised')
             ->toContain('Split a set or combo meal into its parts')
             ->not->toContain('Keep the food names the user wrote');
     }
