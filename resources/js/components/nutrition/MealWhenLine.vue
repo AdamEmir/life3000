@@ -106,7 +106,7 @@ function onMealClick(event: MouseEvent) {
                     <label
                         v-for="type in MEAL_TYPES"
                         :key="type"
-                        class="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 text-center text-sm font-medium has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50 dark:has-checked:border-ring"
+                        class="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 text-center text-sm font-medium has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background dark:has-checked:border-ring"
                         @click="onMealClick"
                     >
                         <input

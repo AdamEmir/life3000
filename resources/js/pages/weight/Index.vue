@@ -170,7 +170,7 @@ function pulseLatest(measuredOn: string) {
                         :aria-current="
                             item.value === range ? 'true' : undefined
                         "
-                        class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=true]:bg-primary aria-[current=true]:text-primary-foreground dark:aria-[current=true]:ring-1 dark:aria-[current=true]:ring-ring dark:aria-[current=true]:ring-inset"
+                        class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-[current=true]:bg-primary aria-[current=true]:text-primary-foreground dark:aria-[current=true]:ring-1 dark:aria-[current=true]:ring-ring dark:aria-[current=true]:ring-inset"
                         @start="rangeLoading = true"
                         @finish="rangeLoading = false"
                     >

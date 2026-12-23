@@ -90,7 +90,7 @@ async function remove(record: ServiceRecord) {
                 "
                 target="_blank"
                 rel="noopener"
-                class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-link underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-link underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 data-receipt-link
             >
                 {{ $t('View receipt') }}

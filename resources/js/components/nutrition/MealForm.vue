@@ -489,7 +489,7 @@ async function destroy() {
                 <p
                     id="meal-ai-banner"
                     tabindex="-1"
-                    class="min-w-0 flex-1 text-sm font-medium text-amber-950 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-amber-100"
+                    class="min-w-0 flex-1 text-sm font-medium text-amber-950 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-amber-100"
                 >
                     {{
                         reviewing === 'fix'
@@ -584,7 +584,7 @@ async function destroy() {
                 <label
                     v-for="factor in PORTION_FACTORS"
                     :key="factor"
-                    class="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 text-center text-sm font-medium tabular-nums has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50 dark:has-checked:border-ring"
+                    class="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 text-center text-sm font-medium tabular-nums has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background dark:has-checked:border-ring"
                 >
                     <input
                         type="radio"

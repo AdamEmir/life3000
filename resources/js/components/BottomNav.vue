@@ -88,7 +88,7 @@ function isActive(item: NavItem): boolean {
                     :cache-for="NAV_CACHE_FOR"
                     :view-transition="viewTransition.enabled.value"
                     :aria-current="isActive(item) ? 'page' : undefined"
-                    class="relative flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 px-1 py-1.5 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset aria-[current=page]:text-foreground"
+                    class="relative flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 px-1 py-1.5 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:text-foreground"
                 >
                     <!-- Decorative mauve bar above the active tab's icon; aria-current, the bolder icon and the darker
                          label carry the state, so colour is not the only cue. -->

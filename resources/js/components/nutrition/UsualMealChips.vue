@@ -45,7 +45,7 @@ function chipLabel(meal: UsualMeal): string {
             <li v-for="(meal, i) in chips" :key="i" class="max-w-full">
                 <button
                     type="button"
-                    class="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border px-3 text-left text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    class="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border px-3 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     :aria-label="$t('Add :meal', { meal: chipLabel(meal) })"
                     data-usual-meal
                     @click="emit('add', meal.foods.map(foodFromPast))"

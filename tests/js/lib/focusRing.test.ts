@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 const css = readFileSync('resources/css/app.css', 'utf8');
 
-const uiSources = import.meta.glob<string>('/resources/js/components/ui/**/*', {
+const appSources = import.meta.glob<string>('/resources/js/**/*.{vue,ts}', {
     query: '?raw',
     import: 'default',
     eager: true,
@@ -67,12 +67,12 @@ describe('focus ring', () => {
         }
     });
 
-    it('uses the full-strength ring in ui components', () => {
-        const offenders = Object.entries(uiSources)
-            .filter(([, source]) => source.includes('ring-ring/50'))
+    it('uses the full-strength ring across the app', () => {
+        const offenders = Object.entries(appSources)
+            .filter(([, source]) => /(?:ring|outline)-ring\/\d+/.test(source))
             .map(([file]) => file);
 
-        expect(Object.keys(uiSources).length).toBeGreaterThan(0);
+        expect(Object.keys(appSources).length).toBeGreaterThan(0);
 
         expect(offenders).toEqual([]);
     });

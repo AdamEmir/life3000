@@ -250,7 +250,7 @@ function submit() {
             <p
                 id="receipt-ai-banner"
                 tabindex="-1"
-                class="min-w-0 flex-1 text-sm font-medium text-amber-950 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-amber-100"
+                class="min-w-0 flex-1 text-sm font-medium text-amber-950 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-amber-100"
             >
                 {{ $t('Read from your receipt: check it, then save.') }}
             </p>

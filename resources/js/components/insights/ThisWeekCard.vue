@@ -83,7 +83,7 @@ function retry() {
                 id="this-week-title"
                 ref="heading"
                 tabindex="-1"
-                class="rounded-lg leading-none font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                class="rounded-lg leading-none font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
                 {{ $t("This week's insight") }}
             </h2>
@@ -102,7 +102,7 @@ function retry() {
                     role="status"
                     tabindex="-1"
                     data-insight-status
-                    class="flex items-center gap-2 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    class="flex items-center gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                     <Spinner
                         aria-hidden="true"
