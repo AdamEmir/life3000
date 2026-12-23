@@ -2,7 +2,12 @@
 
 use App\Models\User;
 use App\Modules\Admin\Services\AccountStatus;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertGuest;
@@ -81,4 +86,66 @@ it('records when a user was last seen, at most every 5 minutes', function () {
     get('/dashboard');
     expect($user->refresh()->last_seen_at->format('H:i'))->toBe('10:06')
         ->and($user->updated_at->toDateTimeString())->toBe($updatedAt->toDateTimeString());
+});
+
+it('refuses a disabled user at the two-factor challenge', function () {
+    $user = User::factory()->withTwoFactor()->create();
+
+    post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('two-factor.login'));
+    $user->forceFill(['disabled_at' => now()])->save();
+
+    post('/two-factor-challenge', ['recovery_code' => 'recovery-code-1'])->assertSessionHasErrors('email');
+
+    assertGuest();
+});
+
+it('refuses a disabled user whatever way they are logged in, such as a passkey', function () {
+    // The passkey ceremony cannot be driven in a test, so fire the login the way every flow does.
+    Route::middleware('web')->post('/_test-login/{user}', function (User $user) {
+        Auth::login($user);
+
+        return 'in';
+    });
+    $user = User::factory()->disabled()->create();
+
+    post("/_test-login/{$user->id}")->assertSessionHasErrors('email');
+
+    assertGuest();
+});
+
+it('changes the password of a disabled user but does not log them in', function () {
+    Notification::fake();
+    $user = User::factory()->disabled()->create();
+
+    post('/forgot-password', ['email' => $user->email]);
+
+    Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
+        post('/reset-password', [
+            'token' => $notification->token,
+            'email' => $user->email,
+            'password' => 'new-password-123',
+            'password_confirmation' => 'new-password-123',
+        ])->assertSessionHasNoErrors();
+
+        return true;
+    });
+
+    expect(Hash::check('new-password-123', $user->refresh()->password))->toBeTrue();
+    assertGuest();
+});
+
+it('does not authenticate a disabled user by their remember-me cookie', function () {
+    $user = User::factory()->create();
+    $cookie = collect(
+        post('/login', ['email' => $user->email, 'password' => 'password', 'remember' => true])->headers->getCookies(),
+    )->first(fn ($c) => str_starts_with($c->getName(), 'remember_web'));
+    expect($cookie)->not->toBeNull();
+
+    Auth::logout();
+    $user->forceFill(['disabled_at' => now()])->save();
+
+    $this->flushSession();
+    $this->withCookie($cookie->getName(), $cookie->getValue())->get('/dashboard')->assertRedirect('/login');
+
+    assertGuest();
 });
