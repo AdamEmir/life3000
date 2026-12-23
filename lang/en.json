@@ -587,5 +587,22 @@
     "Admin area": "Admin area",
     "Owner-only tools for running the app": "Owner-only tools for running the app",
     "This account is disabled.": "This account is disabled.",
-    "No AI driver is set in .env.": "No AI driver is set in .env."
+    "No AI driver is set in .env.": "No AI driver is set in .env.",
+    "Set here": "Set here",
+    "From .env:": "From .env:",
+    "Use .env value": "Use .env value",
+    "Model default": "Model default",
+    "AI on": "AI on",
+    "Thinking level": "Thinking level",
+    "Timeout (seconds)": "Timeout (seconds)",
+    "Reply token limit": "Reply token limit",
+    "Temperature": "Temperature",
+    "Model per task": "Model per task",
+    "Hourly limit per task": "Hourly limit per task",
+    "Meal from text": "Meal from text",
+    "Meal from photo": "Meal from photo",
+    "Service receipt": "Service receipt",
+    "Weekly insight (per day)": "Weekly insight (per day)",
+    "On": "On",
+    "Off": "Off"
 }

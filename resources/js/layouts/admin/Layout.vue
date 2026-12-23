@@ -4,12 +4,13 @@ import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
+import { edit as aiSettings } from '@/routes/admin/ai/settings';
 import type { NavItem } from '@/types';
 
-// Titles are translation keys. Hrefs are plain strings until the pages get Wayfinder actions.
+// Titles are translation keys. Hrefs are plain strings until the pages get Wayfinder actions (AI settings has one).
 const sidebarNavItems: NavItem[] = [
     { title: 'AI usage', href: '/admin/ai' },
-    { title: 'AI settings', href: '/admin/ai/settings' },
+    { title: 'AI settings', href: aiSettings() },
     { title: 'Users', href: '/admin/users' },
     { title: 'App health', href: '/admin/health' },
 ];

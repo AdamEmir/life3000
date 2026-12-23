@@ -587,5 +587,22 @@
     "Admin area": "Kawasan pentadbir",
     "Owner-only tools for running the app": "Alat khas pemilik untuk menjalankan aplikasi",
     "This account is disabled.": "Akaun ini telah dinyahaktifkan.",
-    "No AI driver is set in .env.": "Tiada pemacu AI ditetapkan dalam .env."
+    "No AI driver is set in .env.": "Tiada pemacu AI ditetapkan dalam .env.",
+    "Set here": "Ditetapkan di sini",
+    "From .env:": "Daripada .env:",
+    "Use .env value": "Guna nilai .env",
+    "Model default": "Lalai model",
+    "AI on": "AI dihidupkan",
+    "Thinking level": "Tahap pemikiran",
+    "Timeout (seconds)": "Tamat masa (saat)",
+    "Reply token limit": "Had token jawapan",
+    "Temperature": "Suhu",
+    "Model per task": "Model setiap tugas",
+    "Hourly limit per task": "Had sejam setiap tugas",
+    "Meal from text": "Hidangan daripada teks",
+    "Meal from photo": "Hidangan daripada foto",
+    "Service receipt": "Resit servis",
+    "Weekly insight (per day)": "Pandangan mingguan (sehari)",
+    "On": "Hidup",
+    "Off": "Mati"
 }
