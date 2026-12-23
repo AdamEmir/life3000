@@ -34,7 +34,11 @@ function submit() {
 </script>
 
 <template>
-    <form ref="root" class="grid gap-4 sm:grid-cols-2" @submit.prevent="submit">
+    <form
+        ref="root"
+        class="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-start"
+        @submit.prevent="submit"
+    >
         <div class="grid gap-2">
             <Label for="odometer-km">{{ $t('Odometer (km)') }}</Label>
             <Input
@@ -70,7 +74,7 @@ function submit() {
                 :message="form.errors.read_on"
             />
         </div>
-        <FormActions class="sm:col-span-3">
+        <FormActions class="sm:mt-[1.375rem]">
             <SaveButton :state="save.state.value" class="h-11" />
         </FormActions>
     </form>

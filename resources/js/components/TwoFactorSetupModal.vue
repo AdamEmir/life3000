@@ -188,7 +188,7 @@ watch(
                             </div>
                         </div>
 
-                        <FormActions class="w-full">
+                        <FormActions>
                             <Button @click="handleModalNextStep">
                                 {{ $t(modalConfig.buttonText) }}
                             </Button>
@@ -286,7 +286,7 @@ watch(
                                 />
                             </div>
 
-                            <FormActions class="w-full">
+                            <FormActions>
                                 <Button
                                     type="button"
                                     variant="outline"
