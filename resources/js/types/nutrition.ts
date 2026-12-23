@@ -89,6 +89,8 @@ export type FoodDraft = {
     ai_confidence?: string;
     /** The AI's notes on this row's numbers; null or absent when there are none (or the row was retyped). */
     ai_reasoning?: FoodReasoning | null;
+    /** Where the row's numbers came from: the AI estimate or the user's own foods and history; client-only. */
+    origin?: 'ai' | 'yours';
 };
 
 /** As serialised by App\Modules\Nutrition\Data\PastFoodData; kcal and macros are totals for the quantity eaten. */
@@ -109,3 +111,7 @@ export type HistoryFood = { food: PastFood; uses: number };
 export type UsualMeal = { foods: PastFood[]; kcal: number; times: number };
 
 export type UsualMeals = Record<MealType, UsualMeal[]>;
+
+/** One entry of the describe box's suggestion list. */
+export type Suggestion =
+    { kind: 'saved'; food: SavedFood } | { kind: 'past'; food: PastFood };

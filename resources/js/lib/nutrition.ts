@@ -1,5 +1,10 @@
 import type { FoodEstimate } from '@/types/llm';
-import type { FoodDraft, MealType, SavedFood } from '@/types/nutrition';
+import type {
+    FoodDraft,
+    MealType,
+    PastFood,
+    SavedFood,
+} from '@/types/nutrition';
 
 /** The meal types in their order within a day (MealType::rank). */
 export const MEAL_TYPES: readonly MealType[] = [
@@ -71,7 +76,29 @@ export function foodFromSaved(food: SavedFood, servings: number): FoodDraft {
         protein_g: String(round(servings * food.proteinG, 1)),
         carbs_g: String(round(servings * food.carbsG, 1)),
         fat_g: String(round(servings * food.fatG, 1)),
+        origin: 'yours',
     };
+}
+
+/** A food row from a past meal's food, whose numbers are already totals for the quantity eaten. */
+export function foodFromPast(food: PastFood): FoodDraft {
+    return {
+        name: food.name,
+        quantity: String(round(food.quantity, 2)),
+        unit: food.unit ?? '',
+        kcal: String(Math.round(food.kcal)),
+        protein_g: String(round(food.proteinG, 1)),
+        carbs_g: String(round(food.carbsG, 1)),
+        fat_g: String(round(food.fatG, 1)),
+        origin: 'yours',
+    };
+}
+
+/** A food row as posted: without the client-only `origin`. */
+export function toPostedFood(food: FoodDraft): Omit<FoodDraft, 'origin'> {
+    const { origin: _origin, ...posted } = food;
+
+    return posted;
 }
 
 /** Below this AI confidence a food row is marked "Check this". */
@@ -93,6 +120,7 @@ export function foodFromEstimate(food: FoodEstimate): FoodDraft {
         fat_g: String(round(food.fatG, 1)),
         ai_confidence: food.confidence === null ? '' : String(food.confidence),
         ai_reasoning: food.reasoning,
+        origin: 'ai',
     };
 }
 
