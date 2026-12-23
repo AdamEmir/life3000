@@ -80,9 +80,7 @@ Versions follow [Semantic Versioning](https://semver.org) and stay below 1.0 unt
 | v0.1.0  | M1–M2: foundation, EN/BM, PWA, body targets, weight, UI motion |
 | v0.2.0  | M3 Vehicles                                                    |
 | v0.3.0  | M4 Nutrition                                                   |
-| v0.4.0  | M5 LLM layer                                                   |
-| v0.5.0  | M6 Reminders                                                   |
-| v0.6.0  | M7 Insights and chat                                           |
+| v0.4.0  | M5 AI logging, M6 Reminders, M7 Insights and chat, UX pass     |
 | v1.0.0  | Public launch                                                  |
 
 A hotfix on a released version bumps the patch number, for example v0.2.1.

@@ -4,6 +4,7 @@ import { useClipboard } from '@vueuse/core';
 import { Check, Copy, ScanLine } from '@lucide/vue';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import AlertError from '@/components/AlertError.vue';
+import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,11 +24,14 @@ import { useAppearance } from '@/composables/useAppearance';
 import { useTwoFactorAuth } from '@/composables/useTwoFactorAuth';
 import { confirm } from '@/routes/two-factor';
 import type { TwoFactorConfigContent } from '@/types';
+import { focusFirstError } from '@/lib/focusFirstError';
 
 type Props = {
     requiresConfirmation: boolean;
     twoFactorEnabled: boolean;
 };
+
+const formEl = ref<{ $el: HTMLElement } | null>(null);
 
 const { resolvedAppearance } = useAppearance();
 
@@ -162,7 +166,7 @@ watch(
                             >
                                 <div
                                     v-if="!qrCodeSvg"
-                                    class="absolute inset-0 z-10 flex aspect-square h-auto w-full animate-pulse items-center justify-center bg-background"
+                                    class="absolute inset-0 z-10 flex aspect-square h-auto w-full animate-pulse items-center justify-center bg-popover"
                                 >
                                     <Spinner class="size-6" />
                                 </div>
@@ -184,11 +188,11 @@ watch(
                             </div>
                         </div>
 
-                        <div class="flex w-full items-center space-x-5">
-                            <Button class="w-full" @click="handleModalNextStep">
+                        <FormActions>
+                            <Button @click="handleModalNextStep">
                                 {{ $t(modalConfig.buttonText) }}
                             </Button>
-                        </div>
+                        </FormActions>
 
                         <div
                             class="relative flex w-full items-center justify-center"
@@ -226,7 +230,7 @@ watch(
                                     >
                                         <Check
                                             v-if="copied"
-                                            class="w-4 text-green-500"
+                                            class="w-4 text-success-text"
                                         />
                                         <Copy v-else class="w-4" />
                                     </button>
@@ -238,6 +242,8 @@ watch(
 
                 <template v-else>
                     <Form
+                        ref="formEl"
+                        @error="focusFirstError(formEl?.$el)"
                         v-bind="confirm.form()"
                         error-bag="confirmTwoFactorAuthentication"
                         reset-on-error
@@ -259,6 +265,12 @@ watch(
                                     :maxlength="6"
                                     :disabled="processing"
                                     autofocus
+                                    :aria-invalid="
+                                        errors?.code ? 'true' : undefined
+                                    "
+                                    :aria-describedby="
+                                        errors?.code ? 'otp-error' : undefined
+                                    "
                                 >
                                     <InputOTPGroup>
                                         <InputOTPSlot
@@ -268,14 +280,16 @@ watch(
                                         />
                                     </InputOTPGroup>
                                 </InputOTP>
-                                <InputError :message="errors?.code" />
+                                <InputError
+                                    id="otp-error"
+                                    :message="errors?.code"
+                                />
                             </div>
 
-                            <div class="flex w-full items-center space-x-5">
+                            <FormActions>
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    class="w-auto flex-1"
                                     @click="showVerificationStep = false"
                                     :disabled="processing"
                                 >
@@ -283,12 +297,11 @@ watch(
                                 </Button>
                                 <Button
                                     type="submit"
-                                    class="w-auto flex-1"
                                     :disabled="processing || code.length < 6"
                                 >
                                     {{ $t('Confirm') }}
                                 </Button>
-                            </div>
+                            </FormActions>
                         </div>
                     </Form>
                 </template>

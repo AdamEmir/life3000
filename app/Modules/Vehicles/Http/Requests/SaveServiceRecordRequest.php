@@ -4,8 +4,12 @@ namespace App\Modules\Vehicles\Http\Requests;
 
 use App\Concerns\NormalisesInteger;
 use App\Concerns\NormalisesMoney;
+use App\Modules\Llm\Enums\LlmDraftStatus;
+use App\Modules\Llm\Enums\LlmTask;
+use App\Modules\Llm\Models\LlmDraft;
 use App\Modules\Vehicles\Data\ServiceItemInput;
 use App\Modules\Vehicles\Data\ServiceRecordInput;
+use App\Modules\Vehicles\Enums\ServiceRecordSource;
 use App\Modules\Vehicles\Models\ServiceRecord;
 use App\Modules\Vehicles\Models\Vehicle;
 use App\Modules\Vehicles\Rules\FitsOdometerHistory;
@@ -23,6 +27,8 @@ class SaveServiceRecordRequest extends FormRequest
     use NormalisesInteger, NormalisesMoney;
 
     private ?Vehicle $vehicle = null;
+
+    private ?LlmDraft $draft = null;
 
     /**
      * Any authenticated user may log services for their own cars.
@@ -66,6 +72,13 @@ class SaveServiceRecordRequest extends FormRequest
         $userId = $this->user()->id;
 
         return [
+            'draft_id' => $record !== null ? ['prohibited'] : [
+                'nullable', 'integer',
+                Rule::exists('llm_drafts', 'id')
+                    ->where('user_id', $userId)
+                    ->whereIn('task', [LlmTask::ServiceReceipt->value])
+                    ->where('status', LlmDraftStatus::Ready->value),
+            ],
             'serviced_on' => [
                 'required', 'date', 'before_or_equal:'.$this->user()->today()->toDateString(),
                 Rule::unique('service_records', 'serviced_on')->where('vehicle_id', $vehicle->id)->ignore($record?->id),
@@ -106,10 +119,27 @@ class SaveServiceRecordRequest extends FormRequest
     }
 
     /**
-     * The validated input as a DTO for ServiceRecordWriter.
+     * The user's ready receipt scan named by draft_id, if any (validated to exist, so only the user's own).
+     */
+    public function draft(): ?LlmDraft
+    {
+        $id = $this->input('draft_id');
+
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        return $this->draft ??= $this->user()->llmDrafts()->find((int) $id);
+    }
+
+    /**
+     * The validated input as a DTO for ServiceRecordWriter: a receipt_ai record when it comes from a draft, else manual.
+     *
+     * The draft's photo is only offered here (ServiceRecordWriter decides who gets it).
      */
     public function toInput(): ServiceRecordInput
     {
+        $draft = $this->draft();
         $items = [];
         foreach ($this->array('items') as $item) {
             $items[] = new ServiceItemInput(
@@ -126,6 +156,9 @@ class SaveServiceRecordRequest extends FormRequest
             $this->filled('total_cost') ? $this->string('total_cost')->toString() : null,
             $this->filled('notes') ? $this->string('notes')->toString() : null,
             $items,
+            $draft === null ? ServiceRecordSource::Manual : ServiceRecordSource::ReceiptAi,
+            $draft?->photo_path,
+            $draft?->id,
         );
     }
 }

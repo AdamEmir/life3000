@@ -77,7 +77,7 @@ function isActive(item: NavItem): boolean {
     <nav
         ref="nav"
         :aria-label="$t('Main navigation')"
-        class="fixed inset-x-0 bottom-0 z-40 border-t bg-background pb-[env(safe-area-inset-bottom)] [view-transition-name:bottom-nav] md:hidden"
+        class="fixed inset-x-0 bottom-0 z-40 border-t bg-chrome pb-[env(safe-area-inset-bottom)] [view-transition-name:bottom-nav] md:hidden"
     >
         <ul class="flex">
             <li v-for="item in items" :key="item.title" class="flex-1">
@@ -88,8 +88,16 @@ function isActive(item: NavItem): boolean {
                     :cache-for="NAV_CACHE_FOR"
                     :view-transition="viewTransition.enabled.value"
                     :aria-current="isActive(item) ? 'page' : undefined"
-                    class="flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 px-1 py-1.5 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset aria-[current=page]:text-foreground"
+                    class="relative flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 px-1 py-1.5 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:text-foreground"
                 >
+                    <!-- Decorative mauve bar above the active tab's icon; aria-current, the bolder icon and the darker
+                         label carry the state, so colour is not the only cue. -->
+                    <span
+                        v-if="isActive(item)"
+                        aria-hidden="true"
+                        class="absolute top-1 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-full bg-tab-indicator"
+                        data-tab-indicator
+                    />
                     <!-- The active tab's icon cross-fades to a bolder, tinted ("filled") look. -->
                     <CrossfadeIcon
                         v-if="item.icon"

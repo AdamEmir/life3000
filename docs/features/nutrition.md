@@ -6,12 +6,14 @@ Log what you eat and see the day against your targets. Module: `app/Modules/Nutr
 
 ## What it does
 
-- **Log a meal:** "Log food" opens a sheet with the meal type (suggested from the user's local time), the day, and one
-  or more foods. Each food has a name, quantity, unit, kcal and optional protein, carbs and fat. kcal is read as people
-  type it (`1,200`, `1.200`, `1 200` are 1200); a bad value is shown beside its own row. Each Save is one meal.
-- **My foods:** foods you eat often. Save one from its row in the meal sheet, or add, edit and remove them in the
-  "My foods" sheet. Chips in the meal sheet add a serving of a saved food as a new row, ready to adjust. Removing a
-  saved food never changes meals already logged: a meal keeps its own copy.
+- **Log a meal:** "Log food" opens a sheet that starts small and grows as foods are added (see "The Log food panel").
+  Each food has a name, quantity, unit, kcal and optional protein, carbs and fat. kcal is read as people type it
+  (`1,200`, `1.200`, `1 200` are 1200); a bad value is shown beside its own row. Each Save is one meal.
+- **Portion:** under the foods, a "Portion" control (½×, 1×, 1½×, 2×) scales every filled row's quantity, kcal and
+  macros at once (see "The portion multiplier"). Blank rows are skipped.
+- **My foods:** foods you eat often. Save one from its row's "⋯" menu in the meal sheet, or add, edit and remove them
+  in the "My foods" sheet. In the meal sheet they are suggested first by "What did you eat?" and add a serving as a new
+  row, ready to adjust. Removing a saved food never changes meals already logged: a meal keeps its own copy.
 - **The day:** meals grouped breakfast, lunch, dinner, snack (then in the order logged), each with its foods and
   totals. Edit a meal (type, day, notes, foods) or delete it after a confirmation. Previous and next day buttons walk
   from 2000-01-01 to today; the future is not reachable.
@@ -20,6 +22,66 @@ Log what you eat and see the day against your targets. Module: `app/Modules/Nutr
 - **Today:** a "Food today" card shows the ring, today's meals as "Breakfast · Roti canai · 360 kcal" and a link to
   Food. The thumb-zone action on phones is "Log food" (it opens the meal sheet); "Log weight" stays on the Latest
   weight card and the desktop header.
+
+## The Log food panel
+
+One sheet that starts small and grows (`MealForm.vue`).
+
+- **Top line:** "Lunch · Today" and **Change**, which reveals the date and the four meal types in place. A new meal's
+  type is the suggested one ("Log food") or the section's ("+ Add"); its day is the day the page shows.
+- **Start (a new meal, no rows yet):**
+    - **Eat these again:** up to 4 usual-meal chips for the chosen type, each "Nasi lemak + Teh tarik · 770 kcal". A
+      chip appends that meal's foods with their numbers. The row is hidden when there are none, and shows a one-line
+      skeleton while loading.
+    - **What did you eat?:** typing suggests up to 5 of the user's own foods (My foods first, then history); a tap or
+      click on the empty box (or ArrowDown) lists My foods A to Z. The focus the sheet gives it on opening does not
+      open the list. The list sits under the box and pushes Photo and Estimate down instead of covering them. Picking
+      one appends it and takes the typed fragment out of the box; a chip or a pick is announced to screen readers
+      ("Added Nasi lemak, Teh tarik").
+    - **Photo** and **Estimate** (only with an AI provider): an estimate appends its foods under the review banner.
+      Removing every row afterwards drops the estimate, its banner and its photo: foods added next save as typed.
+    - **+ Add a food:** an empty row to type by hand, focused on its name. It is the manual path without AI.
+- **Grown:** once there is a row (from a chip, a suggestion, an estimate or "+ Add a food"), the food list shows; the
+  portion and Fix with AI follow once a row has something in it. An edit opens grown, without the usual-meal chips,
+  Photo or Estimate; its "What did you eat?" only suggests, so a My food or a history food can still be added.
+    - **A food line:** name and kcal, editable inline, with the amount ("1 plate") under the name, read-only and
+      kept current as the portion or Details change it; a tag, "AI" (estimated) or "yours" (from a chip, a suggestion
+      or My foods), none when typed by hand; and a "⋯" menu with Details (quantity, unit, protein, carbs, fat and "Why
+      these numbers"), Save to My foods and Remove. Details opens itself when one of its fields has an error. Editing an
+      AI row keeps the "AI" tag and drops its notes. A saved meal does not record where a row came from, so on an
+      edit a row is tagged "AI" only when it has an AI confidence.
+    - **Remove:** a new meal can go back to no rows (and to the start); an edit keeps at least one food. Focus moves to
+      the next row's name (or the previous one, or the text box when none is left).
+    - **+ Add a note:** shows the notes field and focuses it; it is open from the start when the meal has a note.
+- **Footer:** **Delete meal** (editing only, after a confirmation) on the far left, then **Cancel** (closes the sheet)
+  and **Save N kcal** on the right, where N is the live total. Save shows only once the form has grown, so at the
+  start Estimate is the one main button. The tag is client-only: it is never posted.
+
+### Usual meals and history
+
+Both are deferred props of the Food page (`Services/FoodHistory`, group `history`): they load right after the page
+paints, so the sheet opens at once, and again after each save or delete, which return to the Food page.
+
+- **Usual meals (`usualMeals`):** per meal type, the meals logged in the last 30 days counted back from the user's own
+  today. Meals with the same set of food names (lower-cased and trimmed) are one group, ranked by how often they were
+  logged, then by the most recent; a chip shows the latest meal's foods and numbers. At most 4 per type.
+- **History (`foodHistory`):** the 200 most recently used distinct foods (by lower-cased, trimmed name), with the
+  numbers of their latest use and a use count. Suggestions rank by that count; a history food named like a My food
+  is left out.
+- **What is matched:** only the food being typed, the text after the last comma, "+", " and ", " dan " or newline, so
+  "nasi lemak and teh t" suggests Teh tarik. It needs at least 2 characters; the match is a case-insensitive
+  substring.
+
+### Keyboard
+
+- The sheet opens a new meal with the focus in "What did you eat?"; an edit opens on the sheet's default.
+- **In the box:** ArrowDown opens the list on its first suggestion (Alt+ArrowDown opens it without moving);
+  ArrowDown / ArrowUp move through the suggestions (the highlighted one has a ring), Enter picks it, Esc closes the
+  list (not the sheet). With nothing highlighted, Enter runs Estimate on a computer; Shift+Enter, and Enter on a touch
+  screen, add a new line. Enter while an IME is composing is left to the IME.
+- **A food's "⋯" menu:** Enter or Space opens it, the arrow keys move, Esc closes it and returns the focus to "⋯".
+- **+ Add a food** focuses the new row's name; **+ Add a note** focuses the note.
+- A refused Save moves the focus to the first error, opening the row's Details when the error is in it.
 
 ## How the numbers are read
 
@@ -30,6 +92,21 @@ Log what you eat and see the day against your targets. Module: `app/Modules/Nutr
 - Units are metric: kcal as an integer, grams as `decimal(5,1)`, quantity as `decimal(8,2)`.
 - Ranges: kcal 0-5,000 per food; each macro 0-1,000 g; quantity 0.01-10,000; 1-30 foods per meal; name up to 120
   characters; unit up to 20; notes up to 500; the day from 2000-01-01 to the user's today.
+
+## The portion multiplier
+
+A client-side control in the meal form (`lib/portion.ts`); nothing about it is sent to the server except the numbers.
+
+- **Base snapshot.** The form keeps each row's numbers as the 1× base and works every factor out from it, never from an
+  already scaled row, so 2× then ½× is exact. Choosing 1× restores the base exactly (including `1,200` as typed).
+  Blank rows (no name and no numbers) are skipped, so an empty row's default quantity is never scaled.
+- **Rebase on a hand edit.** Typing a number in a row makes its current values the new base and the control
+  goes back to 1×; at 1½× with kcal 500, typing 450 shows 1× and 2× then gives 900.
+- **Rounding.** kcal to a whole number, grams to 1 decimal, quantity to 2 decimals (at least 0.01). A blank or
+  unreadable value stays as it is.
+- **No clamping.** The result may leave the usual ranges; the server's rules judge it on Save.
+- **Only the totals are saved,** not the factor: a meal saved at 1½× reopens at 1×. A row's AI notes record the scale
+  ("Scaled ×1.5") and the scale is multiplied along with the numbers.
 
 ## The totals rule
 
@@ -53,7 +130,8 @@ day through the user's own `meals()` relation and is used by both the Food page 
   logs once.
 - **Ownership.** Every query starts at `$request->user()->meals()` or `savedFoods()`; another user's meal or saved food
   is a 404, and another user's meals never count in your totals.
-- **No AI numbers are saved without review.** M4 writes only `source = manual`.
+- **No AI numbers are saved without review.** A meal is `source = manual` unless it was saved from an AI estimate
+  (`text_ai`, `photo_ai`); the estimate only fills the form, and Save is always the user's.
 
 ## Differences from the product design
 
@@ -71,11 +149,11 @@ day through the user's own `meals()` relation and is used by both the Food page 
 
 ## Data
 
-| Table         | Notes                                                                                                                            |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `meals`       | `user_id` (cascade), `eaten_on`, `meal_type`, `source`, notes, `client_key` (unique per user), `photo_path` (M5)                 |
-| `meal_items`  | `meal_id` (cascade), name, quantity, unit, kcal, `protein_g`, `carbs_g`, `fat_g` (totals for the quantity), `ai_confidence` (M5) |
-| `saved_foods` | `user_id` (cascade), name, `serving_quantity`, `serving_unit`, kcal, `protein_g`, `carbs_g`, `fat_g` (per serving)               |
+| Table         | Notes                                                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `meals`       | `user_id` (cascade), `eaten_on`, `meal_type`, `source`, notes, `client_key` (unique per user), `photo_path` (M5)                                 |
+| `meal_items`  | `meal_id` (cascade), name, quantity, unit, kcal, `protein_g`, `carbs_g`, `fat_g` (totals for the quantity), `ai_confidence`, `ai_reasoning` (M5) |
+| `saved_foods` | `user_id` (cascade), name, `serving_quantity`, `serving_unit`, kcal, `protein_g`, `carbs_g`, `fat_g` (per serving)                               |
 
 ## Routes
 
@@ -99,10 +177,39 @@ day through the user's own `meals()` relation and is used by both the Food page 
   validation) and saved foods, including "another user's ... 404"; `tests/Feature/DashboardTest.php` covers the Today
   card (today's totals, the user's own day, other users' meals).
 
-## What M5 adds
+## AI logging (M5)
 
-Meal text and photo estimates become an editable draft in the meal sheet, saved through `MealWriter::create` with
-`MealSource::TextAi` / `PhotoAi`. M5 adds `meals.photo_path` use and `meal_items.ai_confidence`; the numbers are never
-saved before the user reviews them.
+The "Log food" sheet of a new meal offers Photo and Estimate under "What did you eat?" (when a provider is configured):
+describe the meal and press Estimate, or pick a photo. A queued job fills a draft that the page polls (see
+[AI logging](llm.md)); the estimated foods are appended (a blank row is dropped), tagged "AI", under the banner "AI
+estimate: check the amounts, then save.", with "Check this" on any food below 0.6 confidence. The numbers are editable
+and nothing is saved before Save.
+
+- **Save** posts `draft_id` beside the usual fields. `MealWriter::create` claims the draft inside its transaction; the
+  meal gets `source = text_ai` or `photo_ai`, and for a photo estimate the draft's photo becomes `meals.photo_path`.
+  Each food keeps its `ai_confidence`. An expired (pruned) or not-ready draft is a 422 on `draft_id` and the
+  form falls back to the foods as typed. `draft_id` is refused when editing.
+- **Photos:** `GET /food/meals/{meal}/photo` (`food.meals.photo`) serves the meal's photo to its owner only,
+  private and never cached; the edit sheet shows it. It is deleted with the meal.
+- **Photo formats:** "Photo" opens the phone's chooser (camera, photos or files) and takes any common photo
+  (JPEG, PNG, WEBP, GIF, BMP, AVIF, HEIC/HEIF; TIFF where the browser reads it) or a PDF (its first 3 pages); the
+  browser turns it into a JPEG (long side 1024 px, 2000 px for a PDF, under 5 MB) before upload (`lib/prepareUpload.ts`).
+- **AI notes:** `meal_items.ai_reasoning` (nullable JSON) holds the notes behind a food: `portion` (up to 120
+  characters), `kcal`, `protein`, `carbs` and `fat` (up to 200 each) and `scale` (a number 0.01-100). Any other key is
+  refused. The form shows them under "Why these numbers" in the row's Details and drops them when the row's name or
+  numbers are edited.
+- **Fix with AI:** the rows and a typed correction go to `POST food.estimates.refine`; the fixed rows replace the
+  form's rows under the banner "AI fix: …". On a new meal the fix's draft is the meal's draft only when the form has
+  none: a photo estimate keeps its own draft, so the meal stays `photo_ai` and keeps its photo; a manual or text meal
+  fixed this way saves as `text_ai` (a fix has no photo). When editing a saved meal no `draft_id` is sent (it is
+  refused on edit), so the source and photo never change and the fixed rows are saved like typed ones: they keep their AI notes but no "Check this" (confidence is only kept with a draft or on an AI meal).
+- **Routes:** `POST food.estimates.text`, `food.estimates.photo` and `food.estimates.refine` start an estimate or a fix
+  (404 without a provider; 422 over the hourly limit, which a fix shares with text).
 
 ![Food page on a phone: the day's ring, meals and macro bars](../screenshots/food-mobile.png)
+
+## Food log reminder (M6)
+
+`MealLogNudge` (`app/Modules/Nutrition/Reminders`) is an optional daily push, off by default and set to 20:00, at a time
+the user picks. It is sent only when no meal is logged for the user's local day, and tapping it opens Food. See
+[Reminders](reminders.md).

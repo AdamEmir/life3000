@@ -1,0 +1,64 @@
+<?php
+
+use App\Modules\Llm\Clients\FakeLlmClient;
+use App\Modules\Llm\Clients\LlmClient;
+use App\Modules\Llm\Data\LlmOptions;
+use App\Modules\Llm\Enums\LlmTask;
+
+it('never points tests at a real server', function () {
+    expect(config('llm.driver'))->toBe('fake')
+        ->and(app(LlmClient::class))->toBeInstanceOf(FakeLlmClient::class)
+        ->and(config('llm.base_url'))->toBeNull();
+});
+
+it('uses the default model for every task', function () {
+    foreach (LlmTask::cases() as $task) {
+        expect($task->model())->toBe('Muse-Glimmer-1.5');
+    }
+
+    expect(config('llm.max_tokens'))->toBeGreaterThanOrEqual(4000)
+        ->and(config('llm.timeout_ms'))->toBe(120000);
+});
+
+it('sends 6000 max tokens by default', function () {
+    expect(config('llm.max_tokens'))->toBe(6000)
+        ->and(LlmOptions::forTask(LlmTask::MealText)->maxTokens)->toBe(6000);
+});
+
+it('gives a fix the meal text model and limit', function () {
+    config(['llm.models.meal_text' => 'text-model']);
+
+    expect(LlmTask::RefineMeal->hourlyLimit())->toBe(30)
+        ->and(LlmTask::RefineMeal->model())->toBe('text-model')
+        ->and(LlmTask::RefineMeal->settingsKey())->toBe('meal_text')
+        ->and(LlmTask::MealPhoto->settingsKey())->toBe('meal_photo')
+        ->and(LlmTask::RefineMeal->photoFolder())->toBeNull();
+});
+
+it('gives insights and chat their own model and limit', function () {
+    expect(config('llm.models.weekly_insight'))->toBe('Muse-Glimmer-1.5')
+        ->and(config('llm.models.chat'))->toBe('Muse-Glimmer-1.5')
+        ->and(LlmTask::WeeklyInsight->hourlyLimit())->toBe(3)
+        ->and(LlmTask::WeeklyInsight->limitWindowSeconds())->toBe(86400)
+        ->and(LlmTask::WeeklyInsight->settingsKey())->toBe('weekly_insight')
+        ->and(LlmTask::WeeklyInsight->photoFolder())->toBeNull()
+        ->and(LlmTask::Chat->hourlyLimit())->toBe(30)
+        ->and(LlmTask::Chat->limitWindowSeconds())->toBe(3600)
+        ->and(LlmTask::Chat->settingsKey())->toBe('chat')
+        ->and(LlmTask::Chat->photoFolder())->toBeNull()
+        ->and(LlmTask::MealText->limitWindowSeconds())->toBe(3600)
+        ->and(LlmTask::RefineMeal->limitWindowSeconds())->toBe(3600);
+
+    config(['llm.models.chat' => 'chat-model']);
+    expect(LlmTask::Chat->model())->toBe('chat-model');
+});
+
+it('lets a slow AI answer finish before the queue retries it or the page gives up', function () {
+    // An AI job may run for the client timeout plus 20 s (RunLlmDraft, AnswerChatJob, GenerateWeeklyInsightJob).
+    $jobSeconds = (int) ceil(config('llm.timeout_ms') / 1000) + 20;
+
+    expect(config('queue.connections.database.retry_after'))->toBeGreaterThan($jobSeconds)
+        ->and(config('llm.draft_stale_after_s'))->toBeGreaterThan($jobSeconds)
+        ->and(config('insights.chat_stale_after_s'))->toBeGreaterThan($jobSeconds)
+        ->and(config('insights.insight_stale_after_s'))->toBeGreaterThan($jobSeconds);
+});

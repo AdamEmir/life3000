@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { KeyRound, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
+import FormActions from '@/components/FormActions.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogClose,
     DialogContent,
     DialogDescription,
-    DialogFooter,
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
@@ -44,7 +44,7 @@ const handleDelete = () => {
                     <p class="font-medium tracking-tight">{{ passkey.name }}</p>
                     <span
                         v-if="passkey.authenticator"
-                        class="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase ring-1 ring-border ring-inset"
+                        class="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase ring-1 ring-border ring-inset"
                     >
                         {{ passkey.authenticator }}
                     </span>
@@ -64,7 +64,7 @@ const handleDelete = () => {
                 <Button
                     variant="ghost"
                     size="sm"
-                    class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    class="text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
                 >
                     <Trash2 class="h-4 w-4" />
                     <span class="sr-only">{{ $t('Remove') }}</span>
@@ -81,7 +81,7 @@ const handleDelete = () => {
                         )
                     }}
                 </DialogDescription>
-                <DialogFooter class="gap-2">
+                <FormActions>
                     <DialogClose as-child>
                         <Button variant="secondary">{{ $t('Cancel') }}</Button>
                     </DialogClose>
@@ -96,7 +96,7 @@ const handleDelete = () => {
                                 : $t('Remove passkey')
                         }}
                     </Button>
-                </DialogFooter>
+                </FormActions>
             </DialogContent>
         </Dialog>
     </div>

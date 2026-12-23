@@ -5,7 +5,8 @@
 
 .swal2-popup.life-swal {
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    /* Same as rounded-2xl (cards, sheets, dialogs). */
+    border-radius: calc(var(--radius) + 8px);
     background: var(--popover);
     color: var(--popover-foreground);
     font-family: var(--font-sans);

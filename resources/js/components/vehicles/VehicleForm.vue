@@ -2,12 +2,14 @@
 import { useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import VehicleController from '@/actions/App/Modules/Vehicles/Http/Controllers/VehicleController';
+import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
 import SaveButton from '@/components/SaveButton.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSaveState } from '@/composables/useSaveState';
+import { focusFirstError } from '@/lib/focusFirstError';
 import type { Vehicle } from '@/types/vehicles';
 
 /** Add a car (name + odometer up front; make, model, year and plate behind "More"), or edit one. */
@@ -25,6 +27,7 @@ const form = useForm({
 
 const showMore = ref(Boolean(props.vehicle));
 const save = useSaveState();
+const root = ref<HTMLElement | null>(null);
 const moreFields = ['make', 'model', 'year', 'plate'];
 
 function submit() {
@@ -39,6 +42,8 @@ function submit() {
             if (moreFields.some((field) => field in errors)) {
                 showMore.value = true;
             }
+
+            void focusFirstError(root.value);
         },
         onFinish: save.finish,
     };
@@ -55,7 +60,7 @@ function submit() {
 </script>
 
 <template>
-    <form class="space-y-4" @submit.prevent="submit">
+    <form ref="root" class="space-y-4" @submit.prevent="submit">
         <div class="grid gap-2">
             <Label :for="`${idPrefix}-name`">{{ $t('Name') }}</Label>
             <Input
@@ -65,8 +70,15 @@ function submit() {
                 class="h-11"
                 :placeholder="$t('e.g. Myvi')"
                 required
+                :aria-invalid="form.errors.name ? 'true' : undefined"
+                :aria-describedby="
+                    form.errors.name ? `${idPrefix}-name-error` : undefined
+                "
             />
-            <InputError :message="form.errors.name" />
+            <InputError
+                :id="`${idPrefix}-name-error`"
+                :message="form.errors.name"
+            />
         </div>
 
         <div v-if="!vehicle" class="grid gap-2">
@@ -78,8 +90,15 @@ function submit() {
                 autocomplete="off"
                 class="h-11"
                 required
+                :aria-invalid="form.errors.odometer_km ? 'true' : undefined"
+                :aria-describedby="
+                    form.errors.odometer_km ? `${idPrefix}-km-error` : undefined
+                "
             />
-            <InputError :message="form.errors.odometer_km" />
+            <InputError
+                :id="`${idPrefix}-km-error`"
+                :message="form.errors.odometer_km"
+            />
         </div>
 
         <Button
@@ -106,8 +125,15 @@ function submit() {
                     v-model="form.make"
                     maxlength="40"
                     class="h-11"
+                    :aria-invalid="form.errors.make ? 'true' : undefined"
+                    :aria-describedby="
+                        form.errors.make ? `${idPrefix}-make-error` : undefined
+                    "
                 />
-                <InputError :message="form.errors.make" />
+                <InputError
+                    :id="`${idPrefix}-make-error`"
+                    :message="form.errors.make"
+                />
             </div>
             <div class="grid gap-2">
                 <Label :for="`${idPrefix}-model`">{{ $t('Model') }}</Label>
@@ -116,8 +142,17 @@ function submit() {
                     v-model="form.model"
                     maxlength="40"
                     class="h-11"
+                    :aria-invalid="form.errors.model ? 'true' : undefined"
+                    :aria-describedby="
+                        form.errors.model
+                            ? `${idPrefix}-model-error`
+                            : undefined
+                    "
                 />
-                <InputError :message="form.errors.model" />
+                <InputError
+                    :id="`${idPrefix}-model-error`"
+                    :message="form.errors.model"
+                />
             </div>
             <div class="grid gap-2">
                 <Label :for="`${idPrefix}-year`">{{ $t('Year') }}</Label>
@@ -127,8 +162,15 @@ function submit() {
                     inputmode="numeric"
                     autocomplete="off"
                     class="h-11"
+                    :aria-invalid="form.errors.year ? 'true' : undefined"
+                    :aria-describedby="
+                        form.errors.year ? `${idPrefix}-year-error` : undefined
+                    "
                 />
-                <InputError :message="form.errors.year" />
+                <InputError
+                    :id="`${idPrefix}-year-error`"
+                    :message="form.errors.year"
+                />
             </div>
             <div class="grid gap-2">
                 <Label :for="`${idPrefix}-plate`">{{
@@ -140,11 +182,22 @@ function submit() {
                     maxlength="15"
                     autocapitalize="characters"
                     class="h-11"
+                    :aria-invalid="form.errors.plate ? 'true' : undefined"
+                    :aria-describedby="
+                        form.errors.plate
+                            ? `${idPrefix}-plate-error`
+                            : undefined
+                    "
                 />
-                <InputError :message="form.errors.plate" />
+                <InputError
+                    :id="`${idPrefix}-plate-error`"
+                    :message="form.errors.plate"
+                />
             </div>
         </div>
 
-        <SaveButton :state="save.state.value" class="h-11 w-full sm:w-auto" />
+        <FormActions>
+            <SaveButton :state="save.state.value" class="h-11" />
+        </FormActions>
     </form>
 </template>

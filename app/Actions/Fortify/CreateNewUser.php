@@ -9,6 +9,12 @@ use App\Support\TimeZoneName;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
+/**
+ * Fortify's registration action: validates the sign-up form and creates the user.
+ *
+ * The new account takes the language already resolved by SetLocale and, when the browser sent a known
+ * zone, its canonical IANA time zone.
+ */
 class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;

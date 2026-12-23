@@ -6,6 +6,56 @@ for how releases are made.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
+Milestone M5 (AI logging), Milestone M6 (Reminders) and Milestone M7 (Insights), plus a pass on how logging food
+feels and Bahasa Melayu for all of it.
+
+### Added
+
+- Food: describe a meal or take a photo of it, and an AI estimates the foods and their kcal and macros. You check and
+  edit them, then Save; a food the AI was unsure about says "Check this". The meal keeps its photo.
+- Car: "Scan receipt" reads a workshop receipt photo into the service form (date, km, workshop, total, the services
+  and their costs, other lines in the notes). The saved record has a "View receipt" link.
+- Food: "Fix with AI" redoes the rows from a typed correction ("no egg, half the rice"), on a new meal or when editing.
+  A row with numbers but no name gets a name from the AI.
+- Food: a portion control (½×, 1×, 1½×, 2×) scales a meal's amounts, and AI-estimated foods have "Why these numbers"
+  notes that are saved with the meal.
+- Estimates run in the background with a waiting state, Cancel and Try again, and are limited per user per hour.
+  Photos are private to their owner and deleted with the meal, record, car or account.
+- [AI logging](docs/features/llm.md) documents the flow, settings and limits.
+- Settings → Notifications: turn push notifications on for a device, see and remove your devices, and send a test
+  notification.
+- Car: a push when a service is due soon or overdue; it is sent once, and again when the next service comes due.
+- Optional weigh-in and food-log nudges at a time you choose, sent only on days you haven't logged yet.
+- Tapping a notification opens the matching page, and logging out turns notifications off for that browser.
+- [Reminders](docs/features/reminders.md) documents the engine, setup and the production checklist.
+- Insights (M7): a weekly AI insight on Monday morning about last week's food, weight and car logs (a headline, a few
+  observations and a suggestion), written once logs exist on at least 3 days, with "Try again" when it fails.
+- Insights page: this week's insight, the chat, then earlier insights (up to 12, collapsed).
+- Chat over your own logs: ask a question and get a plain-text answer, with Cancel, Try again and Clear chat.
+  Enter sends on a computer; on a phone Enter adds a line and Send sends. Limited to 30 a hour.
+- Today shows a "This week's insight" card that links to Insights.
+- A push "Your weekly insight is ready" that never carries the insight's text. Turn it off in Settings → Notifications.
+- Meal photos and receipt scans accept any common image format and PDF.
+- [Insights](docs/features/insights.md) documents the flow, safety rules, settings and local testing.
+
+### Changed
+
+- New navy and mauve palette, softer dark mode and rounded controls.
+- "Log food" starts small: tap one of your usual meals for that meal type ("Eat these again", from the last 30 days)
+  and Save, or type and pick from My foods and foods you logged before. Each food is a compact line with a ⋯ menu,
+  and Save shows the meal's total.
+- Submit buttons sit on the right of their form, with Cancel beside them and Delete on the left. The sign-in pages
+  and the phone's floating "Log food" button stay full width.
+- The keyboard focus ring is clearer, in light and dark mode.
+- The AI gets up to 120 s to answer, instead of 60 s, so a slow weekly insight or chat answer still arrives.
+- Every screen added since v0.3.0 is in Bahasa Melayu.
+
+### Fixed
+
+- On a phone, Delete meal stays on the same row as Cancel and Save (as an icon, still named "Delete meal").
+
 ## [0.3.0] - 2026-12-22
 
 Milestone M4 (Nutrition).
@@ -90,7 +140,8 @@ The first development release, covering milestones M1–M2.
 - `TRUSTED_PROXIES` setting so HTTPS is detected behind a proxy.
 - The test suite refuses to run against any database whose name doesn't end in `_test`.
 
-[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.3.0...develop
+[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.4.0...develop
+[0.4.0]: https://github.com/AdamEmir/life3000/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/AdamEmir/life3000/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AdamEmir/life3000/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/AdamEmir/life3000/compare/v0.1.0...v0.1.1

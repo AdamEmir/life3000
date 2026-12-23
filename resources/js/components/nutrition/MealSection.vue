@@ -27,7 +27,7 @@ const names = (meal: Meal) => meal.items.map((item) => item.name).join(', ');
 <template>
     <section
         :aria-labelledby="titleId"
-        class="overflow-hidden rounded-xl border"
+        class="overflow-hidden rounded-2xl border bg-card"
         :data-meal-section="type"
     >
         <div class="flex items-center gap-2 py-1 pr-1 pl-3">
@@ -55,7 +55,7 @@ const names = (meal: Meal) => meal.items.map((item) => item.name).join(', ');
             <li v-for="meal in meals" :key="meal.id">
                 <button
                     type="button"
-                    class="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+                    class="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                     :data-meal="meal.id"
                     @click="emit('edit', meal)"
                 >

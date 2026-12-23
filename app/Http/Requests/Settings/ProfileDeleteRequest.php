@@ -6,6 +6,9 @@ use App\Concerns\PasswordValidationRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * Validates account deletion: the user must enter their current password.
+ */
 class ProfileDeleteRequest extends FormRequest
 {
     use PasswordValidationRules;

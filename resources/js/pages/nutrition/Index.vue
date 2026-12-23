@@ -14,7 +14,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import VehicleSheet from '@/components/vehicles/VehicleSheet.vue';
 import { MEAL_TYPES } from '@/lib/nutrition';
-import type { DayProgress, Meal, MealType, SavedFood } from '@/types/nutrition';
+import type {
+    DayProgress,
+    HistoryFood,
+    Meal,
+    MealType,
+    SavedFood,
+    UsualMeals,
+} from '@/types/nutrition';
 
 const props = defineProps<{
     /** The shown day, Y-m-d. */
@@ -26,6 +33,12 @@ const props = defineProps<{
     day: DayProgress;
     savedFoods: SavedFood[];
     suggestedMealType: MealType;
+    /** Whether an AI provider is configured: the meal sheet then offers Photo and Estimate. */
+    aiAvailable: boolean;
+    /** Deferred ('history' group): undefined until loaded, right after the page paints. */
+    usualMeals?: UsualMeals;
+    /** Deferred ('history' group): undefined until loaded, right after the page paints. */
+    foodHistory?: HistoryFood[];
 }>();
 
 defineOptions({
@@ -68,6 +81,9 @@ function onDeleted(type: MealType) {
     returnFocus.value = `add-${type}`;
     mealOpen.value = false;
 }
+
+// A new meal opens on "What did you eat?" (with or without AI); an edit on the sheet's default.
+const mealFocus = computed(() => (editingMeal.value ? undefined : 'meal-text'));
 
 const mealTitle = computed(() =>
     editingMeal.value ? trans('Edit meal') : trans('Log food'),
@@ -131,7 +147,7 @@ onMounted(() => {
         />
 
         <ThumbZoneAction>
-            <Button class="h-12 w-full text-base" @click="logFood()">
+            <Button class="h-12 w-full rounded-xl text-base" @click="logFood()">
                 {{ $t('Log food') }}
             </Button>
         </ThumbZoneAction>
@@ -140,7 +156,7 @@ onMounted(() => {
             v-model:open="mealOpen"
             :title="mealTitle"
             :description="trans('Kcal and macros are for the amount eaten.')"
-            :focus="editingMeal ? undefined : 'meal-food-1-name'"
+            :focus="mealFocus"
             :return-focus="returnFocus"
         >
             <MealForm
@@ -150,8 +166,12 @@ onMounted(() => {
                 :date="date"
                 :today="today"
                 :saved-foods="savedFoods"
+                :usual-meals="usualMeals"
+                :food-history="foodHistory"
+                :ai-available="aiAvailable"
                 @done="mealOpen = false"
                 @deleted="onDeleted"
+                @cancel="mealOpen = false"
             />
         </VehicleSheet>
 

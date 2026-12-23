@@ -181,6 +181,9 @@ return [
     */
 
     'custom' => [
+        'draft_id' => [
+            'exists' => 'This AI estimate has expired. Estimate again, or enter it yourself.',
+        ],
         'measured_on' => [
             'before_or_equal' => "The date can't be in the future.",
             'unique' => 'You already have a weight for that day.',
@@ -258,12 +261,29 @@ return [
         'foods.*.protein_g' => 'protein',
         'foods.*.carbs_g' => 'carbs',
         'foods.*.fat_g' => 'fat',
+        'foods.*.ai_confidence' => 'confidence',
+        'foods.*.ai_reasoning' => 'AI notes',
+        'foods.*.ai_reasoning.portion' => 'AI notes',
+        'foods.*.ai_reasoning.kcal' => 'AI notes',
+        'foods.*.ai_reasoning.protein' => 'AI notes',
+        'foods.*.ai_reasoning.carbs' => 'AI notes',
+        'foods.*.ai_reasoning.fat' => 'AI notes',
+        'foods.*.ai_reasoning.scale' => 'AI notes',
+        'text' => 'description',
+        'photo' => 'photo',
+        'correction' => 'change',
+        'draft_id' => 'AI estimate',
         'serving_quantity' => 'serving size',
         'serving_unit' => 'unit',
         'kcal' => 'calories',
         'protein_g' => 'protein',
         'carbs_g' => 'carbs',
         'fat_g' => 'fat',
+        'endpoint' => 'device',
+        'keys.p256dh' => 'device key',
+        'keys.auth' => 'device key',
+        'content_encoding' => 'encoding',
+        'content' => 'message',
     ],
 
 ];

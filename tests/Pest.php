@@ -1,11 +1,19 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Llm\Clients\FakeLlmClient;
+use App\Modules\Llm\Clients\LlmClient;
+use App\Modules\Llm\Enums\LlmDraftStatus;
+use App\Modules\Llm\Enums\LlmTask;
+use App\Modules\Llm\Models\LlmDraft;
 use App\Modules\Nutrition\Enums\MealType;
 use App\Modules\Nutrition\Models\Meal;
 use App\Modules\Vehicles\Models\ServiceType;
 use App\Modules\Vehicles\Models\Vehicle;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use NotificationChannels\WebPush\PushSubscription;
 use Tests\TestCase;
 
 /*
@@ -108,4 +116,84 @@ function logMeal(User $user, string $on, MealType $type, array $foods): Meal
     }
 
     return $meal;
+}
+
+/**
+ * One 500 kcal breakfast on each of the first $days days of the week starting on $monday (Y-m-d).
+ */
+function weekOfLogs(User $user, string $monday, int $days = 3): void
+{
+    $start = CarbonImmutable::parse($monday);
+
+    for ($i = 0; $i < $days; $i++) {
+        logMeal($user, $start->addDays($i)->toDateString(), MealType::Breakfast, [['Breakfast', 500]]);
+    }
+}
+
+/**
+ * Replace the LLM client with a fresh fake (queue answers with respondWith() / failWith()) and return it.
+ */
+function fakeLlm(): FakeLlmClient
+{
+    $fake = new FakeLlmClient;
+    app()->instance(LlmClient::class, $fake);
+
+    return $fake;
+}
+
+/**
+ * A finished AI estimate draft of the user, started now.
+ *
+ * @param  array<string, mixed>  $result
+ */
+function readyDraft(User $user, LlmTask $task, array $result, ?string $photoPath = null): LlmDraft
+{
+    return LlmDraft::factory()->for($user)->create([
+        'task' => $task,
+        'status' => LlmDraftStatus::Ready,
+        'input_text' => $task === LlmTask::MealText ? '2 roti canai' : null,
+        'photo_path' => $photoPath,
+        'result' => $result,
+        'started_at' => now(),
+    ]);
+}
+
+/**
+ * Base64url without padding, the encoding web push uses for keys.
+ */
+function base64Url(string $bytes): string
+{
+    return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+}
+
+/**
+ * Give the app a valid (throwaway) VAPID key pair so push messages can be signed. Never a real key.
+ */
+function fakeVapid(): void
+{
+    $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+    $ec = openssl_pkey_get_details($key)['ec'];
+
+    config([
+        'webpush.vapid.subject' => 'mailto:tests@example.test',
+        'webpush.vapid.public_key' => base64Url("\x04".$ec['x'].$ec['y']),
+        'webpush.vapid.private_key' => base64Url(str_pad($ec['d'], 32, "\0", STR_PAD_LEFT)),
+    ]);
+}
+
+/**
+ * A registered push device of the user, with a real P-256 public key and auth secret so encryption works.
+ */
+function pushDevice(User $user, ?string $endpoint = null): PushSubscription
+{
+    $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+    $ec = openssl_pkey_get_details($key)['ec'];
+
+    return $user->updatePushSubscription(
+        $endpoint ?? 'https://fcm.googleapis.com/fcm/send/'.Str::random(24),
+        // openssl drops leading zero bytes, so pad each coordinate back to 32 bytes.
+        base64Url("\x04".str_pad($ec['x'], 32, "\0", STR_PAD_LEFT).str_pad($ec['y'], 32, "\0", STR_PAD_LEFT)),
+        base64Url(random_bytes(16)),
+        'aes128gcm',
+    );
 }

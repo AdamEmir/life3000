@@ -3,6 +3,7 @@ import { Form, Head } from '@inertiajs/vue3';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { forgetPushOnThisDevice } from '@/lib/push';
 import { logout } from '@/routes';
 import { send } from '@/routes/verification';
 
@@ -17,6 +18,11 @@ defineOptions({
 defineProps<{
     status?: string;
 }>();
+
+// Shared phone: the next person must not get this account's reminders. Not awaited; logout goes ahead.
+const handleLogout = () => {
+    void forgetPushOnThisDevice();
+};
 </script>
 
 <template>
@@ -24,7 +30,7 @@ defineProps<{
 
     <div
         v-if="status === 'verification-link-sent'"
-        class="mb-4 text-center text-sm font-medium text-green-600"
+        class="mb-4 text-center text-sm font-medium text-success-text"
     >
         {{
             $t(
@@ -43,7 +49,12 @@ defineProps<{
             {{ $t('Resend verification email') }}
         </Button>
 
-        <TextLink :href="logout()" as="button" class="mx-auto block text-sm">
+        <TextLink
+            :href="logout()"
+            as="button"
+            class="mx-auto block text-sm"
+            @click="handleLogout"
+        >
             {{ $t('Log out') }}
         </TextLink>
     </Form>

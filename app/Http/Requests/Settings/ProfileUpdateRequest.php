@@ -7,12 +7,15 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
+/**
+ * Validates the profile settings form (name and email), lowercasing the email when Fortify is set to.
+ */
 class ProfileUpdateRequest extends FormRequest
 {
     use ProfileValidationRules;
 
     /**
-     * Prepare the data for validation.
+     * Lowercase the email before validation when fortify.lowercase_usernames is on.
      */
     protected function prepareForValidation(): void
     {

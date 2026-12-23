@@ -8,6 +8,10 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { email } from '@/routes/password';
+import { ref } from 'vue';
+import { focusFirstError } from '@/lib/focusFirstError';
+
+const formEl = ref<{ $el: HTMLElement } | null>(null);
 
 defineOptions({
     layout: {
@@ -26,13 +30,18 @@ defineProps<{
 
     <div
         v-if="status"
-        class="mb-4 text-center text-sm font-medium text-green-600"
+        class="mb-4 text-center text-sm font-medium text-success-text"
     >
         {{ status }}
     </div>
 
     <div class="space-y-6">
-        <Form v-bind="email.form()" v-slot="{ errors, processing }">
+        <Form
+            ref="formEl"
+            @error="focusFirstError(formEl?.$el)"
+            v-bind="email.form()"
+            v-slot="{ errors, processing }"
+        >
             <div class="grid gap-2">
                 <Label for="email">{{ $t('Email address') }}</Label>
                 <Input
@@ -42,8 +51,10 @@ defineProps<{
                     autocomplete="off"
                     v-focus
                     placeholder="email@example.com"
+                    :aria-invalid="errors.email ? 'true' : undefined"
+                    :aria-describedby="errors.email ? 'email-error' : undefined"
                 />
-                <InputError :message="errors.email" />
+                <InputError id="email-error" :message="errors.email" />
             </div>
 
             <div class="my-6 flex items-center justify-start">

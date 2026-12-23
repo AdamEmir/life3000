@@ -2,14 +2,16 @@
 import { router, useForm } from '@inertiajs/vue3';
 import { Trash2 } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import ServiceTypeController from '@/actions/App/Modules/Vehicles/Http/Controllers/ServiceTypeController';
 import VehicleScheduleController from '@/actions/App/Modules/Vehicles/Http/Controllers/VehicleScheduleController';
+import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useConfirm } from '@/composables/useConfirm';
+import { focusFirstError } from '@/lib/focusFirstError';
 import type { ServiceType, UpcomingService } from '@/types/vehicles';
 
 /**
@@ -38,7 +40,12 @@ function draft(service: UpcomingService): Draft {
     });
 }
 
-function saveInterval(service: UpcomingService) {
+// One message for the two interval fields: the km error comes first.
+const intervalMessage = (errors: Record<string, string>) =>
+    errors.interval_km ?? errors.interval_months;
+
+function saveInterval(service: UpcomingService, event: Event) {
+    const form = event.currentTarget as HTMLElement;
     const d = draft(service);
     router.put(
         VehicleScheduleController.update.url([
@@ -49,7 +56,10 @@ function saveInterval(service: UpcomingService) {
         {
             preserveScroll: true,
             onSuccess: () => (d.errors = {}),
-            onError: (errors) => (d.errors = errors),
+            onError: (errors) => {
+                d.errors = errors;
+                void focusFirstError(form);
+            },
         },
     );
 }
@@ -95,7 +105,8 @@ watch(toTrack, (id) => {
     trackErrors.value = {};
 });
 
-function track() {
+function track(event: Event) {
+    const form = event.currentTarget as HTMLElement;
     const type = untracked.value.find((t) => String(t.id) === toTrack.value);
 
     if (!type) {
@@ -112,6 +123,7 @@ function track() {
             },
             onError: (errors) => {
                 trackErrors.value = errors;
+                void focusFirstError(form);
             },
         },
     );
@@ -126,11 +138,13 @@ const customTypes = computed(() =>
     props.serviceTypes.filter((t) => t.isCustom),
 );
 const deleteError = ref<string | undefined>();
+const customForm = ref<HTMLElement | null>(null);
 
 function addCustom() {
     custom.submit(ServiceTypeController.store(), {
         preserveScroll: true,
         onSuccess: () => custom.reset(),
+        onError: () => void focusFirstError(customForm.value),
     });
 }
 
@@ -146,7 +160,11 @@ async function removeCustom(type: ServiceType) {
         router.delete(ServiceTypeController.destroy.url(type.id), {
             preserveScroll: true,
             onSuccess: () => (deleteError.value = undefined),
-            onError: (errors) => (deleteError.value = errors.service_type),
+            onError: async (errors) => {
+                deleteError.value = errors.service_type;
+                await nextTick();
+                document.getElementById('custom-delete-error')?.focus();
+            },
         });
     }
 }
@@ -177,7 +195,7 @@ async function removeCustom(type: ServiceType) {
                     </div>
                     <form
                         class="grid grid-cols-[1fr_1fr_auto] items-end gap-2"
-                        @submit.prevent="saveInterval(service)"
+                        @submit.prevent="saveInterval(service, $event)"
                     >
                         <div class="grid gap-1">
                             <Label
@@ -192,6 +210,16 @@ async function removeCustom(type: ServiceType) {
                                 inputmode="numeric"
                                 autocomplete="off"
                                 class="h-11"
+                                :aria-invalid="
+                                    draft(service).errors.interval_km
+                                        ? 'true'
+                                        : undefined
+                                "
+                                :aria-describedby="
+                                    intervalMessage(draft(service).errors)
+                                        ? `interval-${service.serviceTypeId}-error`
+                                        : undefined
+                                "
                             />
                         </div>
                         <div class="grid gap-1">
@@ -207,17 +235,26 @@ async function removeCustom(type: ServiceType) {
                                 inputmode="numeric"
                                 autocomplete="off"
                                 class="h-11"
+                                :aria-invalid="
+                                    draft(service).errors.interval_months &&
+                                    !draft(service).errors.interval_km
+                                        ? 'true'
+                                        : undefined
+                                "
+                                :aria-describedby="
+                                    intervalMessage(draft(service).errors)
+                                        ? `interval-${service.serviceTypeId}-error`
+                                        : undefined
+                                "
                             />
                         </div>
                         <Button type="submit" variant="outline" class="h-11">
                             {{ $t('Save') }}
                         </Button>
                         <InputError
+                            :id="`interval-${service.serviceTypeId}-error`"
                             class="col-span-3"
-                            :message="
-                                draft(service).errors.interval_km ??
-                                draft(service).errors.interval_months
-                            "
+                            :message="intervalMessage(draft(service).errors)"
                         />
                     </form>
                 </li>
@@ -226,7 +263,7 @@ async function removeCustom(type: ServiceType) {
             <form
                 v-if="untracked.length > 0"
                 class="grid grid-cols-2 items-end gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]"
-                @submit.prevent="track"
+                @submit.prevent="track($event)"
             >
                 <div class="col-span-2 grid gap-1 sm:col-span-1">
                     <Label for="track-type">{{
@@ -235,7 +272,7 @@ async function removeCustom(type: ServiceType) {
                     <select
                         id="track-type"
                         v-model="toTrack"
-                        class="h-11 rounded-md border border-input bg-transparent px-3 text-sm dark:bg-input/30"
+                        class="h-11 rounded-lg border border-input bg-transparent px-3 text-sm dark:bg-input/30"
                     >
                         <option value="" disabled>
                             {{ $t('Choose a service') }}
@@ -260,6 +297,14 @@ async function removeCustom(type: ServiceType) {
                         autocomplete="off"
                         class="h-11"
                         :disabled="toTrack === ''"
+                        :aria-invalid="
+                            trackErrors.interval_km ? 'true' : undefined
+                        "
+                        :aria-describedby="
+                            intervalMessage(trackErrors)
+                                ? 'track-interval-error'
+                                : undefined
+                        "
                     />
                 </div>
                 <div class="grid gap-1">
@@ -273,6 +318,17 @@ async function removeCustom(type: ServiceType) {
                         autocomplete="off"
                         class="h-11"
                         :disabled="toTrack === ''"
+                        :aria-invalid="
+                            trackErrors.interval_months &&
+                            !trackErrors.interval_km
+                                ? 'true'
+                                : undefined
+                        "
+                        :aria-describedby="
+                            intervalMessage(trackErrors)
+                                ? 'track-interval-error'
+                                : undefined
+                        "
                     />
                 </div>
                 <Button
@@ -284,10 +340,9 @@ async function removeCustom(type: ServiceType) {
                     {{ $t('Track') }}
                 </Button>
                 <InputError
+                    id="track-interval-error"
                     class="col-span-2 sm:col-span-4"
-                    :message="
-                        trackErrors.interval_km ?? trackErrors.interval_months
-                    "
+                    :message="intervalMessage(trackErrors)"
                 />
             </form>
         </section>
@@ -320,9 +375,17 @@ async function removeCustom(type: ServiceType) {
                     </Button>
                 </li>
             </ul>
-            <InputError :message="deleteError" />
+            <InputError
+                id="custom-delete-error"
+                :message="deleteError"
+                :tabindex="deleteError ? -1 : undefined"
+            />
 
-            <form class="grid gap-3 sm:grid-cols-3" @submit.prevent="addCustom">
+            <form
+                ref="customForm"
+                class="grid gap-3 sm:grid-cols-3"
+                @submit.prevent="addCustom"
+            >
                 <div class="grid gap-1 sm:col-span-3">
                     <Label for="custom-name">{{ $t('Name') }}</Label>
                     <Input
@@ -331,8 +394,15 @@ async function removeCustom(type: ServiceType) {
                         maxlength="60"
                         class="h-11"
                         required
+                        :aria-invalid="custom.errors.name ? 'true' : undefined"
+                        :aria-describedby="
+                            custom.errors.name ? 'custom-name-error' : undefined
+                        "
                     />
-                    <InputError :message="custom.errors.name" />
+                    <InputError
+                        id="custom-name-error"
+                        :message="custom.errors.name"
+                    />
                 </div>
                 <div class="grid gap-1">
                     <Label for="custom-km">{{ $t('Every (km)') }}</Label>
@@ -342,8 +412,21 @@ async function removeCustom(type: ServiceType) {
                         inputmode="numeric"
                         autocomplete="off"
                         class="h-11"
+                        :aria-invalid="
+                            custom.errors.default_interval_km
+                                ? 'true'
+                                : undefined
+                        "
+                        :aria-describedby="
+                            custom.errors.default_interval_km
+                                ? 'custom-km-error'
+                                : undefined
+                        "
                     />
-                    <InputError :message="custom.errors.default_interval_km" />
+                    <InputError
+                        id="custom-km-error"
+                        :message="custom.errors.default_interval_km"
+                    />
                 </div>
                 <div class="grid gap-1">
                     <Label for="custom-months">{{
@@ -355,19 +438,32 @@ async function removeCustom(type: ServiceType) {
                         inputmode="numeric"
                         autocomplete="off"
                         class="h-11"
+                        :aria-invalid="
+                            custom.errors.default_interval_months
+                                ? 'true'
+                                : undefined
+                        "
+                        :aria-describedby="
+                            custom.errors.default_interval_months
+                                ? 'custom-months-error'
+                                : undefined
+                        "
                     />
                     <InputError
+                        id="custom-months-error"
                         :message="custom.errors.default_interval_months"
                     />
                 </div>
-                <Button
-                    type="submit"
-                    variant="outline"
-                    class="h-11 self-end"
-                    :disabled="custom.processing"
-                >
-                    {{ $t('Add a custom service') }}
-                </Button>
+                <FormActions class="sm:col-span-3">
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        class="h-11"
+                        :disabled="custom.processing"
+                    >
+                        {{ $t('Add a custom service') }}
+                    </Button>
+                </FormActions>
             </form>
         </section>
     </div>

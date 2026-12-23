@@ -7,6 +7,7 @@ import OdometerReadingController from '@/actions/App/Modules/Vehicles/Http/Contr
 import VehicleController, {
     index,
 } from '@/actions/App/Modules/Vehicles/Http/Controllers/VehicleController';
+import PhotoButton from '@/components/llm/PhotoButton.vue';
 import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
 import OdometerForm from '@/components/vehicles/OdometerForm.vue';
 import ScheduleManager from '@/components/vehicles/ScheduleManager.vue';
@@ -42,6 +43,8 @@ const props = defineProps<{
     readings: OdometerReading[];
     serviceTypes: ServiceType[];
     today: string;
+    /** Whether an AI provider is configured (receipt scanning). */
+    aiAvailable: boolean;
 }>();
 
 defineOptions({
@@ -60,11 +63,15 @@ const recordOpen = ref(false);
 const editingRecord = ref<ServiceRecord | undefined>();
 const preselect = ref<number[]>([]);
 const recordKey = ref(0);
+// A receipt photo picked with "Scan receipt": the sheet opens a new record and reads it with the AI.
+const receipt = ref<File | undefined>();
+const scanError = ref<string | null>(null);
 const trackedIds = computed(() => props.upcoming.map((s) => s.serviceTypeId));
 
 function logService(serviceTypeIds: number[] = []) {
     editingRecord.value = undefined;
     preselect.value = serviceTypeIds;
+    receipt.value = undefined;
     recordKey.value++;
     recordOpen.value = true;
 }
@@ -72,6 +79,16 @@ function logService(serviceTypeIds: number[] = []) {
 function editRecord(record: ServiceRecord) {
     editingRecord.value = record;
     preselect.value = [];
+    receipt.value = undefined;
+    recordKey.value++;
+    recordOpen.value = true;
+}
+
+function scanReceipt(file: File) {
+    scanError.value = null;
+    editingRecord.value = undefined;
+    preselect.value = [];
+    receipt.value = file;
     recordKey.value++;
     recordOpen.value = true;
 }
@@ -205,10 +222,31 @@ async function deleteReading(reading: OdometerReading) {
                 <h2 id="history-title" class="text-lg font-semibold">
                     {{ $t('Service history') }}
                 </h2>
-                <Button class="h-11 max-md:hidden" @click="logService()">{{
-                    $t('Log service')
-                }}</Button>
+                <div class="flex items-center gap-2 max-md:hidden">
+                    <PhotoButton
+                        v-if="aiAvailable"
+                        id="scan-receipt"
+                        :label="trans('Scan receipt')"
+                        purpose="document"
+                        :aria-describedby="
+                            scanError ? 'scan-receipt-error' : undefined
+                        "
+                        @picked="scanReceipt"
+                        @error="(reason) => (scanError = reason)"
+                    />
+                    <Button class="h-11" @click="logService()">{{
+                        $t('Log service')
+                    }}</Button>
+                </div>
             </div>
+            <p
+                v-if="scanError"
+                id="scan-receipt-error"
+                role="alert"
+                class="text-sm text-destructive-text"
+            >
+                {{ scanError }}
+            </p>
             <ServiceHistory
                 :vehicle-id="vehicle.id"
                 :records="records"
@@ -216,7 +254,7 @@ async function deleteReading(reading: OdometerReading) {
             />
         </section>
 
-        <details v-if="readings.length > 0" class="rounded-xl border">
+        <details v-if="readings.length > 0" class="rounded-2xl border bg-card">
             <summary
                 class="flex min-h-11 cursor-pointer items-center px-3 font-medium"
             >
@@ -252,9 +290,25 @@ async function deleteReading(reading: OdometerReading) {
         </details>
 
         <ThumbZoneAction>
-            <Button class="h-12 w-full text-base" @click="logService()">{{
-                $t('Log service')
-            }}</Button>
+            <div class="flex gap-2">
+                <PhotoButton
+                    v-if="aiAvailable"
+                    id="scan-receipt-mobile"
+                    :label="trans('Scan receipt')"
+                    purpose="document"
+                    class="h-12 rounded-xl bg-background text-base"
+                    :aria-describedby="
+                        scanError ? 'scan-receipt-error' : undefined
+                    "
+                    @picked="scanReceipt"
+                    @error="(reason) => (scanError = reason)"
+                />
+                <Button
+                    class="h-12 flex-1 rounded-xl text-base"
+                    @click="logService()"
+                    >{{ $t('Log service') }}</Button
+                >
+            </div>
         </ThumbZoneAction>
 
         <VehicleSheet
@@ -273,6 +327,7 @@ async function deleteReading(reading: OdometerReading) {
                 :tracked-ids="trackedIds"
                 :record="editingRecord"
                 :preselect="preselect"
+                :receipt="receipt"
                 @saved="recordOpen = false"
             />
         </VehicleSheet>

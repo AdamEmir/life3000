@@ -17,6 +17,7 @@ final readonly class ServiceRecordData
      * @param  float|null  $totalCost  MYR: the stored total, else the sum of item costs, else null
      * @param  string|null  $notes  Free text
      * @param  string  $source  manual or receipt_ai
+     * @param  bool  $hasReceipt  A receipt photo is stored for it
      * @param  list<ServiceRecordItemData>  $items  Services done
      */
     public function __construct(
@@ -27,6 +28,7 @@ final readonly class ServiceRecordData
         public ?float $totalCost,
         public ?string $notes,
         public string $source,
+        public bool $hasReceipt,
         public array $items,
     ) {}
 
@@ -50,6 +52,7 @@ final readonly class ServiceRecordData
             },
             $record->notes,
             $record->source->value,
+            $record->receipt_path !== null,
             $items,
         );
     }

@@ -44,6 +44,12 @@ export default defineConfig({
             ],
         },
     },
+    test: {
+        // Plain-TS logic tests (resources/js/lib); they run in Node, which also proves the modules are SSR-safe.
+        // A future component test can opt into a DOM with a `// @vitest-environment happy-dom` comment.
+        include: ['tests/js/**/*.test.ts'],
+        environment: 'node',
+    },
     lint: {
         ignorePatterns: [
             'vendor/**',

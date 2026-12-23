@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
+import FormActions from '@/components/FormActions.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
@@ -11,12 +12,16 @@ import type { Props as ManagePasskeysProps } from '@/components/ManagePasskeys.v
 import ManagePasskeys from '@/components/ManagePasskeys.vue';
 import type { Props as ManageTwoFactorProps } from '@/components/ManageTwoFactor.vue';
 import ManageTwoFactor from '@/components/ManageTwoFactor.vue';
+import { ref } from 'vue';
+import { focusFirstError } from '@/lib/focusFirstError';
 
 // oxfmt-ignore
 type Props = {
     passwordRules: string;
 } & ManagePasskeysProps &
     ManageTwoFactorProps;
+
+const formEl = ref<{ $el: HTMLElement } | null>(null);
 
 const props = defineProps<Props>();
 
@@ -49,6 +54,8 @@ defineOptions({
         />
 
         <Form
+            ref="formEl"
+            @error="focusFirstError(formEl?.$el)"
             v-bind="SecurityController.update.form()"
             :options="{
                 preserveScroll: true,
@@ -72,8 +79,17 @@ defineOptions({
                     class="mt-1 block w-full"
                     autocomplete="current-password"
                     :placeholder="$t('Current password')"
+                    :aria-invalid="errors.current_password ? 'true' : undefined"
+                    :aria-describedby="
+                        errors.current_password
+                            ? 'current_password-error'
+                            : undefined
+                    "
                 />
-                <InputError :message="errors.current_password" />
+                <InputError
+                    id="current_password-error"
+                    :message="errors.current_password"
+                />
             </div>
 
             <div class="grid gap-2">
@@ -85,8 +101,12 @@ defineOptions({
                     autocomplete="new-password"
                     :placeholder="$t('New password')"
                     :passwordrules="props.passwordRules"
+                    :aria-invalid="errors.password ? 'true' : undefined"
+                    :aria-describedby="
+                        errors.password ? 'password-error' : undefined
+                    "
                 />
-                <InputError :message="errors.password" />
+                <InputError id="password-error" :message="errors.password" />
             </div>
 
             <div class="grid gap-2">
@@ -100,18 +120,29 @@ defineOptions({
                     autocomplete="new-password"
                     :placeholder="$t('Confirm password')"
                     :passwordrules="props.passwordRules"
+                    :aria-invalid="
+                        errors.password_confirmation ? 'true' : undefined
+                    "
+                    :aria-describedby="
+                        errors.password_confirmation
+                            ? 'password_confirmation-error'
+                            : undefined
+                    "
                 />
-                <InputError :message="errors.password_confirmation" />
+                <InputError
+                    id="password_confirmation-error"
+                    :message="errors.password_confirmation"
+                />
             </div>
 
-            <div class="flex items-center gap-4">
+            <FormActions>
                 <Button
                     :disabled="processing"
                     data-test="update-password-button"
                 >
                     {{ $t('Save') }}
                 </Button>
-            </div>
+            </FormActions>
         </Form>
     </div>
 

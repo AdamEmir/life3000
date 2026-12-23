@@ -4,12 +4,14 @@ import { Trash2 } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, nextTick, ref } from 'vue';
 import SavedFoodController from '@/actions/App/Modules/Nutrition/Http/Controllers/SavedFoodController';
+import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import VehicleSheet from '@/components/vehicles/VehicleSheet.vue';
 import { useConfirm } from '@/composables/useConfirm';
+import { focusFirstError } from '@/lib/focusFirstError';
 import { formatKcal, formatQuantity } from '@/lib/nutrition';
 import type { SavedFood } from '@/types/nutrition';
 
@@ -49,6 +51,7 @@ const blank = () => ({
 const adding = useForm(blank());
 const editing = useForm(blank());
 const editingId = ref<number | null>(null);
+const addForm = ref<HTMLElement | null>(null);
 
 function serving(food: SavedFood): string {
     const size = [
@@ -86,6 +89,10 @@ function saveEdit() {
     editing.submit(SavedFoodController.update(editingId.value), {
         preserveScroll: true,
         onSuccess: () => (editingId.value = null),
+        onError: () =>
+            void focusFirstError(
+                document.getElementById(`saved-edit-${editingId.value}-form`),
+            ),
     });
 }
 
@@ -93,6 +100,7 @@ function add() {
     adding.submit(SavedFoodController.store(), {
         preserveScroll: true,
         onSuccess: () => adding.reset(),
+        onError: () => void focusFirstError(addForm.value),
     });
 }
 
@@ -128,6 +136,7 @@ async function remove(food: SavedFood) {
                 <li v-for="food in savedFoods" :key="food.id" class="p-2 pl-3">
                     <form
                         v-if="editingId === food.id"
+                        :id="`saved-edit-${food.id}-form`"
                         class="grid grid-cols-2 gap-2 py-1 sm:grid-cols-3"
                         @submit.prevent="saveEdit"
                     >
@@ -154,17 +163,23 @@ async function remove(food: SavedFood) {
                                 :required="
                                     field.key === 'name' || field.key === 'kcal'
                                 "
+                                :aria-invalid="
+                                    editing.errors[field.key]
+                                        ? 'true'
+                                        : undefined
+                                "
+                                :aria-describedby="
+                                    editing.errors[field.key]
+                                        ? `saved-edit-${food.id}-${field.key}-error`
+                                        : undefined
+                                "
                             />
-                            <InputError :message="editing.errors[field.key]" />
+                            <InputError
+                                :id="`saved-edit-${food.id}-${field.key}-error`"
+                                :message="editing.errors[field.key]"
+                            />
                         </div>
-                        <div class="col-span-2 flex gap-2 sm:col-span-3">
-                            <Button
-                                type="submit"
-                                class="h-11"
-                                :disabled="editing.processing"
-                            >
-                                {{ $t('Save') }}
-                            </Button>
+                        <FormActions class="col-span-2 sm:col-span-3">
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -173,7 +188,14 @@ async function remove(food: SavedFood) {
                             >
                                 {{ $t('Cancel') }}
                             </Button>
-                        </div>
+                            <Button
+                                type="submit"
+                                class="h-11"
+                                :disabled="editing.processing"
+                            >
+                                {{ $t('Save') }}
+                            </Button>
+                        </FormActions>
                     </form>
 
                     <div v-else class="flex items-center gap-2">
@@ -216,6 +238,7 @@ async function remove(food: SavedFood) {
                     {{ $t('Add a food') }}
                 </h3>
                 <form
+                    ref="addForm"
                     class="grid grid-cols-2 gap-2 sm:grid-cols-3"
                     @submit.prevent="add"
                 >
@@ -242,17 +265,30 @@ async function remove(food: SavedFood) {
                             :required="
                                 field.key === 'name' || field.key === 'kcal'
                             "
+                            :aria-invalid="
+                                adding.errors[field.key] ? 'true' : undefined
+                            "
+                            :aria-describedby="
+                                adding.errors[field.key]
+                                    ? `saved-add-${field.key}-error`
+                                    : undefined
+                            "
                         />
-                        <InputError :message="adding.errors[field.key]" />
+                        <InputError
+                            :id="`saved-add-${field.key}-error`"
+                            :message="adding.errors[field.key]"
+                        />
                     </div>
-                    <Button
-                        type="submit"
-                        variant="outline"
-                        class="col-span-2 h-11 sm:col-span-1 sm:col-start-3"
-                        :disabled="adding.processing"
-                    >
-                        {{ $t('Add to My foods') }}
-                    </Button>
+                    <FormActions class="col-span-2 sm:col-span-3">
+                        <Button
+                            type="submit"
+                            variant="outline"
+                            class="h-11"
+                            :disabled="adding.processing"
+                        >
+                            {{ $t('Add to My foods') }}
+                        </Button>
+                    </FormActions>
                 </form>
             </section>
         </div>

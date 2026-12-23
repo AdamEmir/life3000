@@ -1,7 +1,9 @@
+import type { FoodReasoning } from '@/types/llm';
+
 /** Which meal of the day (App\Modules\Nutrition\Enums\MealType). */
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 
-/** Where a meal came from (App\Modules\Nutrition\Enums\MealSource); M4 writes only manual. */
+/** Where a meal came from (App\Modules\Nutrition\Enums\MealSource): typed in, or an AI estimate of text or a photo. */
 export type MealSource = 'manual' | 'text_ai' | 'photo_ai';
 
 /** As serialised by App\Modules\Nutrition\Data\NutritionTotals. Grams have 1 decimal. */
@@ -42,6 +44,10 @@ export type MealItem = {
     proteinG: number;
     carbsG: number;
     fatG: number;
+    /** The model's confidence from 0 to 1; null when not from an AI estimate. */
+    aiConfidence: number | null;
+    /** The AI's portion and per-number notes; null when there are none. */
+    aiReasoning: FoodReasoning | null;
 };
 
 /** As serialised by App\Modules\Nutrition\Data\MealData. */
@@ -52,6 +58,8 @@ export type Meal = {
     mealType: MealType;
     source: MealSource;
     notes: string | null;
+    /** Whether the meal has a photo (served by MealPhotoController.show). */
+    hasPhoto: boolean;
     items: MealItem[];
     totals: NutritionTotals;
 };
@@ -77,4 +85,34 @@ export type FoodDraft = {
     protein_g: string;
     carbs_g: string;
     fat_g: string;
+    /** The AI estimate's confidence from 0 to 1 as a string; '' or absent when typed in. */
+    ai_confidence?: string;
+    /** The AI's notes on this row's numbers; null or absent when there are none (or the row was retyped). */
+    ai_reasoning?: FoodReasoning | null;
+    /** Where the row's numbers came from: the AI estimate or the user's own foods and history; client-only. */
+    origin?: 'ai' | 'yours';
 };
+
+/** As serialised by App\Modules\Nutrition\Data\PastFoodData; kcal and macros are totals for the quantity eaten. */
+export type PastFood = {
+    name: string;
+    quantity: number;
+    unit: string | null;
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+};
+
+/** A distinct food from the history, as last logged, with how often it was logged. */
+export type HistoryFood = { food: PastFood; uses: number };
+
+/** A meal logged again and again: the latest meal's foods and how many times in the last 30 days. */
+export type UsualMeal = { foods: PastFood[]; kcal: number; times: number };
+
+export type UsualMeals = Record<MealType, UsualMeal[]>;
+
+/** One entry of the describe box's suggestion list. */
+export type Suggestion =
+    | { kind: 'saved'; food: SavedFood }
+    | { kind: 'past'; food: PastFood };

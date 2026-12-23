@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Form, Head, usePage } from '@inertiajs/vue3';
 import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/DeleteUser.vue';
+import FormActions from '@/components/FormActions.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
+import { focusFirstError } from '@/lib/focusFirstError';
+
+const formEl = ref<{ $el: HTMLElement } | null>(null);
 
 defineOptions({
     layout: {
@@ -40,6 +44,8 @@ const user = computed(() => page.props.auth.user);
         />
 
         <Form
+            ref="formEl"
+            @error="focusFirstError(formEl?.$el)"
             v-bind="ProfileController.update.form()"
             class="space-y-6"
             v-slot="{ errors, processing }"
@@ -54,8 +60,14 @@ const user = computed(() => page.props.auth.user);
                     required
                     autocomplete="name"
                     :placeholder="$t('Full name')"
+                    :aria-invalid="errors.name ? 'true' : undefined"
+                    :aria-describedby="errors.name ? 'name-error' : undefined"
                 />
-                <InputError class="mt-2" :message="errors.name" />
+                <InputError
+                    id="name-error"
+                    class="mt-2"
+                    :message="errors.name"
+                />
             </div>
 
             <div class="grid gap-2">
@@ -69,8 +81,14 @@ const user = computed(() => page.props.auth.user);
                     required
                     autocomplete="username"
                     :placeholder="$t('Email address')"
+                    :aria-invalid="errors.email ? 'true' : undefined"
+                    :aria-describedby="errors.email ? 'email-error' : undefined"
                 />
-                <InputError class="mt-2" :message="errors.email" />
+                <InputError
+                    id="email-error"
+                    class="mt-2"
+                    :message="errors.email"
+                />
             </div>
 
             <div v-if="page.props.mustVerifyEmail && !user.emailVerifiedAt">
@@ -89,7 +107,7 @@ const user = computed(() => page.props.auth.user);
 
                 <div
                     v-if="page.props.status === 'verification-link-sent'"
-                    class="mt-2 text-sm font-medium text-green-600"
+                    class="mt-2 text-sm font-medium text-success-text"
                 >
                     {{
                         $t(
@@ -99,13 +117,13 @@ const user = computed(() => page.props.auth.user);
                 </div>
             </div>
 
-            <div class="flex items-center gap-4">
+            <FormActions>
                 <Button
                     :disabled="processing"
                     data-test="update-profile-button"
                     >{{ $t('Save') }}</Button
                 >
-            </div>
+            </FormActions>
         </Form>
     </div>
 

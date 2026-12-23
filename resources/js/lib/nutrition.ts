@@ -1,4 +1,10 @@
-import type { FoodDraft, MealType, SavedFood } from '@/types/nutrition';
+import type { FoodEstimate } from '@/types/llm';
+import type {
+    FoodDraft,
+    MealType,
+    PastFood,
+    SavedFood,
+} from '@/types/nutrition';
 
 /** The meal types in their order within a day (MealType::rank). */
 export const MEAL_TYPES: readonly MealType[] = [
@@ -50,11 +56,12 @@ export function blankFood(): FoodDraft {
     };
 }
 
-const round = (value: number, places: number) => {
+/** A number rounded half up to `places` decimals (round(2.345, 1) is 2.3, round(0.25, 1) is 0.3). */
+export function round(value: number, places: number): number {
     const factor = 10 ** places;
 
     return Math.round(value * factor) / factor;
-};
+}
 
 /**
  * A food row from a saved food: `servings` servings of it. Quantity is servings × the serving size (2 dp), kcal is
@@ -69,21 +76,90 @@ export function foodFromSaved(food: SavedFood, servings: number): FoodDraft {
         protein_g: String(round(servings * food.proteinG, 1)),
         carbs_g: String(round(servings * food.carbsG, 1)),
         fat_g: String(round(servings * food.fatG, 1)),
+        origin: 'yours',
     };
 }
 
+/** A food row from a past meal's food, whose numbers are already totals for the quantity eaten. */
+export function foodFromPast(food: PastFood): FoodDraft {
+    return {
+        name: food.name,
+        quantity: String(round(food.quantity, 2)),
+        unit: food.unit ?? '',
+        kcal: String(Math.round(food.kcal)),
+        protein_g: String(round(food.proteinG, 1)),
+        carbs_g: String(round(food.carbsG, 1)),
+        fat_g: String(round(food.fatG, 1)),
+        origin: 'yours',
+    };
+}
+
+/** A food row as posted: without the client-only `origin`. */
+export function toPostedFood(food: FoodDraft): Omit<FoodDraft, 'origin'> {
+    const { origin: _origin, ...posted } = food;
+
+    return posted;
+}
+
+/** Below this AI confidence a food row is marked "Check this". */
+export const LOW_CONFIDENCE = 0.6;
+
 /**
- * Kcal as typed, read the way the server reads it (App\Support\NumberInput::integer): "1,200", "1.200" and
- * "1 200" are 1200; anything that is not a whole number is null.
+ * A food row from an AI estimate: its numbers as strings (kcal whole, grams 1 dp, quantity 2 dp, as the server
+ * clamped them), unit '' when none, its confidence kept in ai_confidence ('' when the model gave none) and its notes
+ * in ai_reasoning.
+ */
+export function foodFromEstimate(food: FoodEstimate): FoodDraft {
+    return {
+        name: food.name,
+        quantity: String(round(food.quantity, 2)),
+        unit: food.unit ?? '',
+        kcal: String(Math.round(food.kcal)),
+        protein_g: String(round(food.proteinG, 1)),
+        carbs_g: String(round(food.carbsG, 1)),
+        fat_g: String(round(food.fatG, 1)),
+        ai_confidence: food.confidence === null ? '' : String(food.confidence),
+        ai_reasoning: food.reasoning,
+        origin: 'ai',
+    };
+}
+
+/** Whether a row's AI confidence is set and below LOW_CONFIDENCE. */
+export function isLowConfidence(food: FoodDraft): boolean {
+    const confidence = food.ai_confidence ?? '';
+
+    return confidence !== '' && Number(confidence) < LOW_CONFIDENCE;
+}
+
+/**
+ * Kcal as typed, read the way the server reads it (App\Support\NumberInput::integer, then the integer rule): "1,200",
+ * "1.200" and "1 200" are 1200; anything that is not a whole number is null, and so is a leading zero ("0,500",
+ * "007"), which the server refuses too.
  */
 export function parseKcal(text: string): number | null {
     let value = text.trim();
 
-    if (/^\d{1,3}([.,\s]\d{3})+$/u.test(value)) {
+    if (/^[1-9]\d{0,2}([.,\s]\d{3})+$/u.test(value)) {
         value = value.replace(/[.,\s]/gu, '');
     }
 
-    return /^\d+$/.test(value) ? Number(value) : null;
+    return /^(0|[1-9]\d*)$/.test(value) ? Number(value) : null;
+}
+
+/**
+ * A decimal as typed, read the way the server reads it (App\Support\NumberInput::decimal): "1,250.50" is
+ * thousands (1250.5) and "180,50" a decimal comma (180.5); anything that is not a plain decimal is null.
+ */
+export function parseDecimal(text: string): number | null {
+    let value = text.trim();
+
+    if (/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(value)) {
+        value = value.replace(/,/g, '');
+    } else if (/^\d+,\d{1,2}$/.test(value)) {
+        value = value.replace(',', '.');
+    }
+
+    return /^\d+(\.\d+)?$/.test(value) ? Number(value) : null;
 }
 
 /** Whole kcal, grouped in the user's locale ("1,130"). */

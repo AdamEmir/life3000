@@ -122,7 +122,7 @@ function pulseLatest(measuredOn: string) {
         <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div
                 ref="latestCard"
-                class="relative rounded-xl border bg-card p-3 [view-transition-name:latest-weight]"
+                class="relative rounded-2xl border bg-card p-3 [view-transition-name:latest-weight]"
                 data-latest-card
             >
                 <dt class="text-sm text-muted-foreground">
@@ -137,13 +137,13 @@ function pulseLatest(measuredOn: string) {
                     {{ formatDate(latest.date, locale) }}
                 </dd>
             </div>
-            <div class="rounded-xl border p-3">
+            <div class="rounded-2xl border bg-card p-3">
                 <dt class="text-sm text-muted-foreground">
                     {{ $t('Change in range') }}
                 </dt>
                 <dd class="text-xl font-semibold">{{ changeText }}</dd>
             </div>
-            <div v-if="goalKg !== null" class="rounded-xl border p-3">
+            <div v-if="goalKg !== null" class="rounded-2xl border bg-card p-3">
                 <dt class="text-sm text-muted-foreground">{{ $t('Goal') }}</dt>
                 <dd class="text-xl font-semibold">
                     {{ formatKg(goalKg, locale) }} kg
@@ -170,7 +170,7 @@ function pulseLatest(measuredOn: string) {
                         :aria-current="
                             item.value === range ? 'true' : undefined
                         "
-                        class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=true]:bg-primary aria-[current=true]:text-primary-foreground"
+                        class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-[current=true]:bg-primary aria-[current=true]:text-primary-foreground dark:aria-[current=true]:ring-1 dark:aria-[current=true]:ring-ring dark:aria-[current=true]:ring-inset"
                         @start="rangeLoading = true"
                         @finish="rangeLoading = false"
                     >
@@ -194,7 +194,10 @@ function pulseLatest(measuredOn: string) {
         />
 
         <ThumbZoneAction :visible="!logFormVisible">
-            <Button class="h-12 w-full text-base" @click="focusLogForm">
+            <Button
+                class="h-12 w-full rounded-xl text-base"
+                @click="focusLogForm"
+            >
                 {{ $t('Log weight') }}
             </Button>
         </ThumbZoneAction>

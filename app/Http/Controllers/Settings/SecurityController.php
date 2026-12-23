@@ -11,10 +11,15 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Features;
 
+/**
+ * Settings page for password, two-factor authentication and passkeys, and the password change endpoint.
+ */
 class SecurityController extends Controller
 {
     /**
-     * Show the user's security settings page.
+     * Show the security settings page: passkeys, password rules and, when enabled, the two-factor state.
+     *
+     * An unconfirmed two-factor setup from an earlier visit is turned off before the state is read.
      */
     public function edit(TwoFactorAuthenticationRequest $request): Response
     {
@@ -51,7 +56,7 @@ class SecurityController extends Controller
     }
 
     /**
-     * Update the user's password.
+     * Change the user's password after checking the current one.
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {

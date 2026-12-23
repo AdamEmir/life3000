@@ -45,6 +45,8 @@ export type OdometerReading = { id: number; readOn: string; km: number };
 export type ServiceType = {
     id: number;
     name: string;
+    /** Catalogue key (e.g. engine_oil); null for the user's own type. */
+    key: string | null;
     isCustom: boolean;
     defaultIntervalKm: number | null;
     defaultIntervalMonths: number | null;
@@ -67,6 +69,8 @@ export type ServiceRecord = {
     totalCost: number | null;
     notes: string | null;
     source: 'manual' | 'receipt_ai';
+    /** A receipt photo is stored for it. */
+    hasReceipt: boolean;
     items: ServiceRecordItem[];
 };
 

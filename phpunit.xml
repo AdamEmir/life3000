@@ -32,5 +32,42 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="OLLAMA_BASE_URL" value="" force="true"/>
+        <env name="OLLAMA_USERNAME" value="" force="true"/>
+        <env name="OLLAMA_PASSWORD" value="" force="true"/>
+        <env name="OLLAMA_MODEL" value="" force="true"/>
+        <env name="OLLAMA_TIMEOUT_MS" value="" force="true"/>
+        <env name="LLM_DRIVER" value="" force="true"/>
+        <env name="LLM_FAKE_DELAY_MS" value="0" force="true"/>
+        <env name="LLM_MAX_TOKENS" value="" force="true"/>
+        <env name="LLM_MODEL_MEAL_TEXT" value="" force="true"/>
+        <env name="LLM_MODEL_MEAL_PHOTO" value="" force="true"/>
+        <env name="LLM_MODEL_SERVICE_RECEIPT" value="" force="true"/>
+        <env name="LLM_MODEL_INSIGHTS" value="" force="true"/>
+        <env name="LLM_MODEL_CHAT" value="" force="true"/>
+        <env name="LLM_PHOTO_DISK" value="" force="true"/>
+        <env name="VAPID_SUBJECT" value="" force="true"/>
+        <env name="VAPID_PUBLIC_KEY" value="" force="true"/>
+        <env name="VAPID_PRIVATE_KEY" value="" force="true"/>
+        <env name="VAPID_PEM_FILE" value="" force="true"/>
+        <!-- Laravel reads $_SERVER before $_ENV; a shell-exported OLLAMA_* must never reach tests -->
+        <server name="OLLAMA_BASE_URL" value=""/>
+        <server name="OLLAMA_USERNAME" value=""/>
+        <server name="OLLAMA_PASSWORD" value=""/>
+        <server name="OLLAMA_MODEL" value=""/>
+        <server name="OLLAMA_TIMEOUT_MS" value=""/>
+        <server name="LLM_DRIVER" value=""/>
+        <server name="LLM_FAKE_DELAY_MS" value="0"/>
+        <server name="LLM_MAX_TOKENS" value=""/>
+        <server name="LLM_MODEL_MEAL_TEXT" value=""/>
+        <server name="LLM_MODEL_MEAL_PHOTO" value=""/>
+        <server name="LLM_MODEL_SERVICE_RECEIPT" value=""/>
+        <server name="LLM_MODEL_INSIGHTS" value=""/>
+        <server name="LLM_MODEL_CHAT" value=""/>
+        <server name="LLM_PHOTO_DISK" value=""/>
+        <server name="VAPID_SUBJECT" value=""/>
+        <server name="VAPID_PUBLIC_KEY" value=""/>
+        <server name="VAPID_PRIVATE_KEY" value=""/>
+        <server name="VAPID_PEM_FILE" value=""/>
     </php>
 </phpunit>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
-import { computed, useTemplateRef } from 'vue';
+import { computed, useTemplateRef, ref } from 'vue';
 import PreferencesController from '@/actions/App/Http/Controllers/Settings/PreferencesController';
+import FormActions from '@/components/FormActions.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import SaveButton from '@/components/SaveButton.vue';
@@ -16,6 +17,9 @@ import {
 import { pulse } from '@/composables/usePulse';
 import { useSaveState } from '@/composables/useSaveState';
 import { edit } from '@/routes/preferences';
+import { focusFirstError } from '@/lib/focusFirstError';
+
+const formEl = ref<{ $el: HTMLElement } | null>(null);
 
 const props = defineProps<{
     preferences: {
@@ -77,6 +81,8 @@ function onSaved() {
         />
 
         <Form
+            ref="formEl"
+            @error="focusFirstError(formEl?.$el)"
             v-bind="PreferencesController.update.form()"
             :options="{ preserveScroll: true }"
             class="space-y-6"
@@ -88,7 +94,14 @@ function onSaved() {
             <div class="grid gap-2">
                 <Label for="locale">{{ $t('Language') }}</Label>
                 <Select name="locale" :default-value="preferences.locale">
-                    <SelectTrigger id="locale" class="w-full">
+                    <SelectTrigger
+                        id="locale"
+                        class="w-full"
+                        :aria-invalid="errors.locale ? 'true' : undefined"
+                        :aria-describedby="
+                            errors.locale ? 'locale-error' : undefined
+                        "
+                    >
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -101,13 +114,20 @@ function onSaved() {
                         </SelectItem>
                     </SelectContent>
                 </Select>
-                <InputError :message="errors.locale" />
+                <InputError id="locale-error" :message="errors.locale" />
             </div>
 
             <div class="grid gap-2">
                 <Label for="timezone">{{ $t('Time zone') }}</Label>
                 <Select name="timezone" :default-value="preferences.timezone">
-                    <SelectTrigger id="timezone" class="w-full">
+                    <SelectTrigger
+                        id="timezone"
+                        class="w-full"
+                        :aria-invalid="errors.timezone ? 'true' : undefined"
+                        :aria-describedby="
+                            errors.timezone ? 'timezone-error' : undefined
+                        "
+                    >
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent class="max-h-72">
@@ -120,16 +140,16 @@ function onSaved() {
                         </SelectItem>
                     </SelectContent>
                 </Select>
-                <InputError :message="errors.timezone" />
+                <InputError id="timezone-error" :message="errors.timezone" />
             </div>
 
-            <div class="flex items-center gap-4">
+            <FormActions>
                 <SaveButton
                     :state="save.state.value"
                     :disabled="processing"
                     data-test="update-preferences-button"
                 />
-            </div>
+            </FormActions>
         </Form>
     </div>
 </template>

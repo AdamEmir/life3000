@@ -63,7 +63,7 @@ function onCloseAutoFocus(event: Event) {
             :class="[
                 'max-h-[90dvh] overflow-y-auto',
                 mobile &&
-                    'shadow-[0_3rem_0_0_var(--background),0_10px_15px_-3px_rgb(0_0_0/0.1)]',
+                    'shadow-[0_3rem_0_0_var(--popover),0_10px_15px_-3px_rgb(0_0_0/0.1)]',
             ]"
             overlay-class="bg-black/50 backdrop-blur-[3px]"
             :style="sheetStyle"

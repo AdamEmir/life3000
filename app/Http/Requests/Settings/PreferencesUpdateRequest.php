@@ -7,6 +7,9 @@ use App\Support\TimeZoneName;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Validates the language and time zone settings form.
+ */
 class PreferencesUpdateRequest extends FormRequest
 {
     /**

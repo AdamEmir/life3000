@@ -3,13 +3,17 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { Pencil, Trash2 } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
+import ServiceReceiptController from '@/actions/App/Modules/Vehicles/Http/Controllers/ServiceReceiptController';
 import ServiceRecordController from '@/actions/App/Modules/Vehicles/Http/Controllers/ServiceRecordController';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/composables/useConfirm';
 import { formatDate, formatKm, formatMoney } from '@/lib/format';
 import type { Paginated, ServiceRecord } from '@/types/vehicles';
 
-/** A car's visits, newest first: tap or the pencil edits, the bin deletes after a confirm. */
+/**
+ * A car's visits, newest first: tap or the pencil edits, the bin deletes after a confirm. A visit with a receipt photo
+ * links to it (a new tab).
+ */
 const props = defineProps<{
     vehicleId: number;
     records: Paginated<ServiceRecord>;
@@ -51,12 +55,12 @@ async function remove(record: ServiceRecord) {
     >
         {{ $t('No services logged yet.') }}
     </p>
-    <ul v-else class="divide-y rounded-xl border">
+    <ul v-else class="divide-y rounded-2xl border bg-card">
         <li
             v-for="record in records.data"
             :key="record.id"
             :data-record-id="record.id"
-            class="flex cursor-pointer items-center gap-2 bg-background p-3 first:rounded-t-xl last:rounded-b-xl hover:bg-accent/50"
+            class="flex cursor-pointer items-center gap-2 bg-card p-3 first:rounded-t-2xl last:rounded-b-2xl hover:bg-accent/50"
             @click="onRowClick(record, $event)"
         >
             <div class="min-w-0 flex-1">
@@ -79,6 +83,22 @@ async function remove(record: ServiceRecord) {
                     }}</span>
                 </p>
             </div>
+            <a
+                v-if="record.hasReceipt"
+                :href="
+                    ServiceReceiptController.show.url([vehicleId, record.id])
+                "
+                target="_blank"
+                rel="noopener"
+                class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-link underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                data-receipt-link
+            >
+                {{ $t('View receipt') }}
+                <span class="sr-only">{{ $t('(opens in a new tab)') }}</span>
+                <span class="sr-only">
+                    {{ formatDate(record.servicedOn, locale) }}</span
+                >
+            </a>
             <Button
                 variant="ghost"
                 size="icon"
