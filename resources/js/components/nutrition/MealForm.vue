@@ -651,14 +651,15 @@ async function destroy() {
 
         <FormActions class="border-t pt-4">
             <template v-if="meal" #destructive>
+                <!-- On phones only the bin shows, so Delete fits on the row with Cancel and Save; the name stays "Delete meal". -->
                 <Button
                     type="button"
                     variant="ghost"
-                    class="h-11 text-destructive-text hover:text-destructive-text"
+                    class="h-11 text-destructive-text hover:text-destructive-text max-sm:w-11 max-sm:px-0"
                     @click="destroy"
                 >
                     <Trash2 aria-hidden="true" />
-                    {{ $t('Delete meal') }}
+                    <span class="max-sm:sr-only">{{ $t('Delete meal') }}</span>
                 </Button>
             </template>
             <Button
