@@ -14,6 +14,7 @@ for how releases are made.
 
 ### Changed
 
+- Edit meal no longer shows the "What did you eat?" box: change the foods by hand or with Fix with AI.
 - AI meal estimates know Malaysian food, drinks and chain menus, give foods their proper name ("McDonald's
   Prosperity Burger (beef)", not the words typed), split a set meal into its parts, and explain each number from the
   food itself ("Bun about 180 kcal, beef patty 240…") instead of from an earlier estimate.
