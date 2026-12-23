@@ -6,7 +6,11 @@ jobs:
     quality:
       runs-on: ubuntu-latest
       steps:
+        - name: Get the code
+          uses: actions/checkout@v7
         - name: Say hello
-          run: echo "Hellow from GitHub Actions"
+          run: echo "Hello from GitHub Actions"
         - name: Show the machine
           run: whoami && pwd && ls
+        - name : What tools are here?
+          run: php -v && node -v && composer --version
