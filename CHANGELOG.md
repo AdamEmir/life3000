@@ -6,7 +6,10 @@ for how releases are made.
 
 ## [Unreleased]
 
-Milestone M5 (AI logging), Milestone M6 (Reminders) and Milestone M7 (Insights).
+## [0.4.0] - 2026-12-23
+
+Milestone M5 (AI logging), Milestone M6 (Reminders) and Milestone M7 (Insights), plus a pass on how logging food
+feels and Bahasa Melayu for all of it.
 
 ### Added
 
@@ -40,6 +43,18 @@ Milestone M5 (AI logging), Milestone M6 (Reminders) and Milestone M7 (Insights).
 ### Changed
 
 - New navy and mauve palette, softer dark mode and rounded controls.
+- "Log food" starts small: tap one of your usual meals for that meal type ("Eat these again", from the last 30 days)
+  and Save, or type and pick from My foods and foods you logged before. Each food is a compact line with a ⋯ menu,
+  and Save shows the meal's total.
+- Submit buttons sit on the right of their form, with Cancel beside them and Delete on the left. The sign-in pages
+  and the phone's floating "Log food" button stay full width.
+- The keyboard focus ring is clearer, in light and dark mode.
+- The AI gets up to 120 s to answer, instead of 60 s, so a slow weekly insight or chat answer still arrives.
+- Every screen added since v0.3.0 is in Bahasa Melayu.
+
+### Fixed
+
+- On a phone, Delete meal stays on the same row as Cancel and Save (as an icon, still named "Delete meal").
 
 ## [0.3.0] - 2026-12-22
 
@@ -125,7 +140,8 @@ The first development release, covering milestones M1–M2.
 - `TRUSTED_PROXIES` setting so HTTPS is detected behind a proxy.
 - The test suite refuses to run against any database whose name doesn't end in `_test`.
 
-[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.3.0...develop
+[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.4.0...develop
+[0.4.0]: https://github.com/AdamEmir/life3000/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/AdamEmir/life3000/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AdamEmir/life3000/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/AdamEmir/life3000/compare/v0.1.0...v0.1.1
