@@ -125,9 +125,11 @@ async function deleteJob(job: FailedJob) {
 
             <p class="text-sm" role="status">
                 {{
-                    $t(':count failed jobs', {
-                        count: String(health.failedJobs),
-                    })
+                    $tChoice(
+                        ':count failed job|:count failed jobs',
+                        health.failedJobs,
+                        { count: String(health.failedJobs) },
+                    )
                 }}
             </p>
 

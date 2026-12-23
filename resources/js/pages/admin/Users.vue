@@ -133,7 +133,11 @@ function linkLabel(label: string): string {
         </div>
 
         <p class="text-sm" role="status">
-            {{ $t(':count users', { count: String(users.total) }) }}
+            {{
+                $tChoice(':count user|:count users', users.total, {
+                    count: String(users.total),
+                })
+            }}
         </p>
 
         <p
