@@ -149,3 +149,15 @@ it('does not authenticate a disabled user by their remember-me cookie', function
 
     assertGuest();
 });
+
+it('rehashes an outdated password hash on login', function () {
+    $user = User::factory()->create();
+    $old = $user->password;
+    Hash::setRounds(6);
+
+    post('/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasNoErrors();
+
+    expect($user->refresh()->password)->not->toBe($old)
+        ->and(Hash::check('password', $user->password))->toBeTrue()
+        ->and(Hash::needsRehash($user->password))->toBeFalse();
+});

@@ -136,6 +136,14 @@ final class AiSettings
     }
 
     /**
+     * Whether .env names an AI driver, whatever an admin switched on or off since.
+     */
+    public function envDriverSet(): bool
+    {
+        return $this->env()['enabled'] !== null;
+    }
+
+    /**
      * Every setting with the value in effect, its source and the .env value under it.
      *
      * @return list<AiSettingData>

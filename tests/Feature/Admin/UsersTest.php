@@ -4,6 +4,7 @@ use App\Models\User;
 use App\Modules\Llm\Models\LlmRequest;
 use App\Modules\Nutrition\Models\Meal;
 use App\Modules\Nutrition\Models\MealItem;
+use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -25,7 +26,7 @@ it('lists users newest first with their counts', function () {
     }
     LlmRequest::factory()->create(['user_id' => $new->id])->forceFill(['created_at' => now()->subDays(31)])->save();
 
-    actingAs($this->admin)->get('/admin/users')->assertOk()->assertInertia(fn (Assert $page) => $page
+    actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/users')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/Users')
         ->where('users.data.0.name', 'Boss')
         ->where('users.data.1.name', 'New')
@@ -41,7 +42,7 @@ it('does not run a query per user', function () {
     User::factory()->count(10)->create();
 
     DB::enableQueryLog();
-    actingAs($this->admin)->get('/admin/users')->assertOk();
+    actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/users')->assertOk();
     $users = collect(DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'meals') || str_contains($q['query'], 'llm_requests'));
     DB::disableQueryLog();
 
@@ -52,7 +53,7 @@ it('searches literally', function () {
     User::factory()->create(['name' => '50% Ali', 'email' => 'ali@example.test']);
     User::factory()->create(['name' => 'Abu', 'email' => 'abu@example.test']);
 
-    $names = fn (string $search) => actingAs($this->admin)->get('/admin/users?search='.urlencode($search))
+    $names = fn (string $search) => actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/users?search='.urlencode($search))
         ->viewData('page')['props']['users']['data'];
 
     expect(collect($names('50%'))->pluck('name')->all())->toBe(['50% Ali'])
@@ -64,11 +65,11 @@ it('searches literally', function () {
 it('pages 25 at a time', function () {
     User::factory()->count(30)->create();
 
-    actingAs($this->admin)->get('/admin/users')->assertInertia(fn (Assert $page) => $page
+    actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/users')->assertInertia(fn (Assert $page) => $page
         ->has('users.data', 25)
         ->where('users.total', 31));
 
-    actingAs($this->admin)->get('/admin/users?page=2')->assertInertia(fn (Assert $page) => $page
+    actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/users?page=2')->assertInertia(fn (Assert $page) => $page
         ->has('users.data', 6));
 });
 
@@ -109,7 +110,7 @@ it('never shows a user content', function () {
     $meal = Meal::factory()->create();
     MealItem::factory()->create(['meal_id' => $meal->id, 'name' => 'SECRET-FOOD']);
 
-    $json = actingAs($this->admin)->get('/admin/users')->assertOk()->viewData('page');
+    $json = actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/users')->assertOk()->viewData('page');
 
     expect(json_encode($json['props']))->not->toContain('SECRET-FOOD')
         ->and(json_encode($json['props']))->not->toContain('password');
@@ -123,4 +124,13 @@ it('answers 404 to a non-admin', function () {
     actingAs($user)->withSession($this->confirmed)->post("/admin/users/{$target->id}/disable")->assertNotFound();
     actingAs($user)->withSession($this->confirmed)->post("/admin/users/{$target->id}/enable")->assertNotFound();
     expect($target->fresh()->disabled_at)->toBeNull();
+});
+
+it('logs who disabled or enabled which account, without the email or name', function () {
+    $user = User::factory()->create(['name' => 'Target Name', 'email' => 'target@example.test']);
+    Log::shouldReceive('info')->once()->with('Admin disabled an account', ['by' => $this->admin->id, 'user' => $user->id]);
+    Log::shouldReceive('info')->once()->with('Admin enabled an account', ['by' => $this->admin->id, 'user' => $user->id]);
+
+    actingAs($this->admin)->withSession($this->confirmed)->post("/admin/users/{$user->id}/disable");
+    actingAs($this->admin)->withSession($this->confirmed)->post("/admin/users/{$user->id}/enable");
 });

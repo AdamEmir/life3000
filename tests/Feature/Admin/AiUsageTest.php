@@ -100,6 +100,8 @@ it('computes the 90th percentile and the average reply tokens, leaving out calls
 });
 
 it('counts ok and failed calls per day and fills empty days with zeros', function () {
+    $this->travelTo(now()->startOfDay()->addHours(12));
+
     $today = now()->startOfDay();
     call('chat', 1, 'ok', $today->addHour());
     call('chat', 1, 'ok', $today->addHours(2));
@@ -129,4 +131,9 @@ it('uses a window of 24 hours, 7 days or 30 days', function () {
         actingAs($this->admin)->get("/admin/ai?period={$period}")->assertInertia(fn (Assert $page) => $page
             ->where('usage.tasks', fn ($tasks) => collect($tasks)->firstWhere('task', 'chat')['calls'] === $calls));
     }
+});
+
+it('gives the per-day chart a heading that says the days are UTC', function () {
+    expect(json_decode(file_get_contents(lang_path('en.json')), true))->toHaveKey('AI calls per day (UTC)')
+        ->and(json_decode(file_get_contents(lang_path('ms.json')), true))->toHaveKey('AI calls per day (UTC)');
 });

@@ -8,6 +8,7 @@ use App\Http\Responses\LogoutResponse;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -62,6 +63,9 @@ class FortifyServiceProvider extends ServiceProvider
             if ($user->disabled_at !== null) {
                 throw ValidationException::withMessages([Fortify::username() => __('This account is disabled.')]);
             }
+
+            // Fortify's default check does this too: move an outdated hash (old cost) to the current one.
+            Auth::getProvider()->rehashPasswordIfRequired($user, ['password' => (string) $request->input('password')]);
 
             return $user;
         });

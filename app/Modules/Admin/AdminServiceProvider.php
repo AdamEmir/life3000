@@ -73,7 +73,7 @@ class AdminServiceProvider extends ServiceProvider
      */
     private function applyAiSettings(): void
     {
-        if ($this->app->runningConsoleCommand('config:cache', 'optimize')) {
+        if ($this->cachingConfig()) {
             return;
         }
 
@@ -82,5 +82,24 @@ class AdminServiceProvider extends ServiceProvider
         } catch (QueryException) {
             // No database to read the settings from yet: config keeps its .env values.
         }
+    }
+
+    /**
+     * Whether this run is config:cache or optimize. Every argument is scanned (options skipped), so
+     * `artisan --env=production config:cache` is caught too.
+     */
+    private function cachingConfig(): bool
+    {
+        if (! $this->app->runningInConsole()) {
+            return false;
+        }
+
+        foreach (array_slice((array) ($_SERVER['argv'] ?? []), 1) as $arg) {
+            if (is_string($arg) && ! str_starts_with($arg, '-') && in_array($arg, ['config:cache', 'optimize'], true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

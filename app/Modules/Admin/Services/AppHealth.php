@@ -37,7 +37,7 @@ class AppHealth
         $waiting = DB::table('jobs')->whereNull('reserved_at');
         $oldest = (clone $waiting)->orderBy('available_at')->value('available_at');
 
-        $failed = array_values(DB::table('failed_jobs')->orderByDesc('failed_at')->limit(50)
+        $failed = array_values(DB::table('failed_jobs')->orderByDesc('failed_at')->limit(20)
             ->get(['uuid', 'queue', 'payload', 'exception', 'failed_at'])
             ->map(fn (object $row): FailedJobData => new FailedJobData(
                 $row->uuid,

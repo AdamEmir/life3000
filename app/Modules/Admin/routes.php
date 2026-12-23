@@ -14,8 +14,12 @@ Route::middleware(['web', 'auth', 'verified', EnsureAdmin::class])
     ->group(function () {
         Route::redirect('/', '/admin/ai')->name('index');
 
+        // Pages with write actions ask for the password on arrival, so the first write never bounces to confirm-password
+        // and loses the action. The AI usage page only reads.
         Route::get('ai', [AiUsageController::class, 'index'])->name('ai.index');
-        Route::get('ai/settings', [AiSettingsController::class, 'edit'])->name('ai.settings.edit');
+        Route::get('ai/settings', [AiSettingsController::class, 'edit'])
+            ->middleware(RequirePassword::class)
+            ->name('ai.settings.edit');
         Route::put('ai/settings', [AiSettingsController::class, 'update'])
             ->middleware(RequirePassword::class)
             ->name('ai.settings.update');
@@ -23,7 +27,9 @@ Route::middleware(['web', 'auth', 'verified', EnsureAdmin::class])
             ->middleware(RequirePassword::class)
             ->name('ai.settings.destroy');
 
-        Route::get('users', [UserController::class, 'index'])->name('users.index');
+        Route::get('users', [UserController::class, 'index'])
+            ->middleware(RequirePassword::class)
+            ->name('users.index');
         Route::post('users/{user}/disable', [UserController::class, 'disable'])
             ->middleware(RequirePassword::class)
             ->name('users.disable');
@@ -31,7 +37,9 @@ Route::middleware(['web', 'auth', 'verified', EnsureAdmin::class])
             ->middleware(RequirePassword::class)
             ->name('users.enable');
 
-        Route::get('health', [HealthController::class, 'index'])->name('health.index');
+        Route::get('health', [HealthController::class, 'index'])
+            ->middleware(RequirePassword::class)
+            ->name('health.index');
         Route::post('health/failed/{uuid}/retry', [HealthController::class, 'retry'])
             ->middleware(RequirePassword::class)
             ->name('health.retry');

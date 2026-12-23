@@ -622,6 +622,7 @@
     "Avg reply tokens": "Purata token balasan",
     "Over 60 s: :count calls": "Melebihi 60 s: :count panggilan",
     "AI calls per day": "Panggilan AI setiap hari",
+    "AI calls per day (UTC)": "Panggilan AI setiap hari (UTC)",
     "AI calls per day: :ok succeeded and :failed failed": "Panggilan AI setiap hari: :ok berjaya dan :failed gagal",
     "Last 50 calls": "50 panggilan terakhir",
     "No AI calls yet": "Belum ada panggilan AI",

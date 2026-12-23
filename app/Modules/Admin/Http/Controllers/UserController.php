@@ -9,6 +9,7 @@ use App\Modules\Admin\Services\AccountStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -57,15 +58,19 @@ class UserController extends Controller
 
         $status->disable($user);
 
+        Log::info('Admin disabled an account', ['by' => $request->user()->id, 'user' => $user->id]);
+
         return back();
     }
 
     /**
      * Enable an account again.
      */
-    public function enable(User $user, AccountStatus $status): RedirectResponse
+    public function enable(Request $request, User $user, AccountStatus $status): RedirectResponse
     {
         $status->enable($user);
+
+        Log::info('Admin enabled an account', ['by' => $request->user()->id, 'user' => $user->id]);
 
         return back();
     }

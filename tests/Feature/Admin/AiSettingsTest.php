@@ -155,23 +155,26 @@ it('applies saved settings before each queued job', function () {
         ->and(app(LlmClient::class))->not->toBe($client);
 });
 
-it('applies the saved settings at boot but keeps them out of the config cache', function (string $command, bool $applied) {
+it('applies the saved settings at boot but keeps them out of the config cache', function (array $argv, bool $applied) {
     AppSetting::query()->create(['key' => 'models.chat', 'value' => 'saved']);
     Cache::forget(AiSettings::CACHE_KEY);
-    $argv = $_SERVER['argv'];
-    $_SERVER['argv'] = ['artisan', $command];
+    $original = $_SERVER['argv'];
+    $_SERVER['argv'] = ['artisan', ...$argv];
 
     try {
         (new AdminServiceProvider(app()))->boot();
     } finally {
-        $_SERVER['argv'] = $argv;
+        $_SERVER['argv'] = $original;
     }
 
     expect(config('llm.models.chat') === 'saved')->toBe($applied);
 })->with([
-    ['config:cache', false],
-    ['optimize', false],
-    ['llm:smoke', true],
+    [['config:cache'], false],
+    [['optimize'], false],
+    [['--env=production', 'config:cache'], false],
+    [['--env=production', 'optimize', '--force'], false],
+    [['llm:smoke'], true],
+    [['llm:smoke', '--text=config:cache'], true],
 ]);
 
 it('keeps the .env values before the settings table exists', function () {

@@ -622,6 +622,7 @@
     "Avg reply tokens": "Avg reply tokens",
     "Over 60 s: :count calls": "Over 60 s: :count calls",
     "AI calls per day": "AI calls per day",
+    "AI calls per day (UTC)": "AI calls per day (UTC)",
     "AI calls per day: :ok succeeded and :failed failed": "AI calls per day: :ok succeeded and :failed failed",
     "Last 50 calls": "Last 50 calls",
     "No AI calls yet": "No AI calls yet",

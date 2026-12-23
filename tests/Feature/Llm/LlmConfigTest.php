@@ -72,3 +72,15 @@ it('lets a slow AI answer finish before the queue retries it or the page gives u
         ->and(config('insights.chat_stale_after_s'))->toBeGreaterThan($jobSeconds)
         ->and(config('insights.insight_stale_after_s'))->toBeGreaterThan($jobSeconds);
 });
+
+it('clamps the .env AI timeout to the longest an AI job lets finish', function (string $env, int $expected) {
+    // phpunit.xml pins this key in $_SERVER, which Laravel reads first.
+    $original = $_SERVER['OLLAMA_TIMEOUT_MS'] ?? null;
+    $_SERVER['OLLAMA_TIMEOUT_MS'] = $env;
+
+    try {
+        expect((require config_path('llm.php'))['timeout_ms'])->toBe($expected);
+    } finally {
+        $_SERVER['OLLAMA_TIMEOUT_MS'] = $original;
+    }
+})->with([['300000', 150000], ['45000', 45000]]);

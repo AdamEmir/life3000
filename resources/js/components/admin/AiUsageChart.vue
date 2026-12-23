@@ -123,7 +123,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
 
         <table class="sr-only">
             <caption>
-                {{ $t('AI calls per day') }}
+                {{ $t('AI calls per day (UTC)') }}
             </caption>
             <thead>
                 <tr>

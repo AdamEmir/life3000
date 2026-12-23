@@ -12,7 +12,7 @@ beforeEach(function () {
 });
 
 it('shows every setting with its source', function () {
-    actingAs($this->admin)->get('/admin/ai/settings')->assertInertia(fn (Assert $page) => $page
+    actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/ai/settings')->assertInertia(fn (Assert $page) => $page
         ->component('admin/AiSettings')
         ->has('settings', count(AiSettings::KEYS))
         ->where('efforts', ['low', 'medium', 'high', 'xhigh']));
@@ -58,7 +58,7 @@ it('refuses a value out of range', function () {
 it('answers 404 to a non-admin', function () {
     $user = User::factory()->create();
 
-    actingAs($user)->get('/admin/ai/settings')->assertNotFound();
+    actingAs($user)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/ai/settings')->assertNotFound();
     actingAs($user)->put('/admin/ai/settings', ['key' => 'timeout_ms', 'value' => 20000])->assertNotFound();
     actingAs($user)->delete('/admin/ai/settings/timeout_ms')->assertNotFound();
 });
@@ -68,7 +68,7 @@ it('answers 404 to a non-admin', function () {
  */
 function pageSetting(User $admin, string $key): array
 {
-    $page = actingAs($admin)->get('/admin/ai/settings')->viewData('page')['props']['settings'];
+    $page = actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/ai/settings')->viewData('page')['props']['settings'];
 
     return collect(json_decode(json_encode($page), true))->firstWhere('key', $key);
 }
@@ -112,4 +112,15 @@ it('refuses turning AI on when .env has no driver', function () {
         ->assertSessionHasErrors('value');
 
     expect(AppSetting::query()->whereKey('enabled')->exists())->toBeFalse();
+});
+
+it('sends an admin without a recent password confirmation to confirm it on every page with write actions', function (string $url) {
+    $admin = User::factory()->admin()->create();
+
+    actingAs($admin)->get($url)->assertRedirect(route('password.confirm'));
+    actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])->get($url)->assertOk();
+})->with(['/admin/ai/settings', '/admin/users', '/admin/health']);
+
+it('does not ask for a password on the AI usage page', function () {
+    actingAs(User::factory()->admin()->create())->get('/admin/ai')->assertOk();
 });

@@ -167,7 +167,7 @@ function when(iso: string): string {
 
         <section class="space-y-4" aria-labelledby="usage-chart">
             <h2 id="usage-chart" class="text-base font-medium">
-                {{ $t('AI calls per day') }}
+                {{ $t('AI calls per day (UTC)') }}
             </h2>
 
             <AiUsageChart :days="usage.perDay" />

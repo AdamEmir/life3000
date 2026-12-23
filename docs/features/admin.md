@@ -20,13 +20,19 @@ confirmation first.
 ## Pages
 
 - **AI usage** (`/admin/ai`). Calls over the last 24 hours, 7 days or 30 days: a count per task, failures, the median
-  and 90th percentile time, "Over 60 s", the average reply tokens, a stacked chart per day and the last 50 calls.
+  and 90th percentile time, "Over 60 s", the average reply tokens, a stacked chart per day (days are UTC days) and the last 50 calls.
 - **AI settings** (`/admin/ai/settings`). See below.
 - **Users** (`/admin/users`). Search by name or email; disable and enable accounts. You cannot disable yourself or
   another admin.
 - **App health** (`/admin/health`). The queue, failed jobs (retry or delete one), push failures, and the scheduler's
   heartbeats: each scheduled command (`reminders:dispatch`, `insights:generate`, `model:prune`) shows when it last
-  ran and is marked "Late" when it has not run for twice its interval, or has never run.
+  ran and is marked "Late" when it has not run for twice its interval, or has never run. The heartbeats live in the
+  cache, so after `cache:clear` or `optimize:clear` the commands show "Late" until each has run again (up to 24 hours
+  for `model:prune`). The failed jobs list shows the last 20.
+
+Pages with write actions (AI settings, Users, App health) ask for the password on arrival, once per 3 hours, so a
+first action never bounces to the confirm screen and gets lost. Disabled accounts get no push reminders and no weekly
+insights.
 
 ## What is never shown
 
