@@ -87,22 +87,45 @@ jobs:
           # pasang semua package dalam composer.lock ke folder vendor/
           run: composer install --no-interaction --prefer-dist --no-progress
 
-        - name: Prepare the app
-          run: cp .env.example .env && php artisan key:generate
-
-        - name: Install and build the front end
-          run: npm ci && npm run build
-
-        - name: Tests (Pest)
-          run: php artisan test
-
           # Check code format php laravel
         - name: Code style (Pint)
           # sama command macam dekat laptop: "pint --parallel --test"
           # --test = cuma lapor salah format dan gagal, tak ubah fail
           run: composer lint:check
 
+        - name: Prepare the app
+          run: cp .env.example .env && php artisan key:generate
+
+        - name: Install and build the front end
+          run: npm ci && npm run build
+
+        - name: Front-end lint, format and Vitest
+          if: ${{ !cancelled() }}
+          run: npm run check
+
+        - name: Type check (vue-tsc)
+          if: ${{ !cancelled() }}
+          run: npm run types:check
+
+        - name: Static analysis (Larastan)
+          if: ${{ !cancelled() }}
+          run: composer types:check
+
+        - name: Tests (Pest)
+          if: ${{ !cancelled() }}
+          run: php artisan test
+
         - name : What tools are here?
           # apa yang akan ditaip dalam shell command, mcm dekat terminal
           # "&&" = jalan command seterusnya hanya kalau yang sebelum berjaya
           run: php -v && node -v && composer --version
+
+    deploy:
+      # tunggu job quality habis dan berjaya dulu
+      needs: quality
+      # hanya bila push ke branch main
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      runs-on: ubuntu-latest
+      steps:
+        - name: Deploy
+          run: echo "Deploy ${{ github.sha }} ke production"
