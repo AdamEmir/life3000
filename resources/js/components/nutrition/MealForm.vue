@@ -57,8 +57,9 @@ import type {
  * box, which suggests the user's own foods, and "+ Add a food". A chip or a suggestion appends its foods as rows
  * (addFoods). While an AI provider is configured the box also offers Photo and Estimate: an estimate replaces the
  * blank rows and is appended as foods to check, and Save sends the draft's id so the meal keeps its source (and
- * photo). The form "grows" once it has a row: the food list and "+ Add a note" show, then the portion and Fix with AI
- * once a row has something in it. An edit opens grown, without the start controls; a meal with a photo shows it.
+ * photo). The form "grows" once it has a row: the food list, "+ Add a note" and Save show (until then the footer has
+ * only Cancel, so Estimate is the one main button), then the portion and Fix with AI once a row has something in it.
+ * An edit opens grown, without the start controls; a meal with a photo shows it.
  *
  * "Portion" scales every food's amount, kcal and macros from a 1× base taken when a factor is first picked, so
  * ½× then 2× is twice the base, not the half. Any typed number or change to the rows makes what is shown the new 1×.
@@ -195,9 +196,10 @@ const portionSnapshot = ref<Map<number, PortionBase> | null>(null);
 
 const showPortion = computed(() => rows.value.some((r) => !isBlank(r.food)));
 
-// The "grown" form: the food list and "+ Add a note" show once there is a row (a blank one from "+ Add a food" too, so
-// its fields can be typed in), always on an edit, and when Save was refused for having no food. The portion and Fix
-// with AI wait for a row with something in it (showPortion; FixWithAiPanel hides itself without foods).
+// The "grown" form: the food list, "+ Add a note" and "Save N kcal" show once there is a row (a blank one from
+// "+ Add a food" too, so its fields can be typed in), always on an edit, and when Save was refused for having no food.
+// The portion and Fix with AI wait for a row with something in it (showPortion; FixWithAiPanel hides itself without
+// foods).
 const grown = computed(
     () =>
         Boolean(props.meal) ||
@@ -629,7 +631,7 @@ async function destroy() {
             >
                 {{ $t('Cancel') }}
             </Button>
-            <SaveButton :state="save.state.value" class="h-11">
+            <SaveButton v-if="grown" :state="save.state.value" class="h-11">
                 <!-- One span, so the button's flex gap does not eat the spaces around the total. -->
                 <span
                     >{{ saveLabel[0]

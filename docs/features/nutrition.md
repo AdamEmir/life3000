@@ -39,7 +39,8 @@ One sheet that starts small and grows (`MealForm.vue`).
     - **+ Add a food:** an empty row to type by hand, focused on its name. It is the manual path without AI.
 - **Grown:** once there is a row (from a chip, a suggestion, an estimate or "+ Add a food"), the food list shows; the
   portion and Fix with AI follow once a row has something in it. An edit opens grown, without the start controls.
-    - **A food line:** name and kcal, editable inline; a tag, "AI" (estimated) or "yours" (from a chip, a suggestion
+    - **A food line:** name and kcal, editable inline, with the amount ("1 plate") under the name, read-only and
+      kept current as the portion or Details change it; a tag, "AI" (estimated) or "yours" (from a chip, a suggestion
       or My foods), none when typed by hand; and a "⋯" menu with Details (quantity, unit, protein, carbs, fat and "Why
       these numbers"), Save to My foods and Remove. Details opens itself when one of its fields has an error. Editing an
       AI row keeps the "AI" tag and drops its notes. A saved meal does not record where a row came from, so on an
@@ -48,7 +49,8 @@ One sheet that starts small and grows (`MealForm.vue`).
       the next row's name (or the previous one, or the text box when none is left).
     - **+ Add a note:** shows the notes field and focuses it; it is open from the start when the meal has a note.
 - **Footer:** **Delete meal** (editing only, after a confirmation) on the far left, then **Cancel** (closes the sheet)
-  and **Save N kcal** on the right, where N is the live total. The tag is client-only: it is never posted.
+  and **Save N kcal** on the right, where N is the live total. Save shows only once the form has grown, so at the
+  start Estimate is the one main button. The tag is client-only: it is never posted.
 
 ### Usual meals and history
 

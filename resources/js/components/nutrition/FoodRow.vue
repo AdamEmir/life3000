@@ -21,15 +21,17 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { focusFirstError } from '@/lib/focusFirstError';
+import { formatQuantity, parseDecimal } from '@/lib/nutrition';
 import { formatScale } from '@/lib/portion';
 import type { FoodDraft } from '@/types/nutrition';
 
 type Field = keyof FoodDraft;
 
 /**
- * One food of the meal form, on one compact line: name and kcal (editable inline), a tag saying where the row came
- * from ("AI" for an estimate, "yours" for the user's own foods and history, none when typed by hand) and a "⋯" menu
- * with Details, Save to My foods and Remove. Details holds quantity, unit, protein / carbs / fat and the AI notes; it
+ * One food of the meal form, on one compact line: name and kcal (editable inline) with the amount under the name
+ * ("1 plate", read-only: it is edited in Details), a tag saying where the row came from ("AI" for an estimate,
+ * "yours" for the user's own foods and history, none when typed by hand) and a "⋯" menu with Details, Save to My
+ * foods and Remove. Details holds quantity, unit, protein / carbs / fat and the AI notes; it
  * opens itself when one of those has an error. "Save to My foods" posts the row as one serving; its errors are shown
  * in the row, beside the field they are about. A low-confidence AI food carries a "Check this" badge, which also
  * describes the name field.
@@ -142,9 +144,24 @@ const originTag = computed(() => {
     }
 });
 
+// The amount as shown under the name: the quantity in the user's locale and the unit; nothing while the quantity is
+// blank or unreadable.
+const amount = computed(() => {
+    const quantity = parseDecimal(food.value.quantity);
+
+    if (quantity === null) {
+        return null;
+    }
+
+    return [formatQuantity(quantity, locale.value), food.value.unit.trim()]
+        .filter(Boolean)
+        .join(' ');
+});
+
 const nameDescribedBy = computed(
     () =>
         [
+            amount.value ? `${props.idPrefix}-amount` : '',
             originTag.value ? `${props.idPrefix}-origin` : '',
             props.lowConfidence ? `${props.idPrefix}-check` : '',
             error('name') ? `${props.idPrefix}-name-error` : '',
@@ -223,6 +240,14 @@ function saveToMyFoods() {
                     required
                     @input="onEdited('name')"
                 />
+                <p
+                    v-if="amount"
+                    :id="`${idPrefix}-amount`"
+                    class="truncate px-1 text-xs text-muted-foreground"
+                    data-food-amount
+                >
+                    {{ amount }}
+                </p>
                 <InputError
                     :id="`${idPrefix}-name-error`"
                     :message="error('name')"
