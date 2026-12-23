@@ -16,6 +16,30 @@ it('reads the portion and one line per number', function () {
         ->and($r->scale)->toBe(1.0);
 });
 
+it('reads the lines on sugar, fibre and sodium, and the grams the model assumed', function () {
+    $r = FoodReasoning::fromModelEntry([
+        'grams' => 450.6,
+        'reasoning' => ['sugar' => 'Onions and coconut milk.', 'added_sugar' => 'Some curries add sugar.', 'fibre' => 'Rice and spices.', 'sodium' => 'Salty gravy.'],
+    ]);
+
+    expect([$r->sugar, $r->addedSugar, $r->fibre, $r->sodium])
+        ->toBe(['Onions and coconut milk.', 'Some curries add sugar.', 'Rice and spices.', 'Salty gravy.'])
+        ->and($r->grams)->toBe(451)
+        ->and($r->portion)->toBeNull();
+
+    expect(FoodReasoning::fromModelEntry(['grams' => 'lots', 'portion' => '1 plate'])->grams)->toBeNull()
+        ->and(FoodReasoning::fromModelEntry(['grams' => 0, 'portion' => '1 plate'])->grams)->toBeNull()
+        ->and(FoodReasoning::fromModelEntry(['grams' => 99999, 'portion' => '1 plate'])->grams)->toBe(10000)
+        ->and(FoodReasoning::fromModelEntry(['grams' => 300])->grams)->toBe(300);
+});
+
+it('keeps the new notes through a save and back', function () {
+    $saved = ['portion' => '1 plate', 'grams' => 450, 'kcal' => 'a', 'protein' => null, 'carbs' => null, 'fat' => null,
+        'sugar' => 's', 'addedSugar' => null, 'fibre' => 'f', 'sodium' => 'n', 'scale' => 1.5];
+
+    expect(FoodReasoning::fromArray($saved)->toArray())->toBe($saved);
+});
+
 it('cuts long lines instead of refusing them', function () {
     $r = FoodReasoning::fromModelEntry([
         'portion' => str_repeat('b', 150),

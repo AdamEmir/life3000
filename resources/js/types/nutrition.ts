@@ -44,6 +44,11 @@ export type MealItem = {
     proteinG: number;
     carbsG: number;
     fatG: number;
+    /** Sugar, added sugar and fibre in grams and sodium in mg; null when not known. */
+    sugarG: number | null;
+    addedSugarG: number | null;
+    fibreG: number | null;
+    sodiumMg: number | null;
     /** The model's confidence from 0 to 1; null when not from an AI estimate. */
     aiConfidence: number | null;
     /** The AI's portion and per-number notes; null when there are none. */
@@ -85,6 +90,11 @@ export type FoodDraft = {
     protein_g: string;
     carbs_g: string;
     fat_g: string;
+    /** Sugar, added sugar and fibre in grams and sodium in mg, as typed; '' or absent when not known. */
+    sugar_g?: string;
+    added_sugar_g?: string;
+    fibre_g?: string;
+    sodium_mg?: string;
     /** The AI estimate's confidence from 0 to 1 as a string; '' or absent when typed in. */
     ai_confidence?: string;
     /** The AI's notes on this row's numbers; null or absent when there are none (or the row was retyped). */

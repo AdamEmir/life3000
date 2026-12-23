@@ -42,7 +42,7 @@ final readonly class MealEstimate
     /**
      * The estimate as a plain array.
      *
-     * @return array{foods: list<array{name: string, quantity: float, unit: ?string, kcal: int, proteinG: float, carbsG: float, fatG: float, confidence: ?float, reasoning: ?array{portion: ?string, kcal: ?string, protein: ?string, carbs: ?string, fat: ?string, scale: float}}>}
+     * @return array{foods: list<array{name: string, quantity: float, unit: ?string, kcal: int, proteinG: float, carbsG: float, fatG: float, sugarG: ?float, addedSugarG: ?float, fibreG: ?float, sodiumMg: ?int, confidence: ?float, reasoning: ?array{portion: ?string, grams: ?int, kcal: ?string, protein: ?string, carbs: ?string, fat: ?string, sugar: ?string, addedSugar: ?string, fibre: ?string, sodium: ?string, scale: float}}>}
      */
     public function toArray(): array
     {

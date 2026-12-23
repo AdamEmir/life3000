@@ -105,8 +105,8 @@ export function toPostedFood(food: FoodDraft): Omit<FoodDraft, 'origin'> {
 export const LOW_CONFIDENCE = 0.6;
 
 /**
- * A food row from an AI estimate: its numbers as strings (kcal whole, grams 1 dp, quantity 2 dp, as the server
- * clamped them), unit '' when none, its confidence kept in ai_confidence ('' when the model gave none) and its notes
+ * A food row from an AI estimate: its numbers as strings (kcal and sodium whole, grams 1 dp, quantity 2 dp, as the
+ * server clamped them), unit '' when none, a nutrient the model could not tell as '', its confidence kept in ai_confidence ('' when the model gave none) and its notes
  * in ai_reasoning.
  */
 export function foodFromEstimate(food: FoodEstimate): FoodDraft {
@@ -118,10 +118,20 @@ export function foodFromEstimate(food: FoodEstimate): FoodDraft {
         protein_g: String(round(food.proteinG, 1)),
         carbs_g: String(round(food.carbsG, 1)),
         fat_g: String(round(food.fatG, 1)),
+        sugar_g: knownGrams(food.sugarG),
+        added_sugar_g: knownGrams(food.addedSugarG),
+        fibre_g: knownGrams(food.fibreG),
+        sodium_mg:
+            food.sodiumMg === null ? '' : String(Math.round(food.sodiumMg)),
         ai_confidence: food.confidence === null ? '' : String(food.confidence),
         ai_reasoning: food.reasoning,
         origin: 'ai',
     };
+}
+
+/** Grams that may be unknown as a string (1 dp); '' when null. */
+export function knownGrams(grams: number | null): string {
+    return grams === null ? '' : String(round(grams, 1));
 }
 
 /** Whether a row's AI confidence is set and below LOW_CONFIDENCE. */

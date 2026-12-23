@@ -18,7 +18,13 @@ Pages and components: `resources/js/components/llm/`, `components/nutrition/AiMe
   out (a unit alone does not count). With every row blank (or no rows), the AI works from the correction alone. It works on a new
   meal and when editing a saved one.
 - **Food, "Why these numbers":** each AI-estimated food can open short notes: the portion ("2 pieces, about 200 g")
-  and one line each for kcal, protein, carbs and fat. Editing a row's name or numbers removes its notes.
+  and one line each for kcal, protein, carbs, fat, total sugar, added sugar, fibre and sodium. Editing a row's name or
+  numbers removes its notes.
+- **Food, other nutrients and grams:** the estimate also fills total sugar, added sugar and fibre (g) and sodium (mg),
+  stored on `meal_items` (`sugar_g`, `added_sugar_g`, `fibre_g`, `sodium_mg`). Null means not known (typed by hand,
+  or the model could not tell) and shows as "—"; it is never read as 0. The model's estimate of the weight eaten
+  (`grams`) is kept in the notes and shown read-only beside the amount ("1 plate · about 450 g"), scaled with the
+  portion; the user never types it. Day totals, My foods and the history do not carry these yet.
 - **Car, "Scan receipt":** add a photo or PDF of a workshop receipt. The "Log service" sheet opens with the date, km,
   workshop, total, the matching services (each with its cost) and notes filled in, under the banner "Read from your
   receipt: check it, then save." Lines that match no catalogue service go into the notes ("Also on the receipt: …").

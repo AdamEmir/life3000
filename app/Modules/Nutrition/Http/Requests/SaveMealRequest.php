@@ -22,7 +22,7 @@ use Illuminate\Validation\Rules\Enum;
  */
 class SaveMealRequest extends FormRequest
 {
-    private const array DECIMAL_FIELDS = ['quantity', 'protein_g', 'carbs_g', 'fat_g'];
+    private const array DECIMAL_FIELDS = ['quantity', 'protein_g', 'carbs_g', 'fat_g', 'sugar_g', 'added_sugar_g', 'fibre_g'];
 
     private ?Meal $meal = null;
 
@@ -37,7 +37,7 @@ class SaveMealRequest extends FormRequest
     }
 
     /**
-     * Tidy each food row: collapse spaces in the name, read "1,200" kcal and "0,5" or "1,250.5" decimals.
+     * Tidy each food row: collapse spaces in the name, read "1,200" kcal and sodium and "0,5" or "1,250.5" decimals.
      */
     protected function prepareForValidation(): void
     {
@@ -55,8 +55,10 @@ class SaveMealRequest extends FormRequest
                 $foods[$i]['name'] = trim((string) preg_replace('/\s+/u', ' ', $food['name']));
             }
 
-            if (is_string($food['kcal'] ?? null)) {
-                $foods[$i]['kcal'] = NumberInput::integer($food['kcal']);
+            foreach (['kcal', 'sodium_mg'] as $field) {
+                if (is_string($food[$field] ?? null)) {
+                    $foods[$i][$field] = NumberInput::integer($food[$field]);
+                }
             }
 
             foreach (self::DECIMAL_FIELDS as $field) {
@@ -73,7 +75,8 @@ class SaveMealRequest extends FormRequest
      * Rules; when editing, the meal is looked up through the user first, so another user's is a 404.
      *
      * The client key is sent only when logging (it makes a retried Save idempotent). Kcal and macros are totals for
-     * the quantity eaten; blank macros are saved as 0.
+     * the quantity eaten; blank macros are saved as 0, while a blank sugar, added sugar, fibre or sodium stays unknown
+     * (null).
      *
      * @return array<string, list<string|ValidationRule|Enum>>
      */
@@ -104,13 +107,22 @@ class SaveMealRequest extends FormRequest
             'foods.*.protein_g' => ['nullable', 'numeric', 'between:0,1000'],
             'foods.*.carbs_g' => ['nullable', 'numeric', 'between:0,1000'],
             'foods.*.fat_g' => ['nullable', 'numeric', 'between:0,1000'],
+            'foods.*.sugar_g' => ['nullable', 'numeric', 'between:0,1000'],
+            'foods.*.added_sugar_g' => ['nullable', 'numeric', 'between:0,1000'],
+            'foods.*.fibre_g' => ['nullable', 'numeric', 'between:0,1000'],
+            'foods.*.sodium_mg' => ['nullable', 'integer', 'between:0,50000'],
             'foods.*.ai_confidence' => ['nullable', 'numeric', 'between:0,1'],
-            'foods.*.ai_reasoning' => ['nullable', 'array:portion,kcal,protein,carbs,fat,scale'],
+            'foods.*.ai_reasoning' => ['nullable', 'array:portion,grams,kcal,protein,carbs,fat,sugar,addedSugar,fibre,sodium,scale'],
             'foods.*.ai_reasoning.portion' => ['nullable', 'string', 'max:120'],
+            'foods.*.ai_reasoning.grams' => ['nullable', 'integer', 'between:1,10000'],
             'foods.*.ai_reasoning.kcal' => ['nullable', 'string', 'max:200'],
             'foods.*.ai_reasoning.protein' => ['nullable', 'string', 'max:200'],
             'foods.*.ai_reasoning.carbs' => ['nullable', 'string', 'max:200'],
             'foods.*.ai_reasoning.fat' => ['nullable', 'string', 'max:200'],
+            'foods.*.ai_reasoning.sugar' => ['nullable', 'string', 'max:200'],
+            'foods.*.ai_reasoning.addedSugar' => ['nullable', 'string', 'max:200'],
+            'foods.*.ai_reasoning.fibre' => ['nullable', 'string', 'max:200'],
+            'foods.*.ai_reasoning.sodium' => ['nullable', 'string', 'max:200'],
             'foods.*.ai_reasoning.scale' => ['nullable', 'numeric', 'between:0.01,100'],
         ];
     }
@@ -161,6 +173,10 @@ class SaveMealRequest extends FormRequest
                 self::grams($food['protein_g'] ?? null),
                 self::grams($food['carbs_g'] ?? null),
                 self::grams($food['fat_g'] ?? null),
+                self::known($food['sugar_g'] ?? null),
+                self::known($food['added_sugar_g'] ?? null),
+                self::known($food['fibre_g'] ?? null),
+                ($food['sodium_mg'] ?? null) === null || $food['sodium_mg'] === '' ? null : (int) $food['sodium_mg'],
                 $keepConfidence && ($food['ai_confidence'] ?? '') !== '' ? (string) $food['ai_confidence'] : null,
                 FoodReasoning::fromArray($food['ai_reasoning'] ?? null),
             );
@@ -188,5 +204,13 @@ class SaveMealRequest extends FormRequest
     private static function grams(mixed $value): string
     {
         return $value === null || $value === '' ? '0' : (string) $value;
+    }
+
+    /**
+     * A nutrient that may be unknown, as a decimal string; blank stays null (not known), unlike a macro.
+     */
+    private static function known(mixed $value): ?string
+    {
+        return $value === null || $value === '' ? null : (string) $value;
     }
 }

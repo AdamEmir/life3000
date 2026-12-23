@@ -67,6 +67,10 @@ const NOTED: Field[] = [
     'protein_g',
     'carbs_g',
     'fat_g',
+    'sugar_g',
+    'added_sugar_g',
+    'fibre_g',
+    'sodium_mg',
 ];
 
 const page = usePage();
@@ -78,7 +82,25 @@ const details = [
     { field: 'protein_g', label: 'Protein (g)', inputmode: 'decimal' },
     { field: 'carbs_g', label: 'Carbs (g)', inputmode: 'decimal' },
     { field: 'fat_g', label: 'Fat (g)', inputmode: 'decimal' },
+    { field: 'sugar_g', label: 'Total sugar (g)', inputmode: 'decimal' },
+    { field: 'added_sugar_g', label: 'Added sugar (g)', inputmode: 'decimal' },
+    { field: 'fibre_g', label: 'Fibre (g)', inputmode: 'decimal' },
+    { field: 'sodium_mg', label: 'Sodium (mg)', inputmode: 'numeric' },
 ] as const;
+
+// The fields in three rows of their own: the amount, the main macros, then the other nutrients.
+const groups = [
+    { key: 'amount', cols: 'grid-cols-2', fields: details.slice(0, 2) },
+    { key: 'macros', cols: 'grid-cols-3', fields: details.slice(2, 5) },
+    {
+        key: 'more',
+        cols: 'grid-cols-2 sm:grid-cols-4',
+        fields: details.slice(5),
+    },
+];
+
+// Blank means "not known" for these, so their empty field shows a dash rather than reading as 0.
+const OPTIONAL: Field[] = ['sugar_g', 'added_sugar_g', 'fibre_g', 'sodium_mg'];
 
 // "Save to My foods" errors arrive on the saved food's field names.
 const saveErrors = ref<Partial<Record<Field, string>>>({});
@@ -163,6 +185,10 @@ const whyLines = computed(() => {
         { term: trans('Protein'), text: notes.protein },
         { term: trans('Carbs'), text: notes.carbs },
         { term: trans('Fat'), text: notes.fat },
+        { term: trans('Total sugar'), text: notes.sugar },
+        { term: trans('Added sugar'), text: notes.addedSugar },
+        { term: trans('Fibre'), text: notes.fibre },
+        { term: trans('Sodium'), text: notes.sodium },
     ].filter((line) => line.text);
 });
 
@@ -177,18 +203,28 @@ const originTag = computed(() => {
     }
 });
 
-// The amount as shown under the name: the quantity in the user's locale and the unit; nothing while the quantity is
-// blank or unreadable.
+// The amount as shown under the name: the quantity in the user's locale and the unit, then the weight the AI assumed
+// ("about 450 g", scaled with the portion), which is its suggestion and not a field; nothing while both are missing.
 const amount = computed(() => {
     const quantity = parseDecimal(food.value.quantity);
+    const notes = food.value.ai_reasoning;
+    const grams =
+        notes?.grams != null ? Math.round(notes.grams * notes.scale) : null;
 
-    if (quantity === null) {
-        return null;
-    }
+    const parts = [
+        quantity === null
+            ? ''
+            : [formatQuantity(quantity, locale.value), food.value.unit.trim()]
+                  .filter(Boolean)
+                  .join(' '),
+        grams === null
+            ? ''
+            : trans('about :grams g', {
+                  grams: formatGrams(grams, locale.value),
+              }),
+    ].filter(Boolean);
 
-    return [formatQuantity(quantity, locale.value), food.value.unit.trim()]
-        .filter(Boolean)
-        .join(' ');
+    return parts.length > 0 ? parts.join(' · ') : null;
 });
 
 const nameDescribedBy = computed(
@@ -402,9 +438,14 @@ function saveToMyFoods() {
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <div
+                v-for="group in groups"
+                :key="group.key"
+                :class="['grid gap-2', group.cols]"
+                :data-food-group="group.key"
+            >
                 <div
-                    v-for="detail in details"
+                    v-for="detail in group.fields"
                     :key="detail.field"
                     class="grid content-start gap-1"
                 >
@@ -418,6 +459,9 @@ function saveToMyFoods() {
                         v-model="food[detail.field]"
                         :inputmode="detail.inputmode"
                         :maxlength="detail.field === 'unit' ? 20 : undefined"
+                        :placeholder="
+                            OPTIONAL.includes(detail.field) ? '—' : undefined
+                        "
                         autocomplete="off"
                         class="h-11"
                         :aria-invalid="error(detail.field) ? 'true' : undefined"

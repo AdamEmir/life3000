@@ -18,6 +18,8 @@ for how releases are made.
   "half the rice" or "2 pieces of chicken", and press Estimate: the AI gets the photo and the note together.
 - Log food: a meal total card (kcal, with protein, carbs and fat tiles) sits above the foods, and each food is a card
   that folds to its name, amount and macro line; tap it to edit. New blank foods open ready to type in.
+- Log food: the AI also estimates total sugar, added sugar, fibre and sodium, each with its own "why" line, and the
+  weight it assumed ("1 plate · about 450 g"). They can be edited on each food; one left blank means "not known".
 
 ## [0.4.0] - 2026-12-23
 

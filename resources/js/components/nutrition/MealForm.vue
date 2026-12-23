@@ -97,6 +97,10 @@ const FIELDS: (keyof FoodDraft)[] = [
     'protein_g',
     'carbs_g',
     'fat_g',
+    'sugar_g',
+    'added_sugar_g',
+    'fibre_g',
+    'sodium_mg',
 ];
 // Typing in one of these makes the rows as shown the new portion base.
 const PORTION_FIELDS: (keyof FoodDraft)[] = [
@@ -105,6 +109,10 @@ const PORTION_FIELDS: (keyof FoodDraft)[] = [
     'protein_g',
     'carbs_g',
     'fat_g',
+    'sugar_g',
+    'added_sugar_g',
+    'fibre_g',
+    'sodium_mg',
 ];
 
 const page = usePage();
@@ -129,6 +137,12 @@ const rows = ref<Row[]>(
                   protein_g: String(item.proteinG),
                   carbs_g: String(item.carbsG),
                   fat_g: String(item.fatG),
+                  sugar_g: item.sugarG === null ? '' : String(item.sugarG),
+                  added_sugar_g:
+                      item.addedSugarG === null ? '' : String(item.addedSugarG),
+                  fibre_g: item.fibreG === null ? '' : String(item.fibreG),
+                  sodium_mg:
+                      item.sodiumMg === null ? '' : String(item.sodiumMg),
                   ai_confidence:
                       item.aiConfidence === null
                           ? ''
