@@ -5,6 +5,8 @@ import { trans } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
 import SavedFoodController from '@/actions/App/Modules/Nutrition/Http/Controllers/SavedFoodController';
 import InputError from '@/components/InputError.vue';
+import NutrientIcon from '@/components/nutrition/NutrientIcon.vue';
+import type { Nutrient } from '@/components/nutrition/NutrientIcon.vue';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -146,17 +148,17 @@ const summary = computed(() => {
             {
                 label: trans('Protein'),
                 grams: grams(food.value.protein_g),
-                dot: 'bg-macro-protein',
+                nutrient: 'protein' as const,
             },
             {
                 label: trans('Carbs'),
                 grams: grams(food.value.carbs_g),
-                dot: 'bg-macro-carbs',
+                nutrient: 'carbs' as const,
             },
             {
                 label: trans('Fat'),
                 grams: grams(food.value.fat_g),
-                dot: 'bg-macro-fat',
+                nutrient: 'fat' as const,
             },
         ],
     };
@@ -180,16 +182,31 @@ const whyLines = computed(() => {
         return [];
     }
 
-    return [
-        { term: 'kcal', text: notes.kcal },
-        { term: trans('Protein'), text: notes.protein },
-        { term: trans('Carbs'), text: notes.carbs },
-        { term: trans('Fat'), text: notes.fat },
-        { term: trans('Total sugar'), text: notes.sugar },
-        { term: trans('Added sugar'), text: notes.addedSugar },
-        { term: trans('Fibre'), text: notes.fibre },
-        { term: trans('Sodium'), text: notes.sodium },
-    ].filter((line) => line.text);
+    const lines: { nutrient: Nutrient; term: string; text?: string | null }[] =
+        [
+            { nutrient: 'kcal', term: 'kcal', text: notes.kcal },
+            {
+                nutrient: 'protein',
+                term: trans('Protein'),
+                text: notes.protein,
+            },
+            { nutrient: 'carbs', term: trans('Carbs'), text: notes.carbs },
+            { nutrient: 'fat', term: trans('Fat'), text: notes.fat },
+            {
+                nutrient: 'sugar',
+                term: trans('Total sugar'),
+                text: notes.sugar,
+            },
+            {
+                nutrient: 'addedSugar',
+                term: trans('Added sugar'),
+                text: notes.addedSugar,
+            },
+            { nutrient: 'fibre', term: trans('Fibre'), text: notes.fibre },
+            { nutrient: 'sodium', term: trans('Sodium'), text: notes.sodium },
+        ];
+
+    return lines.filter((line) => line.text);
 });
 
 const originTag = computed(() => {
@@ -322,10 +339,10 @@ function saveToMyFoods() {
                             v-for="macro in summary.macros"
                             :key="macro.label"
                             class="inline-flex items-center gap-1"
-                            ><span
-                                aria-hidden="true"
-                                :class="['size-2 rounded-full', macro.dot]"
-                            />{{ macro.label }} {{ macro.grams }}</span
+                            ><NutrientIcon :nutrient="macro.nutrient" />{{
+                                macro.label
+                            }}
+                            {{ macro.grams }}</span
                         >
                     </span>
                 </span>
@@ -493,20 +510,34 @@ function saveToMyFoods() {
                 <div
                     v-show="showWhy"
                     :id="`${idPrefix}-why`"
-                    class="space-y-2 rounded-lg border p-3 text-sm"
+                    class="space-y-3 rounded-lg border p-3 text-sm"
                     data-why
                 >
-                    <p v-if="food.ai_reasoning.portion">
+                    <p v-if="food.ai_reasoning.portion" class="font-medium">
                         {{
                             $t('Portion: :portion', {
                                 portion: food.ai_reasoning.portion,
                             })
                         }}
                     </p>
-                    <dl v-if="whyLines.length > 0" class="grid gap-1.5">
-                        <div v-for="line in whyLines" :key="line.term">
-                            <dt class="font-medium">{{ line.term }}</dt>
-                            <dd>{{ line.text }}</dd>
+                    <!-- One block per number: icon and name as the heading, the line in muted text under it. -->
+                    <dl v-if="whyLines.length > 0" class="divide-y">
+                        <div
+                            v-for="line in whyLines"
+                            :key="line.term"
+                            class="grid gap-1 py-2.5 first:pt-0 last:pb-0"
+                        >
+                            <dt class="flex items-center gap-2 font-medium">
+                                <NutrientIcon
+                                    :nutrient="line.nutrient"
+                                    class="size-4"
+                                />{{ line.term }}
+                            </dt>
+                            <dd
+                                class="pl-6 leading-relaxed text-muted-foreground"
+                            >
+                                {{ line.text }}
+                            </dd>
                         </div>
                     </dl>
                     <p

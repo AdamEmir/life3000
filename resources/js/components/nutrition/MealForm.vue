@@ -11,6 +11,7 @@ import FixWithAiPanel from '@/components/nutrition/FixWithAiPanel.vue';
 import FoodRow from '@/components/nutrition/FoodRow.vue';
 import FoodTextBox from '@/components/nutrition/FoodTextBox.vue';
 import MealWhenLine from '@/components/nutrition/MealWhenLine.vue';
+import NutrientIcon from '@/components/nutrition/NutrientIcon.vue';
 import UsualMealChips from '@/components/nutrition/UsualMealChips.vue';
 import SaveButton from '@/components/SaveButton.vue';
 import { Button } from '@/components/ui/button';
@@ -214,17 +215,17 @@ const macroTotals = computed(() => {
         {
             label: trans('Protein'),
             grams: grams(sum('protein_g')),
-            dot: 'bg-macro-protein',
+            nutrient: 'protein' as const,
         },
         {
             label: trans('Carbs'),
             grams: grams(sum('carbs_g')),
-            dot: 'bg-macro-carbs',
+            nutrient: 'carbs' as const,
         },
         {
             label: trans('Fat'),
             grams: grams(sum('fat_g')),
-            dot: 'bg-macro-fat',
+            nutrient: 'fat' as const,
         },
     ];
 });
@@ -622,10 +623,9 @@ async function destroy() {
                         <dt
                             class="flex items-center gap-1.5 text-xs text-muted-foreground"
                         >
-                            <span
-                                aria-hidden="true"
-                                :class="['size-2 rounded-full', macro.dot]"
-                            />{{ macro.label }}
+                            <NutrientIcon :nutrient="macro.nutrient" />{{
+                                macro.label
+                            }}
                         </dt>
                         <dd class="text-lg font-semibold tabular-nums">
                             {{ macro.grams }}

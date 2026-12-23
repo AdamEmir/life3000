@@ -6,6 +6,7 @@ import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
 import { formatGrams, formatKcal, MEAL_TYPE_LABELS } from '@/lib/nutrition';
 import type { Meal, MealType } from '@/types/nutrition';
+import NutrientIcon from '@/components/nutrition/NutrientIcon.vue';
 
 /**
  * One meal type of the day: its title and kcal, a row per meal logged (the foods' names, the meal's kcal and macros; a tap
@@ -39,10 +40,14 @@ const macros = (meal: Meal) => {
         {
             label: trans('Protein'),
             grams: grams(proteinG),
-            dot: 'bg-macro-protein',
+            nutrient: 'protein' as const,
         },
-        { label: trans('Carbs'), grams: grams(carbsG), dot: 'bg-macro-carbs' },
-        { label: trans('Fat'), grams: grams(fatG), dot: 'bg-macro-fat' },
+        {
+            label: trans('Carbs'),
+            grams: grams(carbsG),
+            nutrient: 'carbs' as const,
+        },
+        { label: trans('Fat'), grams: grams(fatG), nutrient: 'fat' as const },
     ];
 };
 </script>
@@ -100,10 +105,10 @@ const macros = (meal: Meal) => {
                             v-for="macro in macros(meal)"
                             :key="macro.label"
                             class="inline-flex items-center gap-1"
-                            ><span
-                                aria-hidden="true"
-                                :class="['size-2 rounded-full', macro.dot]"
-                            />{{ macro.label }} {{ macro.grams }}</span
+                            ><NutrientIcon :nutrient="macro.nutrient" />{{
+                                macro.label
+                            }}
+                            {{ macro.grams }}</span
                         >
                     </span>
                 </button>

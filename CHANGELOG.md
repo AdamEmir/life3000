@@ -20,6 +20,9 @@ for how releases are made.
   that folds to its name, amount and macro line; tap it to edit. New blank foods open ready to type in.
 - Log food: the AI also estimates total sugar, added sugar, fibre and sodium, each with its own "why" line, and the
   weight it assumed ("1 plate · about 450 g"). They can be edited on each food; one left blank means "not known".
+- Icons for each nutrient (a drumstick for protein, wheat for carbs, a drop for fat, and more) replace the colour
+  dots, and "Why these numbers" reads more easily: each line has its icon and name as a heading, with the
+  explanation under it.
 
 ## [0.4.0] - 2026-12-23
 
