@@ -6,6 +6,7 @@ use App\Modules\Reminders\Models\PushFailure;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use NotificationChannels\WebPush\Events\NotificationFailed;
+use Throwable;
 
 /**
  * Logs a failed push, and keeps a row for the admin health page, without the endpoint path or keys: only the push
@@ -30,6 +31,12 @@ class LogPushFailure
         ];
 
         Log::warning('Web push failed', $context);
-        PushFailure::query()->create($context);
+
+        try {
+            PushFailure::query()->create($context);
+        } catch (Throwable $e) {
+            // A logging aid must never break the send path.
+            report($e);
+        }
     }
 }

@@ -1,13 +1,16 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Admin\Services\AppHealth;
 use App\Modules\Reminders\Data\Reminder;
 use App\Modules\Reminders\Models\PushFailure;
 use App\Modules\Reminders\Notifications\ReminderNotification;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -145,6 +148,35 @@ it('flags a late scheduled command', function () {
                 && $rows['model:prune']['lastRunAt'] === null
                 && $rows['model:prune']['late'] === true;
         }));
+});
+
+it('writes the scheduler heartbeat when each scheduled command succeeds', function () {
+    $events = collect(app(Schedule::class)->events());
+
+    foreach (array_keys(AppHealth::SCHEDULE) as $command) {
+        expect(Cache::get(AppHealth::cacheKey($command)))->toBeNull();
+
+        $event = $events->first(fn ($e) => str_contains($e->command, " {$command}"));
+        expect($event)->not->toBeNull();
+        $event->finish(app(), 0);
+
+        expect(Cache::get(AppHealth::cacheKey($command)))->not->toBeNull();
+    }
+});
+
+it('does not break the send path when the push failure row cannot be stored', function () {
+    Schema::drop('push_failures');
+    fakeVapid();
+    $user = User::factory()->create();
+    pushDevice($user);
+    Http::fake(['fcm.googleapis.com/*' => Http::response('boom', 500)]);
+    Log::spy();
+
+    $user->notify(new ReminderNotification('service_due', new Reminder(
+        'vehicle:5:service:1', 'due_soon|2027-01-10|-', 'Service due soon', 'Myvi: due by Jan 10, 2027', '/vehicles/5',
+    ), 86400));
+
+    Log::shouldHaveReceived('warning')->once();
 });
 
 it('prunes push failures after 30 days', function () {

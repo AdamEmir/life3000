@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Admin\Services\AppHealth;
 use App\Modules\Insights\Models\Insight;
 use App\Modules\Llm\Models\LlmDraft;
 use App\Modules\Llm\Models\LlmRequest;
@@ -18,12 +19,12 @@ Artisan::command('inspire', function () {
 // send-once log after reminders.log_ttl_days; weekly insights after insights.keep_weeks; the AI call log after 90 days; push failures after 30.
 Schedule::command('model:prune', ['--model' => [LlmDraft::class, SentReminder::class, Insight::class, LlmRequest::class, PushFailure::class]])
     ->daily()
-    ->onSuccess(fn () => Cache::forever('admin:schedule:model:prune', now()->toIso8601String()));
+    ->onSuccess(fn () => Cache::forever(AppHealth::cacheKey('model:prune'), now()->toIso8601String()));
 
 // Queue due web push reminders; each user's windows are in their own time zone, so this runs all day.
 Schedule::command('reminders:dispatch')->everyFifteenMinutes()->withoutOverlapping(14)->onOneServer()
-    ->onSuccess(fn () => Cache::forever('admin:schedule:reminders:dispatch', now()->toIso8601String()));
+    ->onSuccess(fn () => Cache::forever(AppHealth::cacheKey('reminders:dispatch'), now()->toIso8601String()));
 
 // Queue the weekly insights due now; each user's Monday 06:00 is in their own time zone, so this runs every hour.
 Schedule::command('insights:generate')->hourly()->withoutOverlapping(55)->onOneServer()
-    ->onSuccess(fn () => Cache::forever('admin:schedule:insights:generate', now()->toIso8601String()));
+    ->onSuccess(fn () => Cache::forever(AppHealth::cacheKey('insights:generate'), now()->toIso8601String()));
