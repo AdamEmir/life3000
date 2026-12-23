@@ -1,3 +1,4 @@
+# Nama pipeline yang keluar dalam tab "Actions" dekat GitHub
 name: pipeline
 
 # mula apabila push berlaku pada setiap branch
@@ -5,38 +6,103 @@ on: push
 
 # senarai job yang akan run
 jobs:
-    # nama Job atau Job ID
+    # nama Job atau Job ID (kita yang pilih nama, nanti job lain boleh panggil guna nama ni)
     quality:
+      # runner = mesin Linux baru dari GitHub, kosong, dibuang lepas job habis
       runs-on: ubuntu-latest
+
+      # services = program tambahan yang jalan sebelah job ni (dalam container)
+      # sama macam "services:" dalam GitLab
+      services:
+        # nama service, kita pilih sendiri
+        postgres:
+          # image Docker yang nak guna: PostgreSQL versi 18
+          image: postgres:18
+          # setting untuk container postgres: buat user, password dan database kosong
+          env:
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: postgres
+            POSTGRES_DB: life3000_test
+          # buka port 5432 supaya step kita boleh sambung ke 127.0.0.1:5432
+          ports:
+            - 5432:5432
+          # health check: GitHub tunggu sampai postgres betul-betul sedia, baru start step
+          #   --health-cmd      = command untuk tanya "dah sedia ke?"
+          #   --health-interval = tanya setiap 5 saat
+          #   --health-timeout  = setiap tanya, tunggu jawapan maksimum 5 saat
+          #   --health-retries  = cuba 10 kali sebelum anggap gagal
+          # ">-" maksudnya gabung semua baris bawah jadi satu baris
+          # PENTING: jangan letak komen (#) DALAM blok ">-", sebab baris tu jadi teks biasa, bukan komen
+          options: >-
+            --health-cmd "pg_isready -U postgres"
+            --health-interval 5s
+            --health-timeout 5s
+            --health-retries 10
+
+      # env peringkat job = environment variable untuk SEMUA step dalam job ni
+      # nilai ni menang atas .env, jadi Laravel akan sambung ke database postgres di atas
+      env:
+        # jenis database: PostgreSQL
+        DB_CONNECTION: pgsql
+        # alamat database: mesin sendiri (sebab port 5432 dah dibuka)
+        DB_HOST: 127.0.0.1
+        DB_PORT: 5432
+        # nama mesti habis dengan "_test", kalau tak TestCase.php akan tolak (supaya test tak padam database betul)
+        DB_DATABASE: life3000_test
+        DB_USERNAME: postgres
+        DB_PASSWORD: postgres
+
       # apa job akan buat dalam Sequence Order
       steps:
+        - name: Get the code
+          # muat turun code dari repo ke dalam folder kerja runner
+          # tanpa step ni, folder kosong (ingat "ls" tak keluar apa-apa dulu)
+          # tip: biasanya letak step ni paling atas, sebab ada setup yang perlu baca fail dari repo
+          uses: actions/checkout@v7
+
         # label kepada task
         - name: Setup PHP
           # step yang sedia ada dibuat oleh orang lain, pakai script yang org lain dah buat mcm pakai plugin
           uses: shivammathur/setup-php@v2
           # boleh tukar setting apa kita ingin pakai
           with:
-            php-version: 8.5
+            # versi PHP yang kita nak, bukan ikut apa yang mesin dah ada
+            # tip: letak dalam quote ('8.5'), sebab YAML baca 8.10 sebagai nombor 8.1
+            php-version: '8.5'
+            # matikan Xdebug supaya test jalan lebih laju
             coverage: none
+            # extension PHP untuk sambung ke PostgreSQL
             extensions: pdo_pgsql, pgsql
 
         - name: Setup Node
+          # @v7.2.0 = kunci pada versi tepat action ni
           uses: actions/setup-node@v7.2.0
           with:
+            # Life3000 perlukan Node 26
             node-version: '26'
-
-        - name: Get the code
-          uses: actions/checkout@v7
 
           # run without question
           # faster downloads and cleaner log
         - name: Install PHP packages
+          # pasang semua package dalam composer.lock ke folder vendor/
           run: composer install --no-interaction --prefer-dist --no-progress
+
+        - name: Prepare the app
+          run: cp .env.example .env && php artisan key:generate
+
+        - name: Install and build the front end
+          run: npm ci && npm run build
+
+        - name: Tests (Pest)
+          run: php artisan test
 
           # Check code format php laravel
         - name: Code style (Pint)
+          # sama command macam dekat laptop: "pint --parallel --test"
+          # --test = cuma lapor salah format dan gagal, tak ubah fail
           run: composer lint:check
 
         - name : What tools are here?
           # apa yang akan ditaip dalam shell command, mcm dekat terminal
+          # "&&" = jalan command seterusnya hanya kalau yang sebelum berjaya
           run: php -v && node -v && composer --version
