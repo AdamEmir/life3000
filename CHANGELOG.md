@@ -6,6 +6,15 @@ for how releases are made.
 
 ## [Unreleased]
 
+### Changed
+
+- Food: a Monday-to-Sunday week strip replaces the previous and next day buttons, so any day of the week is one tap
+  away; arrows step a week back or forward, and "Today" jumps back. Each meal shows its protein, carbs and fat.
+- Back to the original black, white and grey colours, with the teal app icon. Protein, carbs and fat each have their
+  own colour on the bars and the meal lines.
+- Weight: the chart joins each weigh-in into one line, with the 7-day average as a faint line behind it, and shows
+  less grid and fewer labels.
+
 ## [0.4.0] - 2026-12-23
 
 Milestone M5 (AI logging), Milestone M6 (Reminders) and Milestone M7 (Insights), plus a pass on how logging food

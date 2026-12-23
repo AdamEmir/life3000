@@ -124,12 +124,7 @@ onMounted(() => {
             </div>
         </header>
 
-        <DayNav
-            :date="date"
-            :today="today"
-            :previous-date="previousDate"
-            :next-date="nextDate"
-        />
+        <DayNav :date="date" :today="today" />
 
         <Card>
             <CardContent>

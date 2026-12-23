@@ -169,6 +169,17 @@ function cssColor(name: string): string {
         .trim();
 }
 
+/** A #rrggbb colour at the given opacity (#rrggbbaa); any other colour is returned as it is. */
+function withAlpha(color: string, alpha: number): string {
+    if (!/^#[0-9a-f]{6}$/i.test(color)) {
+        return color;
+    }
+
+    return `${color}${Math.round(alpha * 255)
+        .toString(16)
+        .padStart(2, '0')}`;
+}
+
 function dayNumber(ymd: string): number {
     const [year, month, day] = ymd.split('-').map(Number);
 
@@ -194,10 +205,10 @@ const summary = computed(() => {
 const chartData = computed<ChartData<'line'>>(() => {
     // Read every render of the colours when the theme flips.
     void themeTick.value;
-    // The trend line is a data mark, not a button: navy in light, pale pink in dark (--primary is a muted slate
-    // in dark, too faint on the page).
+    // Each weigh-in is a dot, and the dots are joined into one line: the main mark. The 7-day average sits behind
+    // it as a thin, faded line, a calmer view of the trend that doesn't pass through every dot.
     const primary = cssColor('--progress');
-    const muted = cssColor('--muted-foreground');
+    const average = withAlpha(cssColor('--muted-foreground'), 0.6);
     const goal = cssColor('--chart-2');
 
     const first = dayNumber(props.series[0].date);
@@ -210,11 +221,13 @@ const chartData = computed<ChartData<'line'>>(() => {
                 x: dayNumber(p.date),
                 y: p.weightKg,
             })),
-            borderColor: muted,
-            backgroundColor: muted,
-            showLine: false,
-            pointRadius: 3,
+            borderColor: primary,
+            backgroundColor: primary,
+            borderWidth: 2,
+            pointRadius: 2.5,
             pointHoverRadius: 5,
+            // Drawn over the average line.
+            order: 1,
         },
         {
             label: trans('7-day average'),
@@ -222,12 +235,13 @@ const chartData = computed<ChartData<'line'>>(() => {
                 x: dayNumber(p.date),
                 y: p.average7d,
             })),
-            borderColor: primary,
-            backgroundColor: primary,
-            borderWidth: 3,
+            borderColor: average,
+            backgroundColor: average,
+            borderWidth: 1.5,
             pointRadius: 0,
             pointHoverRadius: 4,
             tension: 0.25,
+            order: 2,
         },
     ];
 
@@ -272,7 +286,9 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
                 ...(firstDay === lastDay
                     ? { min: firstDay - 3, max: lastDay + 3 }
                     : {}),
-                grid: { color: grid },
+                // Only horizontal guide lines: no vertical grid and no axis lines, so the line stands out.
+                grid: { display: false },
+                border: { display: false },
                 // Chart.js steps the ticks evenly from the first day and then adds the last day, so the tick
                 // before it can land a few days away and the two labels overlap ("Dec 13Dec 22"). Drop any
                 // inner tick closer than a label's width to its neighbour; the range's ends always stay.
@@ -293,7 +309,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
                 },
                 ticks: {
                     color: text,
-                    maxTicksLimit: 5,
+                    maxTicksLimit: 4,
                     // Whole days only: precision 0 keeps the tick step at 1 day
                     // or more, and the guard drops any fractional tick, so a
                     // date label never repeats on a short span.
@@ -308,14 +324,23 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
                             : '',
                 },
             },
+            // No "kg" title: the page, the tooltips and the history already say kg.
             y: {
                 grid: { color: grid },
-                ticks: { color: text },
-                title: { display: true, text: 'kg', color: text },
+                border: { display: false },
+                ticks: { color: text, maxTicksLimit: 5 },
             },
         },
         plugins: {
-            legend: { position: 'bottom', labels: { color: text } },
+            legend: {
+                position: 'bottom',
+                labels: {
+                    color: text,
+                    usePointStyle: true,
+                    pointStyleWidth: 10,
+                    boxHeight: 6,
+                },
+            },
             tooltip: {
                 callbacks: {
                     title: (items) =>

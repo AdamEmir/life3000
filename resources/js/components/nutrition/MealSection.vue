@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
+import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
-import { formatKcal, MEAL_TYPE_LABELS } from '@/lib/nutrition';
+import { formatGrams, formatKcal, MEAL_TYPE_LABELS } from '@/lib/nutrition';
 import type { Meal, MealType } from '@/types/nutrition';
 
 /**
- * One meal type of the day: its title and kcal, a row per meal logged (the foods' names and the meal's kcal; a tap
+ * One meal type of the day: its title and kcal, a row per meal logged (the foods' names, the meal's kcal and macros; a tap
  * edits it) and "Add" for a new meal of this type.
  */
 const props = defineProps<{ type: MealType; meals: Meal[] }>();
@@ -22,6 +23,28 @@ const kcal = computed(() =>
 );
 
 const names = (meal: Meal) => meal.items.map((item) => item.name).join(', ');
+
+// Protein, carbs and fat in whole grams, each with its bar colour; none when the meal has no macros logged.
+const macros = (meal: Meal) => {
+    const { proteinG, carbsG, fatG } = meal.totals;
+
+    if (proteinG === 0 && carbsG === 0 && fatG === 0) {
+        return null;
+    }
+
+    const grams = (value: number) =>
+        `${formatGrams(Math.round(value), locale.value)} g`;
+
+    return [
+        {
+            label: trans('Protein'),
+            grams: grams(proteinG),
+            dot: 'bg-macro-protein',
+        },
+        { label: trans('Carbs'), grams: grams(carbsG), dot: 'bg-macro-carbs' },
+        { label: trans('Fat'), grams: grams(fatG), dot: 'bg-macro-fat' },
+    ];
+};
 </script>
 
 <template>
@@ -53,19 +76,36 @@ const names = (meal: Meal) => meal.items.map((item) => item.name).join(', ');
         </div>
         <ul v-if="meals.length > 0" class="divide-y border-t">
             <li v-for="meal in meals" :key="meal.id">
+                <!-- Names and kcal on the first line; the macros take the full width below, so they fit in Malay too. -->
                 <button
                     type="button"
-                    class="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    class="grid min-h-11 w-full grid-cols-[1fr_auto] items-center gap-x-3 px-3 py-2 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                     :data-meal="meal.id"
                     @click="emit('edit', meal)"
                 >
-                    <span class="sr-only">{{ $t('Edit') }}:</span>
-                    <span class="min-w-0 flex-1 truncate">{{
-                        names(meal)
-                    }}</span>
-                    <span class="shrink-0 text-sm tabular-nums"
+                    <span class="min-w-0 truncate"
+                        ><span class="sr-only">{{ $t('Edit') }}: </span
+                        >{{ names(meal) }}</span
+                    >
+                    <span class="text-sm tabular-nums"
                         >{{ formatKcal(meal.totals.kcal, locale) }} kcal</span
                     >
+                    <!-- The dots match the bars above; the names say which is which, so colour is never the only cue. -->
+                    <span
+                        v-if="macros(meal)"
+                        class="col-span-2 flex flex-wrap gap-x-3 text-xs text-muted-foreground tabular-nums"
+                        data-meal-macros
+                    >
+                        <span
+                            v-for="macro in macros(meal)"
+                            :key="macro.label"
+                            class="inline-flex items-center gap-1"
+                            ><span
+                                aria-hidden="true"
+                                :class="['size-2 rounded-full', macro.dot]"
+                            />{{ macro.label }} {{ macro.grams }}</span
+                        >
+                    </span>
                 </button>
             </li>
         </ul>
