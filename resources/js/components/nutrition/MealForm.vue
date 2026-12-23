@@ -63,8 +63,8 @@ import type {
  * and Estimate: an estimate replaces the blank rows and is appended as foods to check, and Save sends the draft's id so
  * the meal keeps its source (and photo); removing every row forgets the draft. The form "grows" once it has a row: the
  * food list, "+ Add a note" and Save show (until then the footer has only Cancel, so Estimate is the one main button),
- * then the portion and Fix with AI once a row has something in it. An edit opens grown, without the usual meals, and
- * its box only suggests (no Photo or Estimate); a meal with a photo shows it.
+ * then the portion and Fix with AI once a row has something in it. An edit opens grown, without the usual meals or the
+ * "What did you eat?" box: its foods change by hand or with Fix with AI. A meal with a photo shows it.
  *
  * "Portion" scales every food's amount, kcal and macros from a 1× base taken when a factor is first picked, so
  * ½× then 2× is twice the base, not the half. Any typed number or change to the rows makes what is shown the new 1×.
@@ -552,12 +552,13 @@ async function destroy() {
             :locale="locale"
             @add="addFoods"
         />
-        <!-- An edit never sends an AI draft: its box only suggests. -->
+        <!-- A new meal only: an edit changes its foods by hand or with Fix with AI. -->
         <FoodTextBox
+            v-if="!meal"
             :saved-foods="savedFoods"
             :history="foodHistory"
             :locale="locale"
-            :ai-available="aiAvailable && !meal"
+            :ai-available="aiAvailable"
             :keep-to="keepTo"
             :auto-keep="formEmpty"
             @kept="emit('done')"

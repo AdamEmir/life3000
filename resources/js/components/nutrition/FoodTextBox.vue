@@ -25,7 +25,7 @@ import type {
  *
  * With an AI provider (`aiAvailable`), Photo and Estimate sit under the box (AiMealPanel, which does the estimate) and
  * Enter with no suggestion highlighted runs Estimate on a computer (Shift+Enter, and Enter on touch screens, add a
- * line). Without one, or on an edit, the box only suggests. `history` is undefined until the deferred prop loads; My
+ * line). Without one the box only suggests. It is not shown on an edit. `history` is undefined until the deferred prop loads; My
  * foods are suggested meanwhile.
  */
 const props = defineProps<{
