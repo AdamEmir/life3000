@@ -40,6 +40,30 @@ it('estimates a meal from a photo', function () {
     Storage::disk('local')->assertExists($draft->photo_path);
 });
 
+it('keeps a note typed with the photo, and runs the same estimate without one', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->postJson(route('food.estimates.photo'), [
+        'photo' => UploadedFile::fake()->image('meal.jpg'),
+        'text' => '  2 pieces of  chicken, half the rice ',
+    ])->assertStatus(202)->assertJsonPath('status', 'ready');
+    expect($user->llmDrafts()->sole()->input_text)->toBe('2 pieces of chicken, half the rice');
+
+    $user->llmDrafts()->delete();
+    $this->actingAs($user)->postJson(route('food.estimates.photo'), [
+        'photo' => UploadedFile::fake()->image('meal.jpg'),
+        'text' => '   ',
+    ])->assertStatus(202);
+    expect($user->llmDrafts()->sole()->input_text)->toBeNull();
+});
+
+it('refuses a photo note that is too long', function () {
+    $this->actingAs(User::factory()->create())->postJson(route('food.estimates.photo'), [
+        'photo' => UploadedFile::fake()->image('meal.jpg'),
+        'text' => str_repeat('a', 1001),
+    ])->assertStatus(422)->assertJsonValidationErrors('text');
+});
+
 it('refuses an empty description or a non-image', function () {
     $user = User::factory()->create();
     $this->actingAs($user);

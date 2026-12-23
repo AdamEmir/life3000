@@ -19,6 +19,10 @@ final readonly class MealItemData
      * @param  float  $proteinG  Protein in grams
      * @param  float  $carbsG  Carbohydrate in grams
      * @param  float  $fatG  Fat in grams
+     * @param  float|null  $sugarG  Total sugar in grams; null when not known
+     * @param  float|null  $addedSugarG  Added sugar in grams; null when not known
+     * @param  float|null  $fibreG  Fibre in grams; null when not known
+     * @param  int|null  $sodiumMg  Sodium in milligrams; null when not known
      * @param  float|null  $aiConfidence  The model's confidence from 0 to 1; null when not from an AI estimate
      * @param  FoodReasoning|null  $aiReasoning  The portion and per-number notes; null when there are none
      */
@@ -31,6 +35,10 @@ final readonly class MealItemData
         public float $proteinG,
         public float $carbsG,
         public float $fatG,
+        public ?float $sugarG,
+        public ?float $addedSugarG,
+        public ?float $fibreG,
+        public ?int $sodiumMg,
         public ?float $aiConfidence,
         public ?FoodReasoning $aiReasoning,
     ) {}
@@ -49,6 +57,10 @@ final readonly class MealItemData
             (float) $item->protein_g,
             (float) $item->carbs_g,
             (float) $item->fat_g,
+            $item->sugar_g === null ? null : (float) $item->sugar_g,
+            $item->added_sugar_g === null ? null : (float) $item->added_sugar_g,
+            $item->fibre_g === null ? null : (float) $item->fibre_g,
+            $item->sodium_mg,
             $item->ai_confidence === null ? null : (float) $item->ai_confidence,
             FoodReasoning::fromArray($item->ai_reasoning),
         );

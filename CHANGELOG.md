@@ -14,6 +14,15 @@ for how releases are made.
   own colour on the bars and the meal lines.
 - Weight: the chart joins each weigh-in into one line, with the 7-day average as a faint line behind it, and shows
   less grid and fewer labels.
+- Log food: a photo is attached first and shown as a thumbnail you can remove or change. Type a note with it, like
+  "half the rice" or "2 pieces of chicken", and press Estimate: the AI gets the photo and the note together.
+- Log food: a meal total card (kcal, with protein, carbs and fat tiles) sits above the foods, and each food is a card
+  that folds to its name, amount and macro line; tap it to edit. New blank foods open ready to type in.
+- Log food: the AI also estimates total sugar, added sugar, fibre and sodium, each with its own "why" line, and the
+  weight it assumed ("1 plate · about 450 g"). They can be edited on each food; one left blank means "not known".
+- Icons for each nutrient (a drumstick for protein, wheat for carbs, a drop for fat, and more) replace the colour
+  dots, and "Why these numbers" reads more easily: each line has its icon and name as a heading, with the
+  explanation under it.
 
 ## [0.4.0] - 2026-12-23
 

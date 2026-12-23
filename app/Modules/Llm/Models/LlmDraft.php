@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $user_id
  * @property LlmTask $task
  * @property LlmDraftStatus $status
- * @property string|null $input_text What the user typed (meal_text: the meal; refine_meal: the correction)
+ * @property string|null $input_text What the user typed (meal_text: the meal; meal_photo: an optional note; refine_meal: the correction)
  * @property string|null $photo_path The uploaded photo on the photo disk (meal_photo, service_receipt)
  * @property array<string, mixed>|null $context Extra task input, e.g. the receipt's services and today
  * @property array<string, mixed>|null $result The estimate's toArray() once ready

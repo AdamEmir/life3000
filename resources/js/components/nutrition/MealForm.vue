@@ -11,6 +11,7 @@ import FixWithAiPanel from '@/components/nutrition/FixWithAiPanel.vue';
 import FoodRow from '@/components/nutrition/FoodRow.vue';
 import FoodTextBox from '@/components/nutrition/FoodTextBox.vue';
 import MealWhenLine from '@/components/nutrition/MealWhenLine.vue';
+import NutrientIcon from '@/components/nutrition/NutrientIcon.vue';
 import UsualMealChips from '@/components/nutrition/UsualMealChips.vue';
 import SaveButton from '@/components/SaveButton.vue';
 import { Button } from '@/components/ui/button';
@@ -21,9 +22,11 @@ import { useSaveState } from '@/composables/useSaveState';
 import {
     blankFood,
     foodFromEstimate,
+    formatGrams,
     formatKcal,
     isLowConfidence,
     newClientKey,
+    parseDecimal,
     parseKcal,
     toPostedFood,
 } from '@/lib/nutrition';
@@ -95,6 +98,10 @@ const FIELDS: (keyof FoodDraft)[] = [
     'protein_g',
     'carbs_g',
     'fat_g',
+    'sugar_g',
+    'added_sugar_g',
+    'fibre_g',
+    'sodium_mg',
 ];
 // Typing in one of these makes the rows as shown the new portion base.
 const PORTION_FIELDS: (keyof FoodDraft)[] = [
@@ -103,6 +110,10 @@ const PORTION_FIELDS: (keyof FoodDraft)[] = [
     'protein_g',
     'carbs_g',
     'fat_g',
+    'sugar_g',
+    'added_sugar_g',
+    'fibre_g',
+    'sodium_mg',
 ];
 
 const page = usePage();
@@ -127,6 +138,12 @@ const rows = ref<Row[]>(
                   protein_g: String(item.proteinG),
                   carbs_g: String(item.carbsG),
                   fat_g: String(item.fatG),
+                  sugar_g: item.sugarG === null ? '' : String(item.sugarG),
+                  added_sugar_g:
+                      item.addedSugarG === null ? '' : String(item.addedSugarG),
+                  fibre_g: item.fibreG === null ? '' : String(item.fibreG),
+                  sodium_mg:
+                      item.sodiumMg === null ? '' : String(item.sodiumMg),
                   ai_confidence:
                       item.aiConfidence === null
                           ? ''
@@ -183,6 +200,35 @@ function rowErrors(key: number): Partial<Record<keyof FoodDraft, string>> {
 const total = computed(() =>
     rows.value.reduce((sum, r) => sum + (parseKcal(r.food.kcal) ?? 0), 0),
 );
+
+// The summary card's macro tiles: each macro's total over the rows, in whole grams (blank or unreadable counts as 0).
+const macroTotals = computed(() => {
+    const sum = (field: 'protein_g' | 'carbs_g' | 'fat_g') =>
+        rows.value.reduce(
+            (total, r) => total + (parseDecimal(r.food[field]) ?? 0),
+            0,
+        );
+    const grams = (value: number) =>
+        `${formatGrams(Math.round(value), locale.value)} g`;
+
+    return [
+        {
+            label: trans('Protein'),
+            grams: grams(sum('protein_g')),
+            nutrient: 'protein' as const,
+        },
+        {
+            label: trans('Carbs'),
+            grams: grams(sum('carbs_g')),
+            nutrient: 'carbs' as const,
+        },
+        {
+            label: trans('Fat'),
+            grams: grams(sum('fat_g')),
+            nutrient: 'fat' as const,
+        },
+    ];
+});
 
 // "Save :kcal kcal" around the live total, which is its own element (data-meal-total).
 const saveLabel = computed(() => {
@@ -550,6 +596,43 @@ async function destroy() {
                     :data-error-focus="errors.draft_id ? '' : undefined"
                 />
             </div>
+            <section
+                v-if="showPortion"
+                class="rounded-xl border bg-card p-4"
+                aria-labelledby="meal-summary-title"
+                data-meal-summary
+            >
+                <h3
+                    id="meal-summary-title"
+                    class="text-sm text-muted-foreground"
+                >
+                    {{ $t('Meal total') }}
+                </h3>
+                <p class="mt-1 text-3xl font-semibold tabular-nums">
+                    {{ formatKcal(total, locale) }}
+                    <span class="text-base font-normal text-muted-foreground"
+                        >kcal</span
+                    >
+                </p>
+                <dl class="mt-3 grid grid-cols-3 gap-2">
+                    <div
+                        v-for="macro in macroTotals"
+                        :key="macro.label"
+                        class="rounded-lg bg-muted p-2"
+                    >
+                        <dt
+                            class="flex items-center gap-1.5 text-xs text-muted-foreground"
+                        >
+                            <NutrientIcon :nutrient="macro.nutrient" />{{
+                                macro.label
+                            }}
+                        </dt>
+                        <dd class="text-lg font-semibold tabular-nums">
+                            {{ macro.grams }}
+                        </dd>
+                    </div>
+                </dl>
+            </section>
             <FoodRow
                 v-for="(r, i) in rows"
                 :key="r.key"

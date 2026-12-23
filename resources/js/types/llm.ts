@@ -29,10 +29,16 @@ export type LlmDraft<T> = {
  */
 export type FoodReasoning = {
     portion: string | null;
+    /** The serving size the model assumed, in grams; its suggestion, never typed by the user. */
+    grams?: number | null;
     kcal: string | null;
     protein: string | null;
     carbs: string | null;
     fat: string | null;
+    sugar?: string | null;
+    addedSugar?: string | null;
+    fibre?: string | null;
+    sodium?: string | null;
     scale: number;
 };
 
@@ -46,6 +52,11 @@ export type FoodEstimate = {
     proteinG: number;
     carbsG: number;
     fatG: number;
+    /** Sugar, added sugar and fibre in grams and sodium in mg; null when the model could not tell. */
+    sugarG: number | null;
+    addedSugarG: number | null;
+    fibreG: number | null;
+    sodiumMg: number | null;
     /** 0–1; null when the model gave none. */
     confidence: number | null;
     /** The portion assumed and how each number was reached; null when the model gave none. */

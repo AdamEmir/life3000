@@ -93,6 +93,10 @@ class MealWriter
                 'protein_g' => $item->proteinG,
                 'carbs_g' => $item->carbsG,
                 'fat_g' => $item->fatG,
+                'sugar_g' => $item->sugarG,
+                'added_sugar_g' => $item->addedSugarG,
+                'fibre_g' => $item->fibreG,
+                'sodium_mg' => $item->sodiumMg,
                 'ai_confidence' => $item->aiConfidence,
                 'ai_reasoning' => $item->aiReasoning?->toArray(),
             ]);

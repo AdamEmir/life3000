@@ -16,32 +16,36 @@ use App\Modules\Llm\Services\PhotoStore;
  */
 class EstimateMealFromPhoto
 {
-    public const PROMPT = "You estimate the nutrition of food eaten in Malaysia. Identify each food and drink in the photo. Answer with JSON only, exactly this shape:\n"
+    public const PROMPT = "You estimate the nutrition of food eaten in Malaysia. Identify each food and drink in the photo. The user may add a note about the photo, such as what a dish is, the portion or what was left; use it to name the foods and size the amounts. Answer with JSON only, exactly this shape:\n"
         .MealPrompt::SHAPE."\n"
         .MealPrompt::RULES;
 
     public function __construct(private readonly LlmCaller $caller, private readonly PhotoStore $photos) {}
 
     /**
-     * Estimate the foods in a stored photo.
+     * Estimate the foods in a stored photo, helped by the note the user typed with it, if any.
      *
      * @throws LlmException NothingFound when no food was found, or any client failure
      */
-    public function run(?User $user, string $photoPath): MealEstimate
+    public function run(?User $user, string $photoPath, ?string $note = null): MealEstimate
     {
-        return $this->runWithDataUrl($user, $this->photos->dataUrl($photoPath));
+        return $this->runWithDataUrl($user, $this->photos->dataUrl($photoPath), $note);
     }
 
     /**
-     * Estimate the foods in an image given as a data: URL (the smoke command reads local files).
+     * Estimate the foods in an image given as a data: URL (the smoke command reads local files), with an optional note.
      *
      * @throws LlmException
      */
-    public function runWithDataUrl(?User $user, string $dataUrl): MealEstimate
+    public function runWithDataUrl(?User $user, string $dataUrl, ?string $note = null): MealEstimate
     {
+        $text = $note === null || trim($note) === ''
+            ? 'Estimate this meal.'
+            : "Estimate this meal. The user's note about the photo: ".$note;
+
         $json = $this->caller->json($user, LlmTask::MealPhoto, [
             LlmMessage::system(self::PROMPT),
-            LlmMessage::user('Estimate this meal.', $dataUrl),
+            LlmMessage::user($text, $dataUrl),
         ]);
 
         $estimate = MealEstimate::fromModelJson($json);

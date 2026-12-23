@@ -15,9 +15,9 @@ it('reads and clamps the foods', function () {
       {"name":"Mystery","kcal":-50,"protein_g":5000,"quantity":0,"unit":"a very long unit name over twenty"}]}', true));
 
     expect($foods)->toHaveCount(3)
-        ->and($foods[0])->toBe(['name' => 'Roti canai', 'quantity' => 2.0, 'unit' => 'piece', 'kcal' => 620, 'proteinG' => 12.0, 'carbsG' => 80.0, 'fatG' => 26.0, 'confidence' => 0.8, 'reasoning' => null])
-        ->and($foods[1])->toBe(['name' => 'Teh tarik', 'quantity' => 1.0, 'unit' => 'cup', 'kcal' => 180, 'proteinG' => 4.5, 'carbsG' => 30.0, 'fatG' => 5.0, 'confidence' => 1.0, 'reasoning' => null])
-        ->and($foods[2])->toBe(['name' => 'Mystery', 'quantity' => 1.0, 'unit' => 'a very long unit nam', 'kcal' => 0, 'proteinG' => 1000.0, 'carbsG' => 0.0, 'fatG' => 0.0, 'confidence' => null, 'reasoning' => null]);
+        ->and($foods[0])->toBe(['name' => 'Roti canai', 'quantity' => 2.0, 'unit' => 'piece', 'kcal' => 620, 'proteinG' => 12.0, 'carbsG' => 80.0, 'fatG' => 26.0, 'sugarG' => null, 'addedSugarG' => null, 'fibreG' => null, 'sodiumMg' => null, 'confidence' => 0.8, 'reasoning' => null])
+        ->and($foods[1])->toBe(['name' => 'Teh tarik', 'quantity' => 1.0, 'unit' => 'cup', 'kcal' => 180, 'proteinG' => 4.5, 'carbsG' => 30.0, 'fatG' => 5.0, 'sugarG' => null, 'addedSugarG' => null, 'fibreG' => null, 'sodiumMg' => null, 'confidence' => 1.0, 'reasoning' => null])
+        ->and($foods[2])->toBe(['name' => 'Mystery', 'quantity' => 1.0, 'unit' => 'a very long unit nam', 'kcal' => 0, 'proteinG' => 1000.0, 'carbsG' => 0.0, 'fatG' => 0.0, 'sugarG' => null, 'addedSugarG' => null, 'fibreG' => null, 'sodiumMg' => null, 'confidence' => null, 'reasoning' => null]);
 });
 
 it('reads numbers written as text', function () {
@@ -58,5 +58,23 @@ it('keeps the numbers when the reasoning is broken', function () {
 it('passes reasoning through to the array', function () {
     $foods = mealFoods(['foods' => [['name' => 'x', 'portion' => '2 pieces', 'reasoning' => ['kcal' => 'a']]]]);
 
-    expect($foods[0]['reasoning'])->toBe(['portion' => '2 pieces', 'kcal' => 'a', 'protein' => null, 'carbs' => null, 'fat' => null, 'scale' => 1.0]);
+    expect($foods[0]['reasoning'])->toBe([
+        'portion' => '2 pieces', 'grams' => null, 'kcal' => 'a', 'protein' => null, 'carbs' => null, 'fat' => null,
+        'sugar' => null, 'addedSugar' => null, 'fibre' => null, 'sodium' => null, 'scale' => 1.0,
+    ]);
+});
+
+it('reads sugar, added sugar, fibre and sodium, and leaves the unknown ones null', function () {
+    $food = mealFoods(['foods' => [[
+        'name' => 'Nasi kandar', 'kcal' => 420,
+        'sugar_g' => '4,5', 'added_sugar_g' => null, 'fibre_g' => 2, 'sodium_mg' => 650.4,
+    ]]])[0];
+
+    expect([$food['sugarG'], $food['addedSugarG'], $food['fibreG'], $food['sodiumMg']])->toBe([4.5, null, 2.0, 650]);
+
+    $clamped = mealFoods(['foods' => [[
+        'name' => 'x', 'sugar_g' => 5000, 'added_sugar_g' => -3, 'fibre_g' => 'lots', 'sodium_mg' => 99999,
+    ]]])[0];
+
+    expect([$clamped['sugarG'], $clamped['addedSugarG'], $clamped['fibreG'], $clamped['sodiumMg']])->toBe([1000.0, 0.0, null, 50000]);
 });

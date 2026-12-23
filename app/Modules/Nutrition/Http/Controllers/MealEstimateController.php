@@ -40,7 +40,7 @@ class MealEstimateController extends Controller
     }
 
     /**
-     * Estimate a meal from a photo (202 with the draft).
+     * Estimate a meal from a photo, with the note the user typed if any (202 with the draft).
      *
      * Refused: 404 without an AI provider; 422 on validation or over the hourly limit (errors.photo).
      *
@@ -49,7 +49,7 @@ class MealEstimateController extends Controller
     public function photo(EstimateMealPhotoRequest $request, LlmDrafts $drafts): JsonResponse
     {
         try {
-            $draft = $drafts->start($request->user(), LlmTask::MealPhoto, null, $request->file('photo'));
+            $draft = $drafts->start($request->user(), LlmTask::MealPhoto, $request->note(), $request->file('photo'));
         } catch (LlmRateLimited $e) {
             throw $this->limited('photo', $e);
         }

@@ -6,6 +6,7 @@ import { edit as editBody } from '@/actions/App/Modules/Profile/Http/Controllers
 import { Button } from '@/components/ui/button';
 import { formatGrams, formatKcal } from '@/lib/nutrition';
 import type { DayProgress } from '@/types/nutrition';
+import NutrientIcon from '@/components/nutrition/NutrientIcon.vue';
 
 /**
  * A day's food against the targets: a kcal ring (drawn up to 100 %) with "970 kcal left" / "300 kcal over" in
@@ -55,22 +56,25 @@ const macros = computed(() => {
     const { eaten, targets } = props.day;
 
     return [
-        // Each macro has its own bar colour (theme tokens, >= 3:1 on the track and the card); the label beside
-        // it still names it, so colour is never the only cue.
+        // Each macro has its own bar colour (theme tokens, >= 3:1 on the track and the card) and its icon; the label
+        // beside it still names it, so neither colour nor shape is the only cue.
         {
             label: 'Protein',
+            nutrient: 'protein' as const,
             eaten: eaten.proteinG,
             target: targets?.proteinG,
             color: 'bg-macro-protein',
         },
         {
             label: 'Carbs',
+            nutrient: 'carbs' as const,
             eaten: eaten.carbsG,
             target: targets?.carbsG,
             color: 'bg-macro-carbs',
         },
         {
             label: 'Fat',
+            nutrient: 'fat' as const,
             eaten: eaten.fatG,
             target: targets?.fatG,
             color: 'bg-macro-fat',
@@ -168,7 +172,11 @@ const macros = computed(() => {
                     <div
                         class="flex items-baseline justify-between gap-2 text-sm"
                     >
-                        <span>{{ $t(macro.label) }}</span>
+                        <span class="inline-flex items-center gap-1.5"
+                            ><NutrientIcon :nutrient="macro.nutrient" />{{
+                                $t(macro.label)
+                            }}</span
+                        >
                         <span class="text-muted-foreground tabular-nums"
                             >{{ formatGrams(macro.eaten, locale) }} /
                             {{ formatGrams(macro.target ?? 0, locale) }} g</span
@@ -210,10 +218,9 @@ const macros = computed(() => {
             >
                 <span
                     class="flex items-center gap-1.5 text-sm text-muted-foreground"
-                    ><span
-                        aria-hidden="true"
-                        :class="['size-2 shrink-0 rounded-full', macro.color]"
-                    />{{ $t(macro.label) }}</span
+                    ><NutrientIcon :nutrient="macro.nutrient" />{{
+                        $t(macro.label)
+                    }}</span
                 >
                 <span class="font-semibold tabular-nums"
                     >{{ formatGrams(macro.eaten, locale) }} g</span

@@ -181,6 +181,33 @@ describe('scalePortion', () => {
     });
 });
 
+describe('the other nutrients', () => {
+    it('scales sugar, fibre and sodium too, and leaves an unknown one blank', () => {
+        const withNutrients: PortionBase = {
+            ...base,
+            sugar_g: '4.5',
+            added_sugar_g: '',
+            fibre_g: '2',
+            sodium_mg: '650',
+        };
+
+        expect(scalePortion(withNutrients, 1.5)).toMatchObject({
+            sugar_g: '6.8',
+            added_sugar_g: '',
+            fibre_g: '3',
+            sodium_mg: '975',
+        });
+        expect(scalePortion(withNutrients, 1)).toEqual(withNutrients);
+    });
+
+    it('carries them onto the row', () => {
+        const row: FoodDraft = { ...food, sugar_g: '4', sodium_mg: '500' };
+        const scaled = applyPortion(row, scalePortion(portionBase(row), 2));
+
+        expect(scaled).toMatchObject({ sugar_g: '8', sodium_mg: '1000' });
+    });
+});
+
 describe('applyPortion', () => {
     it('sets the five numbers and the notes scale, keeping name, unit and confidence', () => {
         const scaled = applyPortion(food, scalePortion(base, 2));

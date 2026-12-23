@@ -88,6 +88,21 @@ it('sends the meal photo as an image', function () {
     });
 });
 
+it('sends a note typed with the photo as part of the request', function () {
+    Storage::fake('local');
+    $path = UploadedFile::fake()->image('a.jpg')->store('users/1/meals', 'local');
+    expect($path)->not->toBeFalse();
+    useHttpLlm(MEAL_JSON);
+
+    app(EstimateMealFromPhoto::class)->run(null, $path, 'Half the rice, no egg');
+
+    Http::assertSent(function (Request $r) {
+        $text = $r->data()['messages'][1]['content'][0]['text'];
+
+        return str_contains($text, 'Estimate this meal.') && str_contains($text, 'Half the rice, no egg');
+    });
+});
+
 it('reads a service receipt', function () {
     Storage::fake('local');
     Storage::disk('local')->put('users/1/receipts/a.jpg', 'x');
