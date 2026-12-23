@@ -55,6 +55,8 @@ final class OpenAiCompatibleClient implements LlmClient
                 'max_tokens' => $options->maxTokens,
                 'temperature' => $options->temperature,
                 'response_format' => ['type' => 'json_object'],
+                // Only when set: without it the model thinks at its own default level.
+                ...($options->reasoningEffort === null ? [] : ['reasoning_effort' => $options->reasoningEffort]),
             ]);
         } catch (ConnectionException $e) {
             $timedOut = str_contains($e->getMessage(), 'timed out') || str_contains($e->getMessage(), 'cURL error 28');

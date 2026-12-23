@@ -70,6 +70,7 @@ Keys are read from `.env` (names only here; an empty value counts as unset, so e
 | `OLLAMA_TIMEOUT_MS`                                                                        | Request timeout (default 120000)                                         |
 | `LLM_DRIVER`, `LLM_FAKE_DELAY_MS`                                                          | Force the fake driver; delay its answers (to see the waiting state)      |
 | `LLM_MAX_TOKENS`                                                                           | Reply token limit (default 6000, never below 4000), see driver rules     |
+| `LLM_REASONING_EFFORT`                                                                     | Thinking level: `low`, `medium`, `high`, `xhigh`; empty = model default  |
 | `LLM_PHOTO_DISK`                                                                           | Disk for meal and receipt photos (default `local`)                       |
 | `DB_TIMEZONE`                                                                              | Database session zone (default `UTC`), see deviations                    |
 
@@ -188,7 +189,7 @@ deletes drafts, and so their typed text, results and unsaved photos, after 24 ho
 To try it without a provider, set `LLM_DRIVER=fake` (and `LLM_FAKE_DELAY_MS=4000` to see the waiting state) in a local
 `.env`: it answers canned meals, fixes and receipts, and an input containing `[fail]` fails (a fix too).
 
-`php artisan llm:smoke --text="2 roti canai" [--fix="only one roti"] [--photo=path] [--receipt=path] [--insight --user=<id>] [--chat="…" --user=<id>]` runs each task once against the real
+`php artisan llm:smoke --text="2 roti canai" [--fix="only one roti"] [--photo=path] [--receipt=path] [--insight --user=<id>] [--chat="…" --user=<id>] [--effort=low|medium|high|xhigh|default]` runs each task once against the real
 provider and prints the results. It is manual and never runs in CI.
 
 ## Tests
@@ -205,6 +206,11 @@ touch photos call `Storage::fake('local')`, and tests that need a pending draft 
 
 - The notes ("Why these numbers") are English only; the prompts stay English.
 - Reasoning makes answers longer, so an estimate or fix can take a few seconds more (see `LLM_MAX_TOKENS`).
+- **Thinking level:** `LLM_REASONING_EFFORT` is sent as `reasoning_effort` on every call when set. The self-hosted
+  model accepts `low`, `medium`, `high` and `xhigh` and answers 400 to anything else, `none` included, so thinking
+  cannot be switched off; the app only ever sends one of those four. `llm:smoke --effort=…` overrides it for one run,
+  to compare the levels. The AI timeout stays at 60 s on purpose (response-time limits): the level is the lever for
+  speed.
 - The estimate panel and the fix panel can both run at once; the later result wins the rows.
 - Typing in a row while a fix runs is overwritten when the fix lands.
 - An estimate takes about 30 s.

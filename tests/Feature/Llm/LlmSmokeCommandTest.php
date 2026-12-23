@@ -22,6 +22,25 @@ it('runs a task and prints its result without any connection detail', function (
     expect(LlmRequest::query()->sole()->user_id)->toBeNull();
 });
 
+it('runs with the thinking level given and prints it', function () {
+    config(['llm.driver' => 'openai', 'llm.reasoning_effort' => null]);
+    fakeLlm()->respondWith('{"foods":[{"name":"Roti canai","kcal":310}]}');
+
+    $this->artisan('llm:smoke', ['--text' => '1 roti canai', '--effort' => 'low'])
+        ->expectsOutputToContain('Reasoning effort: low')
+        ->assertExitCode(0);
+
+    expect(config('llm.reasoning_effort'))->toBe('low');
+});
+
+it('refuses a thinking level it does not know', function () {
+    config(['llm.driver' => 'openai']);
+
+    $this->artisan('llm:smoke', ['--text' => '1 roti canai', '--effort' => 'none'])
+        ->expectsOutputToContain('--effort must be low, medium, high, xhigh or default')
+        ->assertExitCode(1);
+});
+
 it('runs a fix after the text estimate', function () {
     config(['llm.driver' => 'openai']);
     fakeLlm()
