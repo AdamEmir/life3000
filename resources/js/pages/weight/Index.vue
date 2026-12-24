@@ -4,6 +4,7 @@ import { useIntersectionObserver } from '@vueuse/core';
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue';
 import { index } from '@/actions/App/Modules/Weight/Http/Controllers/WeightEntryController';
 import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
+import GoalEstimateLine from '@/components/weight/GoalEstimateLine.vue';
 import WeightChart from '@/components/weight/WeightChart.vue';
 import WeightEntryForm from '@/components/weight/WeightEntryForm.vue';
 import WeightHistory from '@/components/weight/WeightHistory.vue';
@@ -13,6 +14,7 @@ import { pulse } from '@/composables/usePulse';
 import { useReducedMotion } from '@/composables/useReducedMotion';
 import { formatDate, formatKg } from '@/lib/format';
 import type {
+    GoalEstimate,
     LatestWeight,
     Paginated,
     WeightEntry,
@@ -28,6 +30,7 @@ const props = defineProps<{
     change: number | null;
     today: string;
     goalKg: number | null;
+    goalEstimate: GoalEstimate;
 }>();
 
 defineOptions({
@@ -150,6 +153,7 @@ function pulseLatest(measuredOn: string) {
                 </dd>
             </div>
         </dl>
+        <GoalEstimateLine :estimate="goalEstimate" show-set-goal />
 
         <section aria-labelledby="weight-trend-title" class="space-y-3">
             <div class="flex items-center justify-between gap-2">

@@ -8,6 +8,7 @@ use App\Modules\Weight\Data\WeightEntryData;
 use App\Modules\Weight\Enums\WeightRange;
 use App\Modules\Weight\Http\Requests\StoreWeightEntryRequest;
 use App\Modules\Weight\Http\Requests\UpdateWeightEntryRequest;
+use App\Modules\Weight\Services\GoalEstimator;
 use App\Modules\Weight\Services\WeightTrend;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,9 +24,9 @@ class WeightEntryController extends Controller
      * Show the weight page: paginated entries, chart series for the range, latest weight and change.
      *
      * Entries are WeightEntryData rows inside Laravel's paginator envelope; props are camelCase.
-     * Unknown range values fall back to 3 months.
+     * Unknown range values fall back to 3 months. goalEstimate is the GoalEstimate DTO.
      */
-    public function index(Request $request, WeightTrend $trend): Response
+    public function index(Request $request, WeightTrend $trend, GoalEstimator $estimator): Response
     {
         $user = $request->user();
         $range = WeightRange::tryFrom((string) $request->query('range')) ?? WeightRange::ThreeMonths;
@@ -47,6 +48,7 @@ class WeightEntryController extends Controller
             'latest' => LatestWeight::fromEntry($user->latestWeightEntry),
             'change' => $series === [] ? null : round(end($series)->weightKg - $series[0]->weightKg, 2),
             'goalKg' => $user->profile?->goal_weight_kg === null ? null : (float) $user->profile->goal_weight_kg,
+            'goalEstimate' => $estimator->estimate($user),
             'today' => $user->today()->toDateString(),
         ]);
     }
