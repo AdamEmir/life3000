@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Admin\Settings\AiSettings;
 use App\Modules\Llm\Models\LlmRequest;
 use Carbon\CarbonInterface;
 
@@ -113,4 +114,15 @@ it('needs a user for insight and chat', function () {
 
     expect($fake->calls())->toBe([])
         ->and(LlmRequest::query()->count())->toBe(0);
+});
+
+it('says AI is turned off in the admin when .env has a driver but the admin switched it off', function () {
+    config(['llm.driver' => 'openai']);
+    $settings = new AiSettings;
+    app()->instance(AiSettings::class, $settings);
+    $settings->set('enabled', false, User::factory()->admin()->create());
+
+    $this->artisan('llm:smoke', ['--text' => '2 roti canai'])
+        ->expectsOutputToContain('AI is turned off on the admin AI settings page.')
+        ->assertExitCode(1);
 });

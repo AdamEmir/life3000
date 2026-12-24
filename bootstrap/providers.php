@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Admin\AdminServiceProvider;
 use App\Modules\Insights\InsightsServiceProvider;
 use App\Modules\Llm\LlmServiceProvider;
 use App\Modules\ModuleServiceProvider;
@@ -16,4 +17,5 @@ return [
     NutritionServiceProvider::class,
     RemindersServiceProvider::class,
     InsightsServiceProvider::class,
+    AdminServiceProvider::class,
 ];

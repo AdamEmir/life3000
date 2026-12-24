@@ -40,7 +40,7 @@ Pages and components: `resources/js/components/llm/`, `components/nutrition/AiMe
    rate limit, stores the photo, creates an `llm_drafts` row (`pending`) and queues `RunLlmDraft`. The answer is
    **202** with the draft. A fix (`refine`) sends the rows and the correction as text only, never a photo; invalid UTF-8
    in a row name is replaced, never sent as an empty list.
-2. **Queued job.** `RunLlmDraft` (`$tries = 1`, `$timeout = ceil(OLLAMA_TIMEOUT_MS / 1000) + 20` = 80 s) calls the
+2. **Queued job.** `RunLlmDraft` (`$tries = 1`, fixed `$timeout = 170` s) calls the
    task, validates and clamps the JSON into a DTO, and stores it as the draft's `result` (`ready`) or a failure code
    (`failed`).
 3. **Poll.** The page asks `llm.drafts.show` every **2 s**, one request at a time. A draft still pending **210 s** after
@@ -95,6 +95,11 @@ Keys are read from `.env` (names only here; an empty value counts as unset, so e
 | `LLM_REASONING_EFFORT`                                                                     | Thinking level: `low`, `medium`, `high`, `xhigh`; empty = model default  |
 | `LLM_PHOTO_DISK`                                                                           | Disk for meal and receipt photos (default `local`)                       |
 | `DB_TIMEZONE`                                                                              | Database session zone (default `UTC`), see deviations                    |
+
+**Admin overrides.** Values saved on the admin AI settings page (`app_settings`, see [Admin area](admin.md)) override
+the `LLM_*` keys and `OLLAMA_TIMEOUT_MS`; "Use .env value" removes an override. The connection keys are never
+overridden. The AI timeout setting is capped at 150 s, and all three AI jobs (`RunLlmDraft`, `GenerateWeeklyInsightJob`,
+`AnswerChatJob`) have a fixed 170 s job `$timeout`, above that cap.
 
 **Driver rules:** `openai` when `OLLAMA_BASE_URL` is set, otherwise `fake`; but `fake` only when `APP_ENV` is `local` or
 `testing`, so production without a provider has no driver (the AI is hidden and its endpoints 404). `LLM_DRIVER=fake`
@@ -200,10 +205,10 @@ The estimates run in the queue, so a worker must be running. In development `com
 `queue:listen --tries=1 --timeout=0`. In production:
 
 ```bash
-php artisan queue:work --tries=1 --timeout=145
+php artisan queue:work --tries=1 --timeout=170
 ```
 
-Keep `DB_QUEUE_RETRY_AFTER` (default 180) above the worker timeout; raise both if `OLLAMA_TIMEOUT_MS` grows.
+AI jobs have a fixed 170 s timeout (the AI timeout setting is capped at 150 s); keep `DB_QUEUE_RETRY_AFTER` (default 180) above 170.
 
 The scheduler must also run in production (`php artisan schedule:run` every minute): its daily `model:prune` is what
 deletes drafts, and so their typed text, results and unsaved photos, after 24 hours.

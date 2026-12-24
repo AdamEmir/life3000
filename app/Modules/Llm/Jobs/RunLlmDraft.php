@@ -30,8 +30,11 @@ class RunLlmDraft implements ShouldQueue
     /** One try; a retry is the user's choice. */
     public int $tries = 1;
 
-    /** Seconds before the worker kills the job: the client timeout plus 20 s, below DB_QUEUE_RETRY_AFTER (180 s). */
-    public int $timeout;
+    /**
+     * Seconds before the worker kills the job: the longest client timeout an admin may set (150 s) plus 20 s, below
+     * DB_QUEUE_RETRY_AFTER (180 s). Fixed, not read from config: a worker may run the job after the timeout changed.
+     */
+    public int $timeout = 170;
 
     /** A killed job counts as failed, so failed() marks the draft. */
     public bool $failOnTimeout = true;
@@ -39,10 +42,7 @@ class RunLlmDraft implements ShouldQueue
     /**
      * Queue the run of a draft.
      */
-    public function __construct(public readonly int $draftId)
-    {
-        $this->timeout = (int) ceil((int) config('llm.timeout_ms') / 1000) + 20;
-    }
+    public function __construct(public readonly int $draftId) {}
 
     /**
      * Run the draft's task; nothing happens when the draft is gone or no longer pending. A draft that becomes ready

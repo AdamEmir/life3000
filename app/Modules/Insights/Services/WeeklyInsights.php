@@ -125,6 +125,7 @@ class WeeklyInsights
         $queued = 0;
 
         User::query()
+            ->whereNull('disabled_at')
             ->when($userId !== null, fn ($query) => $query->whereKey($userId))
             ->chunkById(100, function (Collection $users) use ($now, &$queued) {
                 foreach ($users as $user) {

@@ -3,6 +3,7 @@
 namespace App\Modules\Llm\Console;
 
 use App\Models\User;
+use App\Modules\Admin\Settings\AiSettings;
 use App\Modules\Insights\Services\InsightContext;
 use App\Modules\Llm\Data\FoodEstimate;
 use App\Modules\Llm\Data\LlmMessage;
@@ -62,7 +63,9 @@ class LlmSmokeCommand extends Command
         }
 
         if (config('llm.driver') !== 'openai') {
-            $this->error('No LLM provider configured. Set OLLAMA_BASE_URL first.');
+            $this->error(config('llm.driver') === null && app(AiSettings::class)->envDriverSet()
+                ? 'AI is turned off on the admin AI settings page.'
+                : 'No LLM provider configured. Set OLLAMA_BASE_URL first.');
 
             return self::FAILURE;
         }

@@ -51,6 +51,7 @@ class ReminderDispatcher
         $queued = 0;
 
         User::query()
+            ->whereNull('disabled_at')
             ->whereHas('pushSubscriptions')
             ->with('reminderPreferences')
             ->chunkById(100, function (Collection $users) use ($sources, $now, $window, &$queued) {

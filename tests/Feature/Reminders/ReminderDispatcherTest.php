@@ -302,3 +302,13 @@ it('runs every fifteen minutes and prunes the log', function () {
 
     expect(SentReminder::query()->pluck('id')->all())->toBe([$recent->id]);
 });
+
+it('sends nothing to a disabled account', function () {
+    $this->user->forceFill(['disabled_at' => now()])->save();
+    FakeReminderSource::$due = [new Reminder('a', 'k1', 'Title', 'Body', '/x')];
+
+    expect(dispatchReminders())->toBe(0);
+
+    Notification::assertNothingSent();
+    expect(sentLog())->toBe([]);
+});
