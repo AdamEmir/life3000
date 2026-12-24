@@ -10,6 +10,7 @@ use App\Modules\Profile\Services\TargetCalculator;
 use App\Modules\Vehicles\Models\ServiceRecord;
 use Carbon\CarbonInterface;
 use RuntimeException;
+use Throwable;
 use ZipArchive;
 
 /**
@@ -33,9 +34,24 @@ class DataExport
         $zip = new ZipArchive;
 
         if ($path === false || $zip->open($path, ZipArchive::OVERWRITE) !== true) {
+            $path === false || @unlink($path);
+
             throw new RuntimeException('Could not create the export file.');
         }
 
+        try {
+            $this->fill($zip, $user);
+        } catch (Throwable $e) {
+            @unlink($path);
+
+            throw $e;
+        }
+
+        return $path;
+    }
+
+    private function fill(ZipArchive $zip, User $user): void
+    {
         $files = [
             'meals.csv' => $this->meals($user),
             'my-foods.csv' => $this->myFoods($user),
@@ -53,8 +69,6 @@ class DataExport
         }
 
         $zip->close();
-
-        return $path;
     }
 
     private function stamp(User $user, ?CarbonInterface $at): ?string
@@ -142,10 +156,10 @@ class DataExport
     private function cars(User $user): string
     {
         $rows = $user->vehicles()->orderBy('name')->orderBy('id')->get()->map(fn ($v) => [
-            $v->name, $v->make, $v->model, $v->year, $v->plate,
+            $v->id, $v->name, $v->make, $v->model, $v->year, $v->plate,
         ]);
 
-        return CsvWriter::write(['name', 'make', 'model', 'year', 'plate'], $rows);
+        return CsvWriter::write(['id', 'name', 'make', 'model', 'year', 'plate'], $rows);
     }
 
     private function odometer(User $user): string
@@ -153,12 +167,12 @@ class DataExport
         $rows = function () use ($user) {
             foreach ($user->vehicles()->with(['odometerReadings' => fn ($q) => $q->orderBy('read_on')->orderBy('id')])->orderBy('name')->orderBy('id')->get() as $car) {
                 foreach ($car->odometerReadings as $reading) {
-                    yield [$car->name, $reading->read_on->toDateString(), $reading->km];
+                    yield [$car->id, $car->name, $reading->read_on->toDateString(), $reading->km];
                 }
             }
         };
 
-        return CsvWriter::write(['car', 'read_on', 'km'], $rows());
+        return CsvWriter::write(['car_id', 'car', 'read_on', 'km'], $rows());
     }
 
     private function services(User $user): string
@@ -170,7 +184,7 @@ class DataExport
             foreach ($cars as $car) {
                 /** @var ServiceRecord $record */
                 foreach ($car->serviceRecords as $record) {
-                    $base = [$record->serviced_on->toDateString(), $car->name, $record->odometer_km, $record->workshop];
+                    $base = [$record->serviced_on->toDateString(), $car->id, $car->name, $record->odometer_km, $record->workshop];
                     $tail = [$record->total_cost, $record->source->value, $record->notes];
 
                     if ($record->items->isEmpty()) {
@@ -185,7 +199,7 @@ class DataExport
         };
 
         return CsvWriter::write([
-            'service_date', 'car', 'odometer_km', 'workshop', 'item', 'cost', 'item_notes',
+            'service_date', 'car_id', 'car', 'odometer_km', 'workshop', 'item', 'cost', 'item_notes',
             'record_total_cost', 'source', 'record_notes',
         ], $rows());
     }
@@ -195,12 +209,12 @@ class DataExport
         $rows = function () use ($user) {
             foreach ($user->vehicles()->with('schedules.serviceType')->orderBy('name')->orderBy('id')->get() as $car) {
                 foreach ($car->schedules as $s) {
-                    yield [$car->name, $s->serviceType->displayName(), $s->interval_km, $s->interval_months];
+                    yield [$car->id, $car->name, $s->serviceType->displayName(), $s->interval_km, $s->interval_months];
                 }
             }
         };
 
-        return CsvWriter::write(['car', 'service', 'interval_km', 'interval_months'], $rows());
+        return CsvWriter::write(['car_id', 'car', 'service', 'interval_km', 'interval_months'], $rows());
     }
 
     private function reminders(User $user): string

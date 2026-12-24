@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 use App\Modules\Nutrition\Models\Meal;
 use App\Modules\Nutrition\Models\MealItem;
@@ -41,6 +42,7 @@ function exportFiles(User $user): array
     }
 
     $zip->close();
+    unlink($path);
 
     return $files;
 }
@@ -81,11 +83,12 @@ it('downloads a ZIP with every file', function () {
     expect($response->headers->get('Content-Disposition'))->toContain('life3000-export-2026-01-01.zip');
 
     $zip = new ZipArchive;
-    $zip->open($response->baseResponse->getFile()->getPathname());
+    $zip->open($path = $response->baseResponse->getFile()->getPathname());
     $names = array_map(fn ($i) => $zip->getNameIndex($i), range(0, $zip->numFiles - 1));
     $meals = $zip->getFromName('meals.csv');
     $services = $zip->getFromName('services.csv');
     $zip->close();
+    unlink($path);
 
     expect($names)->toEqualCanonicalizing(EXPORT_FILES)
         ->and($meals)->toContain('Roti canai')->toContain(',301,')
@@ -159,6 +162,7 @@ it("uses the user's time zone", function () {
 
 it('shows the Your data page', function () {
     $this->actingAs(User::factory()->create())
+        ->withSession(['auth.password_confirmed_at' => time()])
         ->get(route('account.data.edit'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('settings/Data'));
@@ -169,8 +173,61 @@ it('is throttled', function () {
     $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
 
     for ($i = 0; $i < 6; $i++) {
-        $this->get(route('account.data.export'))->assertOk();
+        $response = $this->get(route('account.data.export'))->assertOk();
+        unlink($response->baseResponse->getFile()->getPathname());
     }
 
     $this->get(route('account.data.export'))->assertStatus(429);
+});
+
+it('asks for the password before showing the page, and shows it once confirmed', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->get(route('account.data.edit'))->assertRedirect(route('password.confirm'));
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])
+        ->get(route('account.data.edit'))->assertOk();
+});
+
+it('sends Inertia requests to a full browser load of the download', function () {
+    $this->actingAs(User::factory()->create())
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->get(route('account.data.export'), ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request())])
+        ->assertStatus(409)
+        ->assertHeader('X-Inertia-Location', route('account.data.export'));
+});
+
+it('links files to cars by id even when two cars share a name', function () {
+    $user = User::factory()->create();
+    $a = Vehicle::factory()->for($user)->create(['name' => 'Myvi']);
+    $b = Vehicle::factory()->for($user)->create(['name' => 'Myvi']);
+    OdometerReading::factory()->for($b)->create(['km' => 4242]);
+    $type = ServiceType::factory()->create(['user_id' => $user->id]);
+    $a->schedules()->create(['service_type_id' => $type->id, 'interval_km' => 5000, 'interval_months' => 6]);
+    $record = ServiceRecord::factory()->for($a)->create();
+    $record->items()->create(['service_type_id' => $type->id, 'cost' => 10]);
+
+    $files = exportFiles($user);
+    $rows = fn (string $f) => array_map('str_getcsv', array_filter(explode("\n", ltrim($files[$f], "\xEF\xBB\xBF"))));
+
+    expect($rows('cars.csv')[0][0])->toBe('id')
+        ->and(array_column(array_slice($rows('cars.csv'), 1), 0))->toEqualCanonicalizing([(string) $a->id, (string) $b->id])
+        ->and($rows('odometer.csv')[0][0])->toBe('car_id')
+        ->and($rows('odometer.csv')[1][0])->toBe((string) $b->id)
+        ->and($rows('services.csv')[0])->toContain('car_id')
+        ->and($rows('service-schedules.csv')[0][0])->toBe('car_id')
+        ->and($rows('service-schedules.csv')[1][0])->toBe((string) $a->id);
+});
+
+it('does not leak another user\'s cars, weight, foods or services', function () {
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    $car = Vehicle::factory()->for($other)->create(['name' => 'Other car']);
+    ServiceRecord::factory()->for($car)->create(['workshop' => 'Other workshop']);
+    WeightEntry::factory()->for($other)->create(['note' => 'Other note']);
+    SavedFood::factory()->for($other)->create(['name' => 'Other food']);
+
+    $all = implode("\n", exportFiles($user));
+
+    expect($all)->not->toContain('Other car')->not->toContain('Other workshop')
+        ->not->toContain('Other note')->not->toContain('Other food');
 });

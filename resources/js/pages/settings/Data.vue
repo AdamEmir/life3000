@@ -35,7 +35,7 @@ defineOptions({
 
         <!-- A plain link, not an Inertia link, so the browser downloads the file. -->
         <Button as-child class="h-11">
-            <a :href="exportMethod().url" download>
+            <a :href="exportMethod().url">
                 <Download class="h-4 w-4" aria-hidden="true" />
                 {{ $t('Download my data') }}
             </a>
