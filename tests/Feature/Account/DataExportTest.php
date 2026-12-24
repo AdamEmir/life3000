@@ -1,0 +1,176 @@
+<?php
+
+use App\Models\User;
+use App\Modules\Nutrition\Models\Meal;
+use App\Modules\Nutrition\Models\MealItem;
+use App\Modules\Nutrition\Models\SavedFood;
+use App\Modules\Profile\Models\Profile;
+use App\Modules\Reminders\Models\ReminderPreference;
+use App\Modules\Vehicles\Models\OdometerReading;
+use App\Modules\Vehicles\Models\ServiceRecord;
+use App\Modules\Vehicles\Models\ServiceType;
+use App\Modules\Vehicles\Models\Vehicle;
+use App\Modules\Weight\Models\WeightEntry;
+use Illuminate\Support\Facades\DB;
+
+const EXPORT_FILES = [
+    'meals.csv', 'my-foods.csv', 'weight.csv', 'body-profile.csv', 'cars.csv',
+    'odometer.csv', 'services.csv', 'service-schedules.csv', 'reminders.csv',
+];
+
+beforeEach(function () {
+    $this->withoutVite();
+    $this->travelTo('2026-01-01 12:00:00');
+});
+
+/** Download as a confirmed session and read the ZIP into [name => contents]; the file is read before it is deleted. */
+function exportFiles(User $user): array
+{
+    $files = [];
+    $response = test()->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->get(route('account.data.export'));
+    $response->assertOk();
+
+    $path = $response->baseResponse->getFile()->getPathname();
+    $zip = new ZipArchive;
+    $zip->open($path);
+
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $files[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
+    }
+
+    $zip->close();
+
+    return $files;
+}
+
+function mealWith(User $user, string $name, int $kcal = 400, array $meal = []): Meal
+{
+    $m = Meal::factory()->for($user)->create($meal);
+    MealItem::factory()->for($m)->create(['name' => $name, 'kcal' => $kcal]);
+
+    return $m;
+}
+
+it('asks for the password first', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('account.data.export'))
+        ->assertRedirect(route('password.confirm'));
+});
+
+it('downloads a ZIP with every file', function () {
+    $user = User::factory()->create(['timezone' => 'Asia/Kuala_Lumpur']);
+    mealWith($user, 'Roti canai', 301);
+    SavedFood::factory()->for($user)->create(['name' => 'Teh tarik']);
+    WeightEntry::factory()->for($user)->create();
+    Profile::factory()->for($user)->create();
+    $car = Vehicle::factory()->for($user)->create(['name' => 'Myvi']);
+    OdometerReading::factory()->for($car)->create();
+    $type = ServiceType::factory()->create(['user_id' => $user->id, 'name' => 'Oil change']);
+    $record = ServiceRecord::factory()->for($car)->create(['workshop' => 'Ah Seng']);
+    $record->items()->create(['service_type_id' => $type->id, 'cost' => 120]);
+    $car->schedules()->create(['service_type_id' => $type->id, 'interval_km' => 10000, 'interval_months' => 6]);
+    ReminderPreference::factory()->for($user)->create();
+
+    $response = $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->get(route('account.data.export'));
+
+    $response->assertOk();
+    expect($response->headers->get('Content-Disposition'))->toContain('life3000-export-2026-01-01.zip');
+
+    $zip = new ZipArchive;
+    $zip->open($response->baseResponse->getFile()->getPathname());
+    $names = array_map(fn ($i) => $zip->getNameIndex($i), range(0, $zip->numFiles - 1));
+    $meals = $zip->getFromName('meals.csv');
+    $services = $zip->getFromName('services.csv');
+    $zip->close();
+
+    expect($names)->toEqualCanonicalizing(EXPORT_FILES)
+        ->and($meals)->toContain('Roti canai')->toContain(',301,')
+        ->and($services)->toContain('Oil change')->toContain('Ah Seng')->toContain('Myvi');
+});
+
+it('exports an empty account', function () {
+    $files = exportFiles(User::factory()->create());
+
+    expect(array_keys($files))->toEqualCanonicalizing(EXPORT_FILES);
+
+    foreach ($files as $name => $csv) {
+        expect(count(array_filter(explode("\n", $csv))))->toBe(1, $name);
+    }
+});
+
+it('neutralises formula-like text', function () {
+    $user = User::factory()->create();
+    mealWith($user, '=HYPERLINK("http://x","click")', -0);
+    mealWith($user, '-5 kg', -7);
+
+    $csv = exportFiles($user)['meals.csv'];
+
+    expect($csv)->toContain('"\'=HYPERLINK(""http://x"",""click"")"')
+        ->and($csv)->toContain("'-5 kg")
+        ->and($csv)->not->toContain(",'-7")
+        ->and($csv)->toContain(',-7,');
+});
+
+it('writes UTF-8 with a BOM', function () {
+    $user = User::factory()->create();
+    mealWith($user, 'Nasi lemak 🌶️ pedas');
+
+    $csv = exportFiles($user)['meals.csv'];
+
+    expect(str_starts_with($csv, "\xEF\xBB\xBF"))->toBeTrue()
+        ->and($csv)->toContain('Nasi lemak 🌶️ pedas');
+});
+
+it("never exports another user's data or secrets", function () {
+    $user = User::factory()->create(['two_factor_secret' => 'SECRET-2FA-VALUE']);
+    $other = User::factory()->create();
+    mealWith($other, 'Other persons burger');
+    mealWith($user, 'Mine', 100, ['photo_path' => 'photos/secret-photo.jpg', 'client_key' => '11111111-2222-3333-4444-555555555555']);
+    DB::table('push_subscriptions')->insert([
+        'subscribable_type' => User::class, 'subscribable_id' => $user->id,
+        'endpoint' => 'https://push.example.test/endpoint-xyz', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $car = Vehicle::factory()->for($user)->create();
+    ServiceRecord::factory()->for($car)->create(['receipt_path' => 'receipts/receipt-secret.jpg']);
+
+    $all = implode("\n", exportFiles($user));
+
+    expect($all)->toContain('Mine')
+        ->and($all)->not->toContain('Other persons burger')
+        ->and($all)->not->toContain($user->password)
+        ->and($all)->not->toContain('SECRET-2FA-VALUE')
+        ->and($all)->not->toContain('endpoint-xyz')
+        ->and($all)->not->toContain('secret-photo')
+        ->and($all)->not->toContain('receipt-secret')
+        ->and($all)->not->toContain('11111111-2222');
+});
+
+it("uses the user's time zone", function () {
+    $user = User::factory()->create(['timezone' => 'Asia/Kuala_Lumpur']);
+    $meal = mealWith($user, 'Late supper');
+    $meal->forceFill(['created_at' => '2025-12-31 17:30:00'])->save();
+
+    expect(exportFiles($user)['meals.csv'])->toContain('2026-01-01 01:30:00');
+});
+
+it('shows the Your data page', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('account.data.edit'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('settings/Data'));
+});
+
+it('is throttled', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+
+    for ($i = 0; $i < 6; $i++) {
+        $this->get(route('account.data.export'))->assertOk();
+    }
+
+    $this->get(route('account.data.export'))->assertStatus(429);
+});
