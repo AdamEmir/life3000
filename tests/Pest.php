@@ -176,7 +176,7 @@ function fakeVapid(): void
 
     config([
         'webpush.vapid.subject' => 'mailto:tests@example.test',
-        'webpush.vapid.public_key' => base64Url("\x04".$ec['x'].$ec['y']),
+        'webpush.vapid.public_key' => base64Url("\x04".str_pad($ec['x'], 32, "\0", STR_PAD_LEFT).str_pad($ec['y'], 32, "\0", STR_PAD_LEFT)),
         'webpush.vapid.private_key' => base64Url(str_pad($ec['d'], 32, "\0", STR_PAD_LEFT)),
     ]);
 }
