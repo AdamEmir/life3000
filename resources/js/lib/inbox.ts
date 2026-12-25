@@ -12,5 +12,5 @@ export function badgeText(count: number): string {
  * (browsers strip tabs and newlines, so "/\t/host" would become "//host"). Anything else is shown without a link.
  */
 export function isSitePath(url: string | null): url is string {
-    return url !== null && /^\/(?![/\\])/.test(url) && !/[\x00-\x20]/.test(url);
+    return url !== null && /^\/(?![/\\])/.test(url) && !/[\s\p{Cc}]/u.test(url);
 }
