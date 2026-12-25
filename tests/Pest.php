@@ -197,3 +197,14 @@ function pushDevice(User $user, ?string $endpoint = null): PushSubscription
         'aes128gcm',
     );
 }
+
+/**
+ * A session that has just confirmed the password. Uses the test clock (now()), which RequirePassword compares against,
+ * so it stays valid after travelTo(); call it after travelling, not before.
+ *
+ * @return array<string, int>
+ */
+function confirmedSession(): array
+{
+    return ['auth.password_confirmed_at' => now()->getTimestamp()];
+}

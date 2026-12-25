@@ -29,7 +29,7 @@ function exportFiles(User $user): array
 {
     $files = [];
     $response = test()->actingAs($user)
-        ->withSession(['auth.password_confirmed_at' => time()])
+        ->withSession(confirmedSession())
         ->get(route('account.data.export'));
     $response->assertOk();
 
@@ -76,7 +76,7 @@ it('downloads a ZIP with every file', function () {
     ReminderPreference::factory()->for($user)->create();
 
     $response = $this->actingAs($user)
-        ->withSession(['auth.password_confirmed_at' => time()])
+        ->withSession(confirmedSession())
         ->get(route('account.data.export'));
 
     $response->assertOk();
@@ -162,7 +162,7 @@ it("uses the user's time zone", function () {
 
 it('shows the Your data page', function () {
     $this->actingAs(User::factory()->create())
-        ->withSession(['auth.password_confirmed_at' => time()])
+        ->withSession(confirmedSession())
         ->get(route('account.data.edit'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('settings/Data'));
@@ -170,7 +170,7 @@ it('shows the Your data page', function () {
 
 it('is throttled', function () {
     $user = User::factory()->create();
-    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+    $this->actingAs($user)->withSession(confirmedSession());
 
     for ($i = 0; $i < 6; $i++) {
         $response = $this->get(route('account.data.export'))->assertOk();
@@ -184,13 +184,13 @@ it('asks for the password before showing the page, and shows it once confirmed',
     $user = User::factory()->create();
 
     $this->actingAs($user)->get(route('account.data.edit'))->assertRedirect(route('password.confirm'));
-    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])
+    $this->actingAs($user)->withSession(confirmedSession())
         ->get(route('account.data.edit'))->assertOk();
 });
 
 it('sends Inertia requests to a full browser load of the download', function () {
     $this->actingAs(User::factory()->create())
-        ->withSession(['auth.password_confirmed_at' => time()])
+        ->withSession(confirmedSession())
         ->get(route('account.data.export'), ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request())])
         ->assertStatus(409)
         ->assertHeader('X-Inertia-Location', route('account.data.export'));
