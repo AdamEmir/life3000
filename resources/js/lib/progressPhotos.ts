@@ -68,7 +68,25 @@ export function resolveComparePair(
     const before = list.find((photo) => photo.id === beforeId);
     const after = list.find((photo) => photo.id === afterId);
 
-    return before && after && before.id !== after.id
-        ? [before, after]
-        : defaultComparePair(photos, pose);
+    if (before && after && before.id !== after.id) {
+        // Before is always the older one, so a Before picked newer than After swaps the two.
+        return list.indexOf(before) < list.indexOf(after)
+            ? [before, after]
+            : [after, before];
+    }
+
+    return defaultComparePair(photos, pose);
+}
+
+/** The pose to compare first: the first (front, side, back) with two or more photos, else the first with any. */
+export function defaultPose(photos: ProgressPhoto[]): PhotoPose | null {
+    const poses = (['front', 'side', 'back'] as const).filter((pose) =>
+        photos.some((photo) => photo.pose === pose),
+    );
+
+    return (
+        poses.find((pose) => photosForPose(photos, pose).length >= 2) ??
+        poses[0] ??
+        null
+    );
 }

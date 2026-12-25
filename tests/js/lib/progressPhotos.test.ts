@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
     defaultComparePair,
+    defaultPose,
     groupByMonth,
     imageUrl,
     photosForPose,
@@ -81,5 +82,28 @@ describe('compare helpers', () => {
         expect(ids(resolveComparePair(photos, 'front', 3, 3))).toEqual([2, 1]);
         expect(ids(resolveComparePair(photos, 'front', 4, 1))).toEqual([2, 1]);
         expect(resolveComparePair(photos, 'side', 4, 4)).toBeNull();
+    });
+
+    it('always puts the older photo first', () => {
+        const ids = (pair: ReturnType<typeof resolveComparePair>) =>
+            pair?.map((p) => p.id);
+
+        expect(ids(resolveComparePair(photos, 'front', 1, 2))).toEqual([2, 1]);
+        expect(ids(resolveComparePair(photos, 'front', 3, 2))).toEqual([2, 3]);
+    });
+
+    it('picks the first pose with two photos, else the first with any', () => {
+        expect(defaultPose(photos)).toBe('front');
+        expect(
+            defaultPose([photo(1, '2026-12-03', 'side'), photo(2, '2026-12-03', 'back')]),
+        ).toBe('side');
+        expect(
+            defaultPose([
+                photo(1, '2026-12-03', 'front'),
+                photo(2, '2026-12-01', 'back'),
+                photo(3, '2026-12-02', 'back'),
+            ]),
+        ).toBe('back');
+        expect(defaultPose([])).toBeNull();
     });
 });

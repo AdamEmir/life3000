@@ -2,7 +2,7 @@
 import { usePage } from '@inertiajs/vue3';
 import { Eye } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/select';
 import { formatCm, formatDate, formatKg } from '@/lib/format';
 import {
+    defaultPose,
     imageUrl,
     photosForPose,
     POSE_LABELS,
@@ -48,18 +49,11 @@ const afterId = ref<number | null>(null);
 const poses = computed(() =>
     POSES.filter((pose) => props.photos.some((p) => p.pose === pose)),
 );
-// The chosen pose while it still has photos; else the first pose with two or more; else the first with any.
-const pose = computed<PhotoPose | null>(() => {
-    if (chosenPose.value && poses.value.includes(chosenPose.value)) {
-        return chosenPose.value;
-    }
-
-    return (
-        poses.value.find((p) => photosForPose(props.photos, p).length >= 2) ??
-        poses.value[0] ??
-        null
-    );
-});
+const pose = computed<PhotoPose | null>(() =>
+    chosenPose.value && poses.value.includes(chosenPose.value)
+        ? chosenPose.value
+        : defaultPose(props.photos),
+);
 const poseList = computed(() =>
     pose.value ? photosForPose(props.photos, pose.value) : [],
 );
@@ -94,13 +88,34 @@ function choose(side: 'before' | 'after', value: unknown) {
         return;
     }
 
-    // Both sides are kept from the pair on screen, so one choice never leaves the other undefined.
-    beforeId.value = side === 'before' ? Number(value) : pair.value[0].id;
-    afterId.value = side === 'after' ? Number(value) : pair.value[1].id;
+    const id = Number(value);
+    const other = side === 'before' ? pair.value[1].id : pair.value[0].id;
+
+    // The same photo on both sides is a no-op; an older/newer mix-up is swapped by resolveComparePair.
+    if (id === other) {
+        return;
+    }
+
+    beforeId.value = side === 'before' ? id : other;
+    afterId.value = side === 'after' ? id : other;
+}
+
+const photoButtons = new Map<number, HTMLElement>();
+
+function setPhotoButton(id: number, el: unknown) {
+    if (el instanceof HTMLElement) {
+        photoButtons.set(id, el);
+    } else {
+        photoButtons.delete(id);
+    }
 }
 
 function revealBoth() {
+    const first = pair.value?.[0];
     pair.value?.forEach((photo) => emit('reveal', photo.id));
+
+    // "Tap to show both" disappears once both show, so focus moves to the first photo.
+    void nextTick(() => first && photoButtons.get(first.id)?.focus());
 }
 </script>
 
@@ -110,8 +125,8 @@ function revealBoth() {
             {{ $t('Compare') }}
         </h2>
 
-        <div class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
-            <div class="grid min-w-0 gap-2">
+        <div class="grid grid-cols-2 gap-3 min-[480px]:grid-cols-3">
+            <div class="col-span-2 grid min-w-0 gap-2 min-[480px]:col-span-1">
                 <Label for="compare-pose">{{ $t('Pose') }}</Label>
                 <Select :model-value="pose" @update:model-value="setPose">
                     <SelectTrigger id="compare-pose" class="min-h-11 w-full">
@@ -143,7 +158,6 @@ function revealBoth() {
                                 v-for="photo in poseList"
                                 :key="photo.id"
                                 :value="String(photo.id)"
-                                :disabled="photo.id === pair[1].id"
                             >
                                 {{ dateText(photo) }}
                             </SelectItem>
@@ -167,7 +181,6 @@ function revealBoth() {
                                 v-for="photo in poseList"
                                 :key="photo.id"
                                 :value="String(photo.id)"
-                                :disabled="photo.id === pair[0].id"
                             >
                                 {{ dateText(photo) }}
                             </SelectItem>
@@ -192,33 +205,32 @@ function revealBoth() {
                     :key="photo.id"
                     class="min-w-0 space-y-1"
                 >
-                    <div
-                        class="relative aspect-[3/4] overflow-hidden rounded-xl border bg-muted"
+                    <button
+                        v-if="isShown(photo)"
+                        :ref="(el) => setPhotoButton(photo.id, el)"
+                        type="button"
+                        class="relative block aspect-[3/4] w-full overflow-hidden rounded-xl border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                        :aria-label="
+                            $t(':Pose photo, :date', {
+                                pose: poseWord(photo.pose),
+                                date: dateText(photo),
+                            })
+                        "
+                        @click="emit('open', photo)"
                     >
-                        <button
-                            v-if="isShown(photo)"
-                            type="button"
-                            class="absolute inset-0 block size-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                            :aria-label="
-                                $t(':Pose photo, :date', {
-                                    pose: poseWord(photo.pose),
-                                    date: dateText(photo),
-                                })
-                            "
-                            @click="emit('open', photo)"
-                        >
-                            <img
-                                :src="
-                                    imageUrl(photo.id, 'thumb', photo.version)
-                                "
-                                alt=""
-                                :width="photo.width"
-                                :height="photo.height"
-                                decoding="async"
-                                class="size-full object-contain"
-                            />
-                        </button>
-                    </div>
+                        <img
+                            :src="imageUrl(photo.id, 'thumb', photo.version)"
+                            alt=""
+                            :width="photo.width"
+                            :height="photo.height"
+                            decoding="async"
+                            class="size-full object-contain"
+                        />
+                    </button>
+                    <div
+                        v-else
+                        class="aspect-[3/4] rounded-xl border bg-muted"
+                    ></div>
                     <figcaption class="text-sm">
                         <span class="block font-medium">
                             {{ dateText(photo) }}
