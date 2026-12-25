@@ -32,6 +32,8 @@ Laravel 13 + Inertia 3 (SSR) + Vue 3.5 TS + Tailwind 4 + shadcn-vue, PostgreSQL,
 - Time is frozen with `travelTo`: never compare `time()`/`date()` against it; use `confirmedSession()` (tests/Pest.php), called after `travelTo`
 - `fakeVapid()` / `pushDevice()` make throwaway push keys; EC coordinates must be padded to 32 bytes
 - Tests that download an export unlink the temp file
+- Pest `toEqual` is loose (`null == 0.0`): assert nulls with `toBeNull()`/`toBe()`
+- The `local` disk has `throw => false`: `Storage::put()`/`delete()` return false on failure, so check the result
 
 ## Rules
 
