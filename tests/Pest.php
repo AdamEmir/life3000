@@ -8,6 +8,8 @@ use App\Modules\Llm\Enums\LlmTask;
 use App\Modules\Llm\Models\LlmDraft;
 use App\Modules\Nutrition\Enums\MealType;
 use App\Modules\Nutrition\Models\Meal;
+use App\Modules\Reminders\Models\SentReminder;
+use App\Modules\Reminders\Services\ReminderDispatcher;
 use App\Modules\Vehicles\Models\ServiceType;
 use App\Modules\Vehicles\Models\Vehicle;
 use Carbon\CarbonImmutable;
@@ -207,4 +209,24 @@ function pushDevice(User $user, ?string $endpoint = null): PushSubscription
 function confirmedSession(): array
 {
     return ['auth.password_confirmed_at' => now()->getTimestamp()];
+}
+
+/**
+ * Run the dispatcher at the (travelled) current time.
+ */
+function dispatchReminders(): int
+{
+    return app(ReminderDispatcher::class)->run(CarbonImmutable::now());
+}
+
+/**
+ * The send-once log as [user_id, type, subject, due_key] rows, oldest first.
+ *
+ * @return list<array{0: int, 1: string, 2: string, 3: string}>
+ */
+function sentLog(): array
+{
+    return SentReminder::query()->orderBy('id')->get()
+        ->map(fn (SentReminder $row) => [$row->user_id, $row->type, $row->subject, $row->due_key])
+        ->all();
 }

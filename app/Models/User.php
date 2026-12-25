@@ -48,6 +48,7 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
  * @property bool $is_admin Owner-only admin flag; never mass-assigned, set with admin:grant / admin:revoke
  * @property CarbonImmutable|null $disabled_at When the account was disabled (null while active)
  * @property CarbonImmutable|null $last_seen_at Last authenticated request, throttled
+ * @property bool|null $push_subscriptions_exists Set by withExists("pushSubscriptions"); null when not loaded
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  *

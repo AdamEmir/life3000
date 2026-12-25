@@ -48,6 +48,13 @@ return [
     'log_ttl_days' => 365,
 
     /*
+    | Days a bell item is kept, and how many the list shows per page.
+    */
+    'inbox_ttl_days' => 90,
+
+    'inbox_per_page' => 20,
+
+    /*
     | Push service hosts a device endpoint may point at (Str::is patterns). Stops the server being used to POST to
     | arbitrary URLs.
     */

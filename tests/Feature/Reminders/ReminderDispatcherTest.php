@@ -5,8 +5,8 @@ use App\Modules\Reminders\Data\Reminder;
 use App\Modules\Reminders\Enums\ReminderKind;
 use App\Modules\Reminders\Models\ReminderPreference;
 use App\Modules\Reminders\Models\SentReminder;
+use App\Modules\Reminders\Notifications\InboxNotification;
 use App\Modules\Reminders\Notifications\ReminderNotification;
-use App\Modules\Reminders\Services\ReminderDispatcher;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -16,26 +16,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Notification;
 use Tests\Support\FakeReminderSource;
-
-/**
- * Run the dispatcher at the (travelled) current time.
- */
-function dispatchReminders(): int
-{
-    return app(ReminderDispatcher::class)->run(CarbonImmutable::now());
-}
-
-/**
- * The send-once log as [user_id, type, subject, due_key] rows, oldest first.
- *
- * @return list<array{0: int, 1: string, 2: string, 3: string}>
- */
-function sentLog(): array
-{
-    return SentReminder::query()->orderBy('id')->get()
-        ->map(fn (SentReminder $row) => [$row->user_id, $row->type, $row->subject, $row->due_key])
-        ->all();
-}
 
 beforeEach(function () {
     config(['reminders.sources' => [FakeReminderSource::class]]);
@@ -333,24 +313,6 @@ it('builds reminders in the user language', function () {
     Notification::assertSentTo($this->user, ReminderNotification::class, fn (ReminderNotification $n) => $n->reminder->title === $malay);
 });
 
-it('does nothing without VAPID keys', function () {
-    config(['webpush.vapid.public_key' => '', 'webpush.vapid.private_key' => '']);
-    FakeReminderSource::$due = [new Reminder('a', 'k1', 'Title', 'Body', '/x')];
-
-    expect(dispatchReminders())->toBe(0)
-        ->and(sentLog())->toBe([]);
-    $this->artisan('reminders:dispatch')
-        ->expectsOutputToContain('not configured')
-        ->assertExitCode(0);
-    Notification::assertNothingSent();
-
-    fakeVapid();
-
-    $this->artisan('reminders:dispatch')
-        ->expectsOutput('Queued 1 reminder notifications.')
-        ->assertExitCode(0);
-});
-
 it('runs every fifteen minutes and prunes the log', function () {
     $events = collect(app(Schedule::class)->events());
     $dispatch = $events->first(fn (Event $event) => str_contains((string) $event->command, 'reminders:dispatch'));
@@ -375,4 +337,13 @@ it('sends nothing to a disabled account', function () {
 
     Notification::assertNothingSent();
     expect(sentLog())->toBe([]);
+    Notification::assertNotSentTo($this->user, InboxNotification::class);
+});
+
+it('prints how many reminders it sent', function () {
+    FakeReminderSource::$due = [new Reminder('a', 'k1', 'Title', 'Body', '/x')];
+
+    $this->artisan('reminders:dispatch')
+        ->expectsOutput('Sent 1 reminder notifications.')
+        ->assertExitCode(0);
 });
