@@ -766,5 +766,21 @@
     "{1} :count-day streak|[2,*] :count-day streak": "{1} :count-day streak|[2,*] :count-day streak",
     "{1} Logging streak: :count day in a row|[2,*] Logging streak: :count days in a row": "{1} Logging streak: :count day in a row|[2,*] Logging streak: :count days in a row",
     "+ :count more": "+ :count more",
-    "This week": "This week"
+    "This week": "This week",
+    "Trends": "Trends",
+    "90 days": "90 days",
+    "Calories": "Calories",
+    "Not logged": "Not logged",
+    "Log food on a few more days to see a chart. So far: :value :unit a day on average over :count days.": "Log food on a few more days to see a chart. So far: :value :unit a day on average over :count days.",
+    "No food logged in this range yet.": "No food logged in this range yet.",
+    "Set up targets to compare.": "Set up targets to compare.",
+    "Targets shown are your current targets.": "Targets shown are your current targets.",
+    "Averages per logged day": "Averages per logged day",
+    "Known on :known of :count logged days": "Known on :known of :count logged days",
+    "Days over the sodium limit: :over of :count": "Days over the sodium limit: :over of :count",
+    "Not known on any logged day": "Not known on any logged day",
+    "{1} :label over the last :days days: average :average :unit on :count logged day|[2,*] :label over the last :days days: average :average :unit on :count logged days": "{1} :label over the last :days days: average :average :unit on :count logged day|[2,*] :label over the last :days days: average :average :unit on :count logged days",
+    "; target :value :unit": "; target :value :unit",
+    "Target :value :unit": "Target :value :unit",
+    ":label by day": ":label by day"
 }

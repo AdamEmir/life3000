@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useReloadOnResume } from '@/composables/useReloadOnResume';
 import { index } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodDayController';
+import { index as trends } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodTrendsController';
 import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
 import DayNav from '@/components/nutrition/DayNav.vue';
 import MealForm from '@/components/nutrition/MealForm.vue';
@@ -150,6 +151,9 @@ onMounted(() => {
         <header class="flex items-center justify-between gap-2">
             <h1 class="text-2xl font-semibold">{{ $t('Food') }}</h1>
             <div class="flex gap-2">
+                <Button as-child variant="outline" class="h-11">
+                    <Link :href="trends()">{{ $t('Trends') }}</Link>
+                </Button>
                 <Button
                     variant="outline"
                     class="h-11"

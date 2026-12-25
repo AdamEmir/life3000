@@ -169,3 +169,40 @@ export type UsualMeals = Record<MealType, UsualMeal[]>;
 export type Suggestion =
     | { kind: 'saved'; food: SavedFood }
     | { kind: 'past'; food: PastFood };
+
+/** As serialised by App\Modules\Nutrition\Data\TrendDay; a day without food has null values. */
+export type TrendDay = {
+    date: string;
+    kcal: number | null;
+    proteinG: number | null;
+};
+
+/** One chart point: a day and its value, null for a day without food. */
+export type TrendPoint = { date: string; value: number | null };
+
+/** As serialised by App\Modules\Nutrition\Data\TrendAverages (per logged day; extras over the days that know them). */
+export type TrendAverages = {
+    kcal: number | null;
+    proteinG: number | null;
+    addedSugarG: number | null;
+    addedSugarDays: number;
+    fibreG: number | null;
+    fibreDays: number;
+    sodiumMg: number | null;
+    sodiumDays: number;
+    sodiumDaysOver: number;
+};
+
+export type FoodTrendRange = '7d' | '30d' | '90d';
+
+/** As serialised by App\Modules\Nutrition\Data\FoodTrendsData. */
+export type FoodTrends = {
+    range: FoodTrendRange;
+    from: string;
+    to: string;
+    days: TrendDay[];
+    loggedDays: number;
+    targets: DailyTargets | null;
+    limits: NutrientLimits;
+    averages: TrendAverages;
+};

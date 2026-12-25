@@ -8,6 +8,8 @@ for how releases are made.
 
 ### Added
 
+- Food trends: Food → Trends shows daily calories and protein over 7, 30 or 90 days against your targets (days
+  without food are gaps, not 0) and the average added sugar, fibre and sodium per logged day against their limits.
 - Logging streak: Today shows how many days in a row you logged a meal (today may still be open; water does not count), and
   the week strip on Today and the Food page marks the days with a meal.
 - Water: log water by the glass (250 ml) on Today and the Food page, with Undo instead of a confirm. The daily goal is 35 ml

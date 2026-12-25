@@ -213,3 +213,12 @@ and nothing is saved before Save.
 `MealLogNudge` (`app/Modules/Nutrition/Reminders`) is an optional daily push, off by default and set to 20:00, at a time
 the user picks. It is sent only when no meal is logged for the user's local day, and tapping it opens Food. See
 [Reminders](reminders.md).
+
+## Trends
+
+Food → Trends (`/food/trends?range=7d|30d|90d`, default 30d; anything else falls back to 30d) charts daily kcal and
+protein over the range ending on the user's today, with the current targets as a dashed line. `FoodTrends` makes one
+`FoodDiary::dailyTotals()` call and lists every date of the range; a day without food is `null` (a gap), never 0.
+Averages divide by the logged days only; added sugar, fibre and sodium are each averaged over the logged days that
+know them (with that count), and the page counts the days over the sodium limit. With fewer than 4 logged days a stat
+line replaces each chart. Charts carry an `aria-label` summary and an `sr-only` table.

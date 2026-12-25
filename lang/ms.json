@@ -766,5 +766,21 @@
     "{1} :count-day streak|[2,*] :count-day streak": "{1} Rentetan :count hari|[2,*] Rentetan :count hari",
     "{1} Logging streak: :count day in a row|[2,*] Logging streak: :count days in a row": "{1} Rentetan catatan: :count hari berturut-turut|[2,*] Rentetan catatan: :count hari berturut-turut",
     "+ :count more": "+ :count lagi",
-    "This week": "Minggu ini"
+    "This week": "Minggu ini",
+    "Trends": "Trend",
+    "90 days": "90 hari",
+    "Calories": "Kalori",
+    "Not logged": "Tidak dicatat",
+    "Log food on a few more days to see a chart. So far: :value :unit a day on average over :count days.": "Catat makanan pada beberapa hari lagi untuk melihat carta. Setakat ini: purata :value :unit sehari dalam :count hari.",
+    "No food logged in this range yet.": "Belum ada makanan dicatat dalam julat ini.",
+    "Set up targets to compare.": "Tetapkan sasaran untuk membandingkan.",
+    "Targets shown are your current targets.": "Sasaran yang ditunjukkan ialah sasaran semasa anda.",
+    "Averages per logged day": "Purata setiap hari dicatat",
+    "Known on :known of :count logged days": "Diketahui pada :known daripada :count hari dicatat",
+    "Days over the sodium limit: :over of :count": "Hari melebihi had natrium: :over daripada :count",
+    "Not known on any logged day": "Tidak diketahui pada mana-mana hari dicatat",
+    "{1} :label over the last :days days: average :average :unit on :count logged day|[2,*] :label over the last :days days: average :average :unit on :count logged days": "{1} :label sepanjang :days hari lepas: purata :average :unit pada :count hari dicatat|[2,*] :label sepanjang :days hari lepas: purata :average :unit pada :count hari dicatat",
+    "; target :value :unit": "; sasaran :value :unit",
+    "Target :value :unit": "Sasaran :value :unit",
+    ":label by day": ":label mengikut hari"
 }
