@@ -35,7 +35,7 @@ Module: `app/Modules/Reminders`; page: `resources/js/pages/settings/Notification
   the user picks (on a quarter hour), sent only on days without a weight entry or any meal. Choices are saved with
   Save in the Reminders form.
 - **Water reminder** (default off, 15:00). A daily nudge sent only when the day's water is under half the daily goal. Push
-  only (never in the bell) and held during quiet hours like the other nudges. It opens Today. See [Water](water.md).
+  only (never in the bell) and, like the other nudges, one set inside quiet hours is never sent (Settings shows a note). It opens Today. See [Water](water.md).
 - **Tapping a notification** opens the right page: the car for a service or road tax, Weight, Food, or Settings → Notifications
   for the test. A summary push opens the car when all services belong to one car, else the car list.
 - **Logging out** turns notifications off for that browser, so the next person on a shared phone gets nothing meant

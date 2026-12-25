@@ -12,7 +12,7 @@ for how releases are made.
   instead of a confirm. The daily goal is 35 ml per kg of your latest weight (1.5 to 4 L, in whole glasses; 2 L without a
   weight) or your own in Body & targets; water is in the data export (`water.csv`).
 - Water reminder: an optional afternoon nudge (off by default, 15:00) that is sent only when you are under half your
-  daily goal. Push only (never in the bell) and held during quiet hours.
+  daily goal. Push only (never in the bell); a nudge time set inside quiet hours is never sent (Settings shows a note).
 - Nutrient totals: the Food page has a "More nutrients" section with total sugar and added sugar, fibre and sodium
   against WHO-based limits (added sugar under 10 % of your calorie target, fibre at least 25 g, sodium under 2,000 mg),
   with a count of how many foods they are based on. My foods and past foods keep these nutrients when you add them
@@ -44,8 +44,8 @@ for how releases are made.
 ### Changed
 
 - Today: the Food card lists your first two meals and "+ N more", with the water row under it. The data export is
-  ten spreadsheets: `water.csv` is new, and `meals.csv`, `my-foods.csv` and `body-profile.csv` gain the new nutrient
-  and water goal columns.
+  ten spreadsheets: `water.csv` is new, and `my-foods.csv` and `body-profile.csv` gain the new nutrient and water
+  goal columns.
 - Quiet hours and nudges: with the default quiet hours (22:00 to 07:00), a daily nudge set inside them (for example a
   22:30 meal reminder or a 05:00 weigh-in) is never sent until you change your quiet hours or the nudge time. Settings
   shows a note under such a nudge.

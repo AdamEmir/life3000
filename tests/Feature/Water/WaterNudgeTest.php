@@ -54,6 +54,20 @@ it('counts only the local day', function () {
     expect(nudgeDue($this->user))->toHaveCount(1);
 });
 
+it('uses the user\'s local day, not the UTC date', function () {
+    // 17:00 UTC on the 25th is 06:00 on the 26th in Auckland (UTC+13 in December).
+    $this->travelTo('2026-12-25 17:00:00');
+    $user = User::factory()->create(['timezone' => 'Pacific/Auckland']);
+    WeightEntry::factory()->for($user)->create(['measured_on' => '2026-12-20', 'weight_kg' => 80]);
+    drink($user, 10, '2026-12-25'); // yesterday locally: must not count
+
+    expect(nudgeDue($user))->toHaveCount(1)
+        ->and(nudgeDue($user)[0]->dueKey)->toBe('2026-12-26');
+
+    drink($user, 6, '2026-12-26'); // today locally: more than half the goal
+    expect(nudgeDue($user))->toBe([]);
+});
+
 it('uses the default goal without a weight', function () {
     $user = User::factory()->create(['timezone' => 'Asia/Kuala_Lumpur']);
     drink($user, 3);

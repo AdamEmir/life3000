@@ -2,7 +2,11 @@
 import { usePage } from '@inertiajs/vue3';
 import { ChevronDown, CircleAlert, CircleCheck } from '@lucide/vue';
 import { computed, ref, useId } from 'vue';
-import { formatNutrient, nutrientRows } from '@/lib/nutrition';
+import {
+    formatNutrient,
+    missingNutrientLabel,
+    nutrientRows,
+} from '@/lib/nutrition';
 import type { NutrientLimits, NutritionTotals } from '@/types/nutrition';
 
 /**
@@ -79,7 +83,9 @@ const amount = (unit: 'g' | 'mg', value: number) =>
                         <span
                             v-if="row.value === null"
                             class="text-right text-muted-foreground"
-                            >{{ $t("Not known for this day's foods") }}</span
+                            >{{
+                                $t(missingNutrientLabel(eaten.foodCount))
+                            }}</span
                         >
                         <span v-else class="text-muted-foreground tabular-nums"
                             >{{ amount(row.unit, row.value)

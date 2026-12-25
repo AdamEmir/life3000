@@ -401,7 +401,7 @@ function onSaved() {
                 >
                     {{
                         $t(
-                            'Leave blank to use 35 ml per kg of your latest weight.',
+                            'Leave blank to use 35 ml per kg of your latest weight. 500 to 6,000 ml, in steps of 250.',
                         )
                     }}
                 </p>

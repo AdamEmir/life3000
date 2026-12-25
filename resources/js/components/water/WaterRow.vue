@@ -2,7 +2,7 @@
 import { router, usePage } from '@inertiajs/vue3';
 import { Check, Minus, Plus } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
-import { computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
 import { formatLitres, waterAfter } from '@/lib/water';
@@ -77,11 +77,23 @@ function add() {
     );
 }
 
+const removeButton = ref<InstanceType<typeof Button> | null>(null);
+const addButton = ref<InstanceType<typeof Button> | null>(null);
+
+// The "-" button disappears at 0 glasses; if it had focus, hand focus to "+ Glass" so keyboard users keep their place.
 function remove() {
+    const hadFocus =
+        props.water.glasses === 1 &&
+        removeButton.value?.$el === document.activeElement;
+
     router.delete(
         destroyLast({ query: { date: props.water.date } }),
         options(-1),
     );
+
+    if (hadFocus) {
+        void nextTick(() => addButton.value?.$el.focus());
+    }
 }
 </script>
 
@@ -94,6 +106,7 @@ function remove() {
             <div class="flex items-center gap-2">
                 <Button
                     v-if="water.glasses > 0"
+                    ref="removeButton"
                     type="button"
                     variant="outline"
                     class="min-h-11 min-w-11"
@@ -104,8 +117,10 @@ function remove() {
                     <Minus aria-hidden="true" class="size-4" />
                 </Button>
                 <Button
+                    ref="addButton"
                     type="button"
                     class="min-h-11"
+                    :aria-label="$t('Add a glass')"
                     data-test="water-add"
                     @click="add"
                 >

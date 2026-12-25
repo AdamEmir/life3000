@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { trans } from 'laravel-vue-i18n';
+import { transChoice } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 import { index as foodIndex } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodDayController';
 import { index } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodTrendsController';
@@ -47,9 +47,10 @@ const showCharts = computed(() => props.trends.loggedDays >= MIN_CHART_DAYS);
 
 // Fewer logged days than a chart needs: the average so far in words.
 const statLine = (value: string, unit: string) =>
-    trans(
-        'Log food on a few more days to see a chart. So far: :value :unit a day on average over :count days.',
-        { value, unit, count: String(props.trends.loggedDays) },
+    transChoice(
+        '{1} Log food on a few more days to see a chart. So far: :value :unit a day on average over :count day.|[2,*] Log food on a few more days to see a chart. So far: :value :unit a day on average over :count days.',
+        props.trends.loggedDays,
+        { value, unit },
     );
 </script>
 

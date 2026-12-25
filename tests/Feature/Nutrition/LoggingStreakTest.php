@@ -30,6 +30,12 @@ it('keeps today open', function () {
     expect(app(LoggingStreak::class)->current($this->user))->toBe(3);
 });
 
+it('is zero when the last meal was two days ago', function () {
+    mealsOn($this->user, '2026-12-22', '2026-12-23');
+
+    expect(app(LoggingStreak::class)->current($this->user))->toBe(0);
+});
+
 it('breaks on a missed day', function () {
     mealsOn($this->user, '2026-12-21', '2026-12-22', '2026-12-24');
     expect(app(LoggingStreak::class)->current($this->user))->toBe(1);

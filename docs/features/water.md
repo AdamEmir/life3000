@@ -38,9 +38,8 @@ A nudge (Settings → Notifications, type `water`, `WaterNudge`): off by default
 zone. It is sent only when the day's water is under half the goal. Title "Time for some water", body "You're behind on
 water today — have a glass." (no numbers on the lock screen). Tapping it opens Today.
 
-It is **push only**: like the other nudges it never appears in the bell or the Notifications page. It is **held during
-quiet hours**: a nudge time inside the user's quiet hours is never sent (Settings shows a note), and nudges also
-respect the nudge window. See [Reminders](reminders.md).
+It is **push only**: like the other nudges it never appears in the bell or the Notifications page. A nudge time set
+inside the user's quiet hours is **never sent** (Settings shows a note), and nudges also respect the nudge window. See [Reminders](reminders.md).
 
 ## Data
 

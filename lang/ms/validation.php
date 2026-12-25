@@ -181,6 +181,11 @@ return [
         ],
     ],
     'attributes' => [
+        'water_goal_ml' => 'sasaran air harian',
+        'sugar_g' => 'jumlah gula',
+        'added_sugar_g' => 'gula tambahan',
+        'fibre_g' => 'serat',
+        'sodium_mg' => 'natrium',
         'road_tax_expires_on' => 'tarikh tamat cukai jalan',
         'measured_on' => 'tarikh',
         'weight_kg' => 'berat badan',

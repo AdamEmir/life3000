@@ -196,3 +196,13 @@ it('saves a water goal', function () {
     $save('')->assertSessionDoesntHaveErrors();
     expect($user->profile()->first()->water_goal_ml)->toBeNull();
 });
+
+it('names the water goal field in its error message', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->put(route('profile.body.update'), bodyPayload(['current_weight_kg' => 80, 'water_goal_ml' => 2200]));
+
+    $response->assertSessionHasErrors('water_goal_ml');
+    expect(session('errors')->first('water_goal_ml'))->toContain('daily water goal')
+        ->and(session('errors')->first('water_goal_ml'))->not->toContain('water goal ml');
+});

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { withAlpha } from '@/lib/chartColors';
-import { nutrientRows } from '@/lib/nutrition';
+import { missingNutrientLabel, nutrientRows } from '@/lib/nutrition';
 
 const limits = { addedSugarMaxG: 50, fibreMinG: 25, sodiumMaxMg: 2000 };
 const row = (
@@ -74,5 +74,12 @@ describe('withAlpha', () => {
     it('adds alpha to a 6-digit hex and leaves other colours alone', () => {
         expect(withAlpha('#ff0000', 0.2)).toBe('#ff000033');
         expect(withAlpha('rgb(1, 2, 3)', 0.2)).toBe('rgb(1, 2, 3)');
+    });
+});
+
+describe('missingNutrientLabel', () => {
+    it('says no food for a day without food, otherwise not known', () => {
+        expect(missingNutrientLabel(0)).toBe('No food logged');
+        expect(missingNutrientLabel(3)).toBe("Not known for this day's foods");
     });
 });

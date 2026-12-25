@@ -79,10 +79,11 @@ const amount = (unit: 'g' | 'mg', value: number) =>
                 </p>
                 <p class="mt-1 text-sm text-muted-foreground">
                     {{
-                        $t('Known on :known of :count logged days', {
-                            known: String(row.knownDays),
-                            count: String(loggedDays),
-                        })
+                        $tChoice(
+                            '{1} Known on :known of :count logged day|[2,*] Known on :known of :count logged days',
+                            loggedDays,
+                            { known: String(row.knownDays) },
+                        )
                     }}
                 </p>
                 <p

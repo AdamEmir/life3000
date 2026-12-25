@@ -22,6 +22,8 @@ Mifflin-St Jeor (`TargetCalculator`):
 ## Rules
 
 - Leave any target empty and all four are recalculated from the stats; type all four to keep your own numbers.
+- "Daily water (ml)" is an optional override of the water goal: 500 to 6,000 in steps of 250; blank means 35 ml per kg
+  of the latest weight (see [Water](water.md)).
 - Calculation needs a weight: a typed current weight (which is also logged as today's weight entry, replacing that
   day's entry) or the latest logged weight. With neither: 422 on `current_weight_kg`.
 - Age uses the user's today (`users.timezone`), not UTC.

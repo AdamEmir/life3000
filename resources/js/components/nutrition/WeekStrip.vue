@@ -50,7 +50,7 @@ const fullDate = (ymd: string, isToday: boolean, logged: boolean) => {
 </script>
 
 <template>
-    <ol class="grid grid-cols-7 gap-1" data-week-strip>
+    <ol class="grid grid-cols-7 gap-0.5" data-week-strip>
         <li v-for="day in days" :key="day.date" class="min-w-0">
             <Link
                 v-if="day.openable"

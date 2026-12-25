@@ -229,6 +229,13 @@ export type NutrientRow = {
     barBad: boolean;
 };
 
+/** What a nutrient row says when it has no amount: no food at all, or foods without that nutrient. */
+export function missingNutrientLabel(foodCount: number): string {
+    return foodCount === 0
+        ? 'No food logged'
+        : "Not known for this day's foods";
+}
+
 /**
  * The added sugar, fibre and sodium rows for some amounts against the limits. Exactly at a limit is not over it,
  * and exactly at the fibre goal meets it.

@@ -217,6 +217,11 @@ return [
     */
 
     'attributes' => [
+        'water_goal_ml' => 'daily water goal',
+        'sugar_g' => 'total sugar',
+        'added_sugar_g' => 'added sugar',
+        'fibre_g' => 'fibre',
+        'sodium_mg' => 'sodium',
         'road_tax_expires_on' => 'road tax expiry date',
         'measured_on' => 'date',
         'weight_kg' => 'weight',
