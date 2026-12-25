@@ -15,9 +15,9 @@ three tabs, each its own route with its own props, shown as links in a `<nav ari
 
 The weigh-in reminder, the Today card and the "Log weight" shortcut keep their names.
 
-### Weight
+## Weight
 
-#### What it does
+### What it does
 
 - Log a weight (20-400 kg, up to two decimals; a decimal comma such as `72,5` is accepted) with an optional body-fat
   percentage and note. The form shows only Weight (with -0.1 / +0.1 kg steppers; an empty field is first filled with
@@ -31,7 +31,7 @@ The weigh-in reminder, the Today card and the "Log weight" shortcut keep their n
 - The Today page shows the latest weight and the 7-day change.
 - With a goal weight set, a line under the chart (and on Today) says when you should reach it at your current pace.
 
-## Business rules
+### Business rules
 
 - **One entry per day.** `weight_entries` has a unique index on `(user_id, measured_on)`. Logging again for the same
   day replaces that day's entry (also when two taps arrive at once), so there is never a duplicate row.
@@ -59,6 +59,12 @@ The weigh-in reminder, the Today card and the "Log weight" shortcut keep their n
     always neutral and encouraging.
 
 - Metric only; weight is stored as `decimal(5,2)`.
+
+### Weigh-in reminder (M6)
+
+`WeighInNudge` (`app/Modules/Weight/Reminders`) is an optional daily push, off by default and set to 07:00, at a time the
+user picks. It is sent only when no weight is logged for the user's local day, and tapping it opens Weight. See
+[Reminders](reminders.md).
 
 ## Measurements
 
@@ -135,12 +141,6 @@ up to 5 MB, each side 300-4,096 px.
 | Shoulder surfing, shared phone | Hide until tapped (default on), re-hide on leaving and after inactivity. The phone's app switcher may still show a photo you just looked at.                                                                                                                                                                                                        |
 | Deletion                       | One photo: the model's `deleted` hook removes both files. All photos: password-confirmed. **Deleting the account removes the photo folder** (rows go by foreign-key cascade, a `User::deleted` hook removes `users/{id}/progress/`). A failed save (including a disk that refuses a write) removes the files it just wrote and keeps the old photo. |
 | Export                         | Measurements yes, photos never.                                                                                                                                                                                                                                                                                                                     |
-
-## Weigh-in reminder (M6)
-
-`WeighInNudge` (`app/Modules/Weight/Reminders`) is an optional daily push, off by default and set to 07:00, at a time the
-user picks. It is sent only when no weight is logged for the user's local day, and tapping it opens Weight. See
-[Reminders](reminders.md).
 
 ## Home-screen shortcuts
 

@@ -119,7 +119,11 @@ it('has no change when the only reading is an old one', function () {
 
     $sites = app(InsightContext::class)->forWeek($this->user, $this->monday)->measurements->sites;
 
-    expect($sites)->toEqual([new SummarySite('waist', 90.0, null)]);
+    // toBeNull, not toEqual: loose equality would accept 0.0 for null.
+    expect($sites)->toHaveCount(1)
+        ->and($sites[0]->site)->toBe('waist')
+        ->and($sites[0]->latestCm)->toBe(90.0)
+        ->and($sites[0]->changeOver4WeeksCm)->toBeNull();
 });
 
 it('needs both a waist and a height for the ratio', function () {

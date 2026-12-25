@@ -164,7 +164,7 @@ return [
             'before_or_equal' => 'Tarikh tidak boleh pada masa hadapan.',
         ],
         'photo' => [
-            'dimensions' => 'Gambar ini tidak dapat dibaca. Cuba gambar lain.',
+            'dimensions' => 'Gambar ini terlalu kecil atau terlalu besar. Gunakan gambar antara 300 dan 4,096 px pada setiap sisi.',
         ],
         'measured_on' => [
             'before_or_equal' => 'Tarikh tidak boleh pada masa hadapan.',

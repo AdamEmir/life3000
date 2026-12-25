@@ -188,7 +188,7 @@ return [
             'before_or_equal' => "The date can't be in the future.",
         ],
         'photo' => [
-            'dimensions' => 'This photo could not be read. Try another one.',
+            'dimensions' => 'This photo is too small or too large. Use one between 300 and 4,096 px on each side.',
         ],
         'measured_on' => [
             'before_or_equal' => "The date can't be in the future.",

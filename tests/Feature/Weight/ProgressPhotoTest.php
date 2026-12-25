@@ -173,11 +173,11 @@ it('words the future date and image size refusals plainly', function () {
     $user = photoUser();
 
     postPhoto($user, plainImage(400, 400), '2026-12-26')->assertSessionHasErrors(['taken_on' => "The date can't be in the future."]);
-    postPhoto($user, plainImage(200, 400))->assertSessionHasErrors(['photo' => 'This photo could not be read. Try another one.']);
+    postPhoto($user, plainImage(200, 400))->assertSessionHasErrors(['photo' => 'This photo is too small or too large. Use one between 300 and 4,096 px on each side.']);
 
     app()->setLocale('ms');
     postPhoto($user, plainImage(400, 400), '2026-12-26')->assertSessionHasErrors(['taken_on' => 'Tarikh tidak boleh pada masa hadapan.']);
-    postPhoto($user, plainImage(200, 400))->assertSessionHasErrors(['photo' => 'Gambar ini tidak dapat dibaca. Cuba gambar lain.']);
+    postPhoto($user, plainImage(200, 400))->assertSessionHasErrors(['photo' => 'Gambar ini terlalu kecil atau terlalu besar. Gunakan gambar antara 300 dan 4,096 px pada setiap sisi.']);
 });
 
 it('replaces a retake and removes the old files', function () {
