@@ -12,3 +12,11 @@ export function waterAfter(water: WaterDay, delta: 1 | -1): WaterDay {
 
     return { ...water, glasses, ml: glasses * GLASS_ML };
 }
+
+/** Millilitres as litres in the locale, up to two decimals (2750 -> "2.75", 2000 -> "2"). */
+export function formatLitres(ml: number, locale: string): string {
+    return new Intl.NumberFormat(locale, {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+    }).format(ml / 1000);
+}

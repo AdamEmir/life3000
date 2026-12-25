@@ -38,7 +38,7 @@ it('ignores a retried glass', function () {
     $body = ['date' => '2026-12-25', 'client_key' => (string) Str::uuid()];
 
     $this->actingAs($user)->post(route('water.store'), $body);
-    $this->actingAs($user)->post(route('water.store'), $body);
+    $this->actingAs($user)->post(route('water.store'), $body)->assertRedirect()->assertSessionDoesntHaveErrors();
     expect($user->waterLogs()->count())->toBe(1);
 
     $this->actingAs($user)->post(route('water.store'), ['date' => '2026-12-25', 'client_key' => (string) Str::uuid()]);

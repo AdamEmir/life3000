@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { waterAfter } from '@/lib/water';
+import { formatLitres, waterAfter } from '@/lib/water';
 import type { WaterDay } from '@/types/water';
 
 const day = (glasses: number): WaterDay => ({
@@ -18,5 +18,14 @@ describe('waterAfter', () => {
 
     it('keeps the date and goal', () => {
         expect(waterAfter(day(1), 1).goal.glasses).toBe(11);
+    });
+});
+
+describe('formatLitres', () => {
+    it('shows up to two decimals', () => {
+        expect(formatLitres(2750, 'en')).toBe('2.75');
+        expect(formatLitres(2000, 'en')).toBe('2');
+        expect(formatLitres(250, 'en')).toBe('0.25');
+        expect(formatLitres(1500, 'en')).toBe('1.5');
     });
 });

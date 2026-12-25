@@ -5,8 +5,8 @@ import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
-import { waterAfter } from '@/lib/water';
-import { formatGrams, newClientKey } from '@/lib/nutrition';
+import { formatLitres, waterAfter } from '@/lib/water';
+import { newClientKey } from '@/lib/nutrition';
 import { destroy, destroyLast, store } from '@/routes/water';
 import type { WaterDay } from '@/types/water';
 
@@ -20,7 +20,7 @@ const props = defineProps<{ water: WaterDay }>();
 const page = usePage();
 const locale = computed(() => page.props.locale as string);
 
-const litres = (ml: number) => formatGrams(ml / 1000, locale.value);
+const litres = (ml: number) => formatLitres(ml, locale.value);
 const percent = computed(() =>
     Math.min(100, (props.water.ml / props.water.goal.ml) * 100),
 );
@@ -68,6 +68,7 @@ function add() {
             ...options(1),
             onSuccess: () =>
                 toast(trans('Added a glass'), {
+                    duration: 6000,
                     action: {
                         label: trans('Undo'),
                         onClick: () =>
