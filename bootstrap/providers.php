@@ -6,6 +6,7 @@ use App\Modules\Llm\LlmServiceProvider;
 use App\Modules\ModuleServiceProvider;
 use App\Modules\Nutrition\NutritionServiceProvider;
 use App\Modules\Reminders\RemindersServiceProvider;
+use App\Modules\Weight\WeightServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\FortifyServiceProvider;
 
@@ -18,4 +19,5 @@ return [
     RemindersServiceProvider::class,
     InsightsServiceProvider::class,
     AdminServiceProvider::class,
+    WeightServiceProvider::class,
 ];

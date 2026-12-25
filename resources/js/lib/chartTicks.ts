@@ -22,3 +22,17 @@ export function spreadTicks(values: number[], minGap: number): number[] {
 
     return kept;
 }
+
+const MS_PER_DAY = 86_400_000;
+
+/** A `Y-m-d` date as a whole day number (days since 1970-01-01 UTC), the x value of a date axis. */
+export function dayNumber(ymd: string): number {
+    const [year, month, day] = ymd.split('-').map(Number);
+
+    return Date.UTC(year, month - 1, day) / MS_PER_DAY;
+}
+
+/** The `Y-m-d` date of a day number from `dayNumber`. */
+export function dateFromDay(day: number): string {
+    return new Date(day * MS_PER_DAY).toISOString().slice(0, 10);
+}

@@ -23,8 +23,9 @@ import {
 } from 'vue';
 import { Line } from 'vue-chartjs';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useThemeTick } from '@/composables/useThemeTick';
 import { cssColor, withAlpha } from '@/lib/chartColors';
-import { spreadTicks } from '@/lib/chartTicks';
+import { dateFromDay, dayNumber, spreadTicks } from '@/lib/chartTicks';
 import { formatDate } from '@/lib/format';
 import { loggedAverage } from '@/lib/foodTrends';
 import { easeOut, MOTION_MS, prefersReducedMotion } from '@/lib/motion';
@@ -58,21 +59,9 @@ const props = defineProps<{
 const page = usePage();
 const locale = computed(() => page.props.locale as string);
 
-const themeTick = ref(0);
-let observer: MutationObserver | null = null;
+const themeTick = useThemeTick();
 
-onMounted(() => {
-    observer = new MutationObserver(() => themeTick.value++);
-    observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class'],
-    });
-});
-
-onBeforeUnmount(() => {
-    observer?.disconnect();
-    cancelAnimationFrame(reveal.frame);
-});
+onBeforeUnmount(() => cancelAnimationFrame(reveal.frame));
 
 const chartRef = useTemplateRef<{ chart: ChartJS<'line'> | null }>('chart');
 const revealState = ref<'pending' | 'running' | 'done'>('pending');
@@ -163,16 +152,6 @@ watch(
 const MIN_TICK_GAP_PX = 56;
 /** Area fill opacity: at most 20 % so the line stays the mark. */
 const FILL_ALPHA = 0.15;
-
-function dayNumber(ymd: string): number {
-    const [year, month, day] = ymd.split('-').map(Number);
-
-    return Date.UTC(year, month - 1, day) / 86_400_000;
-}
-
-function dateFromDay(day: number): string {
-    return new Date(day * 86_400_000).toISOString().slice(0, 10);
-}
 
 const amount = (value: number) =>
     props.unit === 'kcal'

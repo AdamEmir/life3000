@@ -12,11 +12,13 @@ use App\Modules\Vehicles\Models\ServiceRecord;
 use App\Modules\Vehicles\Models\ServiceType;
 use App\Modules\Vehicles\Models\Vehicle;
 use App\Modules\Water\Models\WaterLog;
+use App\Modules\Weight\Models\BodyMeasurement;
+use App\Modules\Weight\Models\ProgressPhoto;
 use App\Modules\Weight\Models\WeightEntry;
 use Illuminate\Support\Facades\DB;
 
 const EXPORT_FILES = [
-    'meals.csv', 'my-foods.csv', 'weight.csv', 'body-profile.csv', 'cars.csv',
+    'meals.csv', 'my-foods.csv', 'weight.csv', 'body-measurements.csv', 'body-profile.csv', 'cars.csv',
     'odometer.csv', 'services.csv', 'service-schedules.csv', 'reminders.csv', 'water.csv',
 ];
 
@@ -225,12 +227,13 @@ it('does not leak another user\'s cars, weight, foods or services', function () 
     $car = Vehicle::factory()->for($other)->create(['name' => 'Other car']);
     ServiceRecord::factory()->for($car)->create(['workshop' => 'Other workshop']);
     WeightEntry::factory()->for($other)->create(['note' => 'Other note']);
+    BodyMeasurement::factory()->for($other)->create(['note' => 'Other tape note']);
     SavedFood::factory()->for($other)->create(['name' => 'Other food']);
 
     $all = implode("\n", exportFiles($user));
 
     expect($all)->not->toContain('Other car')->not->toContain('Other workshop')
-        ->not->toContain('Other note')->not->toContain('Other food');
+        ->not->toContain('Other note')->not->toContain('Other food')->not->toContain('Other tape note');
 });
 
 it('exports the extra nutrients of my foods', function () {
@@ -280,4 +283,29 @@ it('exports water', function () {
         ->and($lines[0])->toContain('drunk_on')
         ->and($lines[1])->toContain('250')
         ->and(strtok($files['body-profile.csv'], "\n"))->toContain('water_goal_ml');
+});
+
+it('exports body measurements', function () {
+    $user = User::factory()->create();
+    BodyMeasurement::factory()->for($user)->create(['measured_on' => '2026-12-20', 'waist_cm' => 84.5, 'note' => 'After run']);
+
+    $lines = explode("\n", trim(exportFiles($user)['body-measurements.csv']));
+
+    expect(ltrim($lines[0], "\xEF\xBB\xBF"))->toBe('measured_on,waist_cm,hip_cm,chest_cm,arm_cm,neck_cm,thigh_cm,note')
+        ->and($lines[1])->toStartWith('2026-12-20,84.5,,,,,,')
+        ->and($lines[1])->toContain('After run');
+});
+
+it('never exports progress photos', function () {
+    $user = User::factory()->create();
+    ProgressPhoto::factory()->for($user)->create();
+
+    $files = exportFiles($user);
+
+    foreach (array_keys($files) as $name) {
+        expect($name)->not->toContain('photo');
+    }
+    foreach ($files as $csv) {
+        expect($csv)->not->toContain('progress')->not->toContain('.enc');
+    }
 });

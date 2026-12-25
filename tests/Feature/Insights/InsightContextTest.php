@@ -3,7 +3,9 @@
 use App\Models\User;
 use App\Modules\Insights\Data\SummaryCar;
 use App\Modules\Insights\Data\SummaryDay;
+use App\Modules\Insights\Data\SummaryMeasurements;
 use App\Modules\Insights\Data\SummaryPreviousWeeks;
+use App\Modules\Insights\Data\SummarySite;
 use App\Modules\Insights\Data\SummaryTargets;
 use App\Modules\Insights\Data\SummaryWeighIn;
 use App\Modules\Insights\Data\SummaryWeight;
@@ -74,7 +76,7 @@ it('sends the week to the model with snake_case keys', function () {
 
     $json = json_decode((string) json_encode(app(InsightContext::class)->forWeek($this->user, $this->monday)), true);
 
-    expect(array_keys($json))->toBe(['week', 'targets', 'days', 'previous_4_weeks', 'weight', 'cars'])
+    expect(array_keys($json))->toBe(['week', 'targets', 'days', 'previous_4_weeks', 'weight', 'measurements', 'cars'])
         ->and($json['week'])->toBe(['from' => '2026-12-14', 'to' => '2026-12-20'])
         ->and($json['targets'])->toBe(['kcal' => 2000, 'protein_g' => 120, 'carbs_g' => 220, 'fat_g' => 65, 'goal' => 'lose'])
         ->and(array_keys($json['days'][0]))->toBe(['date', 'weekday', 'logged_food', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'kcal_pct_of_target'])
@@ -82,6 +84,59 @@ it('sends the week to the model with snake_case keys', function () {
         ->and(array_keys($json['weight']))->toBe(['entries', 'latest_kg', 'change_over_week_kg', 'change_over_4_weeks_kg', 'goal_kg'])
         ->and($json['weight']['entries'])->toBe([['date' => '2026-12-14', 'kg' => 80.6]])
         ->and($json['cars'])->toBe([['name' => 'Myvi', 'service' => 'Engine oil', 'status' => 'due_soon', 'due_on' => '2027-01-10', 'due_km' => 60000]]);
+});
+
+it('summarises body measurements', function () {
+    $this->user->profile->update(['height_cm' => 170]);
+    foreach ([
+        ['2026-11-01', ['waist_cm' => 95.0]],
+        ['2026-11-20', ['waist_cm' => 87.0, 'hip_cm' => 99.0]],
+        ['2026-12-10', ['neck_cm' => 38.0]],
+        ['2026-12-18', ['waist_cm' => 85.5]],
+        ['2026-12-19', ['hip_cm' => 98.5]],
+    ] as [$on, $values]) {
+        $this->user->bodyMeasurements()->create(['measured_on' => $on, ...$values]);
+    }
+
+    expect(app(InsightContext::class)->forWeek($this->user, $this->monday)->measurements)->toEqual(
+        new SummaryMeasurements([new SummarySite('waist', 85.5, -1.5), new SummarySite('hip', 98.5, -0.5), new SummarySite('neck', 38.0, null)], 0.5),
+    );
+});
+
+it('compares against the newest reading on or before 28 days earlier, however old', function () {
+    // $to is Sunday 2026-12-20, so the cutoff is 2026-11-22.
+    $this->user->bodyMeasurements()->create(['measured_on' => '2026-11-10', 'waist_cm' => 90.0]);
+    $this->user->bodyMeasurements()->create(['measured_on' => '2026-12-18', 'waist_cm' => 88.0]);
+
+    $waist = app(InsightContext::class)->forWeek($this->user, $this->monday)->measurements->sites[0];
+
+    expect($waist)->toEqual(new SummarySite('waist', 88.0, -2.0));
+});
+
+it('has no change when the only reading is an old one', function () {
+    // The cutoff is 2026-11-22; a reading on or before it with nothing newer is not "no change", it is unknown.
+    $this->user->bodyMeasurements()->create(['measured_on' => '2026-11-18', 'waist_cm' => 90.0]);
+
+    $sites = app(InsightContext::class)->forWeek($this->user, $this->monday)->measurements->sites;
+
+    // toBeNull, not toEqual: loose equality would accept 0.0 for null.
+    expect($sites)->toHaveCount(1)
+        ->and($sites[0]->site)->toBe('waist')
+        ->and($sites[0]->latestCm)->toBe(90.0)
+        ->and($sites[0]->changeOver4WeeksCm)->toBeNull();
+});
+
+it('needs both a waist and a height for the ratio', function () {
+    $this->user->profile->delete();
+    $this->user->bodyMeasurements()->create(['measured_on' => '2026-12-18', 'waist_cm' => 85.0]);
+    expect(app(InsightContext::class)->forWeek($this->user->refresh(), $this->monday)->measurements->waistToHeight)->toBeNull();
+
+    Profile::factory()->for($this->user)->create(['height_cm' => 170]);
+    expect(app(InsightContext::class)->forWeek($this->user->refresh(), $this->monday)->measurements->waistToHeight)->toBe(0.5);
+
+    $this->user->bodyMeasurements()->delete();
+    $this->user->bodyMeasurements()->create(['measured_on' => '2026-12-18', 'hip_cm' => 99.0]);
+    expect(app(InsightContext::class)->forWeek($this->user, $this->monday)->measurements->waistToHeight)->toBeNull();
 });
 
 it('compares with the previous four weeks', function () {
@@ -104,6 +159,7 @@ it('says what is missing for a new user', function () {
     expect($s->targets)->toBeNull()
         ->and(collect($s->days)->pluck('loggedFood')->unique()->all())->toBe([false])
         ->and($s->weight)->toEqual(new SummaryWeight([], null, null, null, null))
+        ->and($s->measurements)->toEqual(new SummaryMeasurements([], null))
         ->and($s->cars)->toBe([]);
 });
 
@@ -114,6 +170,7 @@ it('never includes food names or another user data', function () {
     $other = User::factory()->create(['timezone' => 'Asia/Kuala_Lumpur']);
     logMeal($other, '2026-12-14', MealType::Lunch, [['Other', 900]]);
     weigh($other, '2026-12-15', 70);
+    $other->bodyMeasurements()->create(['measured_on' => '2026-12-15', 'waist_cm' => 120.0]);
     carWithOil($other, '2026-12-20', 52000, ['2026-07-10', 50000], 'Other car');
 
     $after = app(InsightContext::class)->forWeek($this->user, $this->monday);

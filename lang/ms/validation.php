@@ -160,6 +160,12 @@ return [
         'draft_id' => [
             'exists' => 'Anggaran AI ini telah tamat tempoh. Anggar semula, atau masukkan sendiri.',
         ],
+        'taken_on' => [
+            'before_or_equal' => 'Tarikh tidak boleh pada masa hadapan.',
+        ],
+        'photo' => [
+            'dimensions' => 'Gambar ini terlalu kecil atau terlalu besar. Gunakan gambar antara 300 dan 4,096 px pada setiap sisi.',
+        ],
         'measured_on' => [
             'before_or_equal' => 'Tarikh tidak boleh pada masa hadapan.',
             'unique' => 'Anda sudah ada rekod berat untuk hari itu.',
@@ -181,6 +187,8 @@ return [
         ],
     ],
     'attributes' => [
+        'taken_on' => 'tarikh',
+        'pose' => 'posisi',
         'water_goal_ml' => 'sasaran air harian',
         'sugar_g' => 'jumlah gula',
         'added_sugar_g' => 'gula tambahan',
@@ -190,6 +198,12 @@ return [
         'measured_on' => 'tarikh',
         'weight_kg' => 'berat badan',
         'body_fat_pct' => 'lemak badan',
+        'waist_cm' => 'pinggang',
+        'hip_cm' => 'pinggul',
+        'chest_cm' => 'dada',
+        'arm_cm' => 'lengan',
+        'neck_cm' => 'leher',
+        'thigh_cm' => 'peha',
         'note' => 'catatan',
         'name' => 'nama',
         'email' => 'e-mel',

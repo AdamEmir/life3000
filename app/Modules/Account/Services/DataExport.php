@@ -58,6 +58,7 @@ class DataExport
             'meals.csv' => $this->meals($user),
             'my-foods.csv' => $this->myFoods($user),
             'weight.csv' => $this->weight($user),
+            'body-measurements.csv' => $this->bodyMeasurements($user),
             'body-profile.csv' => $this->bodyProfile($user),
             'cars.csv' => $this->cars($user),
             'odometer.csv' => $this->odometer($user),
@@ -139,6 +140,15 @@ class DataExport
         ]);
 
         return CsvWriter::write(['measured_on', 'weight_kg', 'body_fat_pct', 'note'], $rows);
+    }
+
+    private function bodyMeasurements(User $user): string
+    {
+        $rows = $user->bodyMeasurements()->orderBy('measured_on')->orderBy('id')->get()->map(fn ($m) => [
+            $m->measured_on->toDateString(), $m->waist_cm, $m->hip_cm, $m->chest_cm, $m->arm_cm, $m->neck_cm, $m->thigh_cm, $m->note,
+        ]);
+
+        return CsvWriter::write(['measured_on', 'waist_cm', 'hip_cm', 'chest_cm', 'arm_cm', 'neck_cm', 'thigh_cm', 'note'], $rows);
     }
 
     private function bodyProfile(User $user): string

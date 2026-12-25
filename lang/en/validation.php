@@ -184,6 +184,12 @@ return [
         'draft_id' => [
             'exists' => 'This AI estimate has expired. Estimate again, or enter it yourself.',
         ],
+        'taken_on' => [
+            'before_or_equal' => "The date can't be in the future.",
+        ],
+        'photo' => [
+            'dimensions' => 'This photo is too small or too large. Use one between 300 and 4,096 px on each side.',
+        ],
         'measured_on' => [
             'before_or_equal' => "The date can't be in the future.",
             'unique' => 'You already have a weight for that day.',
@@ -217,6 +223,8 @@ return [
     */
 
     'attributes' => [
+        'taken_on' => 'date',
+        'pose' => 'pose',
         'water_goal_ml' => 'daily water goal',
         'sugar_g' => 'total sugar',
         'added_sugar_g' => 'added sugar',
@@ -226,6 +234,12 @@ return [
         'measured_on' => 'date',
         'weight_kg' => 'weight',
         'body_fat_pct' => 'body fat',
+        'waist_cm' => 'waist',
+        'hip_cm' => 'hip',
+        'chest_cm' => 'chest',
+        'arm_cm' => 'arm',
+        'neck_cm' => 'neck',
+        'thigh_cm' => 'thigh',
         'note' => 'note',
         'height_cm' => 'height',
         'birth_date' => 'date of birth',

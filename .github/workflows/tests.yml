@@ -72,7 +72,7 @@ jobs:
             # matikan Xdebug supaya test jalan lebih laju
             coverage: none
             # extension PHP untuk sambung ke PostgreSQL
-            extensions: pdo_pgsql, pgsql
+            extensions: pdo_pgsql, pgsql, gd, exif
 
         - name: Setup Node
           # @v7.2.0 = kunci pada versi tepat action ni
