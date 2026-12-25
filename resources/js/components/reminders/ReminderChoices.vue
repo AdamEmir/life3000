@@ -118,7 +118,7 @@ function submit() {
         >
             {{
                 $t(
-                    'Reminders reach you once notifications are on for at least one device.',
+                    'Car, road tax and insight reminders always show under the bell. Turn on notifications on a device to also get them, and the daily nudges, as push notifications.',
                 )
             }}
         </p>

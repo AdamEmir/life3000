@@ -30,3 +30,19 @@ export type PushSettings = {
 
 /** As serialised by App\Modules\Reminders\Data\QuietHoursData; both null = quiet hours off. */
 export type QuietHours = { from: string | null; until: string | null };
+
+/** As serialised by App\Modules\Reminders\Data\InboxItemData. */
+export type InboxItem = {
+    id: string;
+    type: string;
+    title: string;
+    body: string;
+    /** A same-site path, or null (no link). */
+    url: string | null;
+    unread: boolean;
+    /** Y-m-d in the user's time zone. */
+    localDate: string;
+    /** HH:MM in the user's time zone. */
+    localTime: string;
+    today: boolean;
+};

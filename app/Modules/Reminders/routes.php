@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Reminders\Http\Controllers\InboxController;
 use App\Modules\Reminders\Http\Controllers\NotificationSettingsController;
 use App\Modules\Reminders\Http\Controllers\PushDeviceController;
 use App\Modules\Reminders\Http\Controllers\QuietHoursController;
@@ -14,3 +15,5 @@ Route::middleware(['web', 'auth', 'verified'])->prefix('settings/notifications')
     Route::delete('devices/{subscription}', [PushDeviceController::class, 'destroy'])->whereNumber('subscription')->name('devices.destroy');
     Route::post('test', TestNotificationController::class)->name('test');
 });
+
+Route::middleware(['web', 'auth', 'verified'])->get('inbox', [InboxController::class, 'index'])->name('inbox.index');
