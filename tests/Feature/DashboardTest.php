@@ -150,3 +150,16 @@ it("never counts another user's meals", function () {
         ->where('day.eaten.kcal', 0)
         ->where('meals', []));
 });
+
+it('shows the streak and this week', function () {
+    $this->travelTo('2026-12-25 12:00:00');
+    $user = User::factory()->create(['timezone' => 'UTC']);
+    foreach (['2026-12-21', '2026-12-23', '2026-12-24', '2026-12-25'] as $date) {
+        logMeal($user, $date, MealType::Lunch, [['Nasi', 500]]);
+    }
+
+    $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('streak', 3)
+        ->where('today', '2026-12-25')
+        ->where('loggedDates', ['2026-12-21', '2026-12-23', '2026-12-24', '2026-12-25']));
+});

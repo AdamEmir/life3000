@@ -112,3 +112,12 @@ it('sends the extra nutrients and limits', function () {
             ->where('day.eaten.extrasKnown', 2)
             ->where('nutrientLimits.addedSugarMaxG', 63));
 });
+
+it('marks the logged days of the shown week', function () {
+    $user = User::factory()->create();
+    logMeal($user, '2026-12-15', MealType::Lunch, [['Nasi', 500]]);
+    logMeal($user, '2026-12-23', MealType::Lunch, [['Nasi', 500]]);
+
+    $this->actingAs($user)->get(route('food.index', ['date' => '2026-12-16']))
+        ->assertInertia(fn (Assert $page) => $page->where('loggedDates', ['2026-12-15']));
+});

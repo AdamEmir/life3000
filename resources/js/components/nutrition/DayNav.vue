@@ -7,16 +7,18 @@ import { index } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodDayC
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/format';
 import { weekStrip } from '@/lib/week';
+import WeekStrip from './WeekStrip.vue';
 
 /**
- * The shown day ("Today" or its date), a week back and forward, and a Monday-to-Sunday strip of the shown day's
- * week: one tap opens any day of it up to today. Days after today, or before the first day the app accepts, are
- * shown faded and cannot be opened. Away from this week, "Today" jumps back.
+ * The shown day ("Today" or its date), a week back and forward, and the WeekStrip of the shown day's
+ * week (see WeekStrip.vue). Away from this week, "Today" jumps back.
  */
 const props = defineProps<{
     /** The shown day, Y-m-d. */
     date: string;
     today: string;
+    /** Days (Y-m-d) of the shown week with at least one meal. */
+    loggedDates: readonly string[];
 }>();
 
 const page = usePage();
@@ -42,21 +44,6 @@ const label = computed(() =>
                   : { year: 'numeric' as const }),
           }),
 );
-
-const weekday = (ymd: string) =>
-    formatDate(ymd, locale.value, { weekday: 'short' });
-const dayNumber = (ymd: string) =>
-    formatDate(ymd, locale.value, { day: 'numeric' });
-const fullDate = (ymd: string, isToday: boolean) => {
-    const text = formatDate(ymd, locale.value, {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-    });
-
-    return isToday ? `${trans('Today')}, ${text}` : text;
-};
 </script>
 
 <template>
@@ -129,60 +116,6 @@ const fullDate = (ymd: string, isToday: boolean) => {
             </Button>
         </div>
 
-        <ol class="grid grid-cols-7 gap-1" data-week-strip>
-            <li v-for="day in strip.days" :key="day.date">
-                <Link
-                    v-if="day.openable"
-                    :href="dayHref(day.date)"
-                    preserve-scroll
-                    :aria-label="fullDate(day.date, day.today)"
-                    :aria-current="day.selected ? 'date' : undefined"
-                    :class="[
-                        'flex h-14 flex-col items-center justify-center rounded-xl text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                        day.selected
-                            ? 'bg-primary text-primary-foreground'
-                            : 'hover:bg-accent',
-                    ]"
-                    :data-day="day.date"
-                >
-                    <span
-                        class="text-xs"
-                        :class="
-                            day.selected
-                                ? 'text-primary-foreground'
-                                : 'text-muted-foreground'
-                        "
-                        >{{ weekday(day.date) }}</span
-                    >
-                    <span class="font-semibold tabular-nums">{{
-                        dayNumber(day.date)
-                    }}</span>
-                    <!-- Today, when another day is shown: a dot under its number. -->
-                    <span
-                        aria-hidden="true"
-                        class="mt-0.5 size-1 rounded-full"
-                        :class="
-                            day.today && !day.selected
-                                ? 'bg-primary'
-                                : 'bg-transparent'
-                        "
-                    />
-                </Link>
-                <!-- Days that cannot be opened carry nothing to act on, so screen readers skip them. -->
-                <span
-                    v-else
-                    aria-hidden="true"
-                    class="flex h-14 flex-col items-center justify-center text-sm text-muted-foreground/60"
-                    :data-day="day.date"
-                    data-day-closed
-                >
-                    <span class="text-xs">{{ weekday(day.date) }}</span>
-                    <span class="font-semibold tabular-nums">{{
-                        dayNumber(day.date)
-                    }}</span>
-                    <span class="mt-0.5 size-1" />
-                </span>
-            </li>
-        </ol>
+        <WeekStrip :date="date" :today="today" :logged-dates="loggedDates" />
     </nav>
 </template>

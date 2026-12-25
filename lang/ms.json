@@ -761,5 +761,10 @@
     "Water reminder": "Peringatan minum air",
     "An afternoon nudge to drink water, only when you're under half your daily goal.": "Peringatan petang untuk minum air, hanya apabila anda kurang separuh daripada sasaran harian.",
     "Time for some water": "Masa untuk minum air",
-    "You're behind on water today — have a glass.": "Anda ketinggalan minum air hari ini — minumlah segelas."
+    "You're behind on water today — have a glass.": "Anda ketinggalan minum air hari ini — minumlah segelas.",
+    ":date, logged": ":date, dicatat",
+    "{1} :count-day streak|[2,*] :count-day streak": "{1} Rentetan :count hari|[2,*] Rentetan :count hari",
+    "{1} Logging streak: :count day in a row|[2,*] Logging streak: :count days in a row": "{1} Rentetan catatan: :count hari berturut-turut|[2,*] Rentetan catatan: :count hari berturut-turut",
+    "+ :count more": "+ :count lagi",
+    "This week": "Minggu ini"
 }

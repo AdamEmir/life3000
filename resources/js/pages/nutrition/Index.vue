@@ -40,6 +40,8 @@ const props = defineProps<{
     day: DayProgress;
     /** Glasses of water on the shown day against the goal. */
     water: WaterDay;
+    /** Days of the shown week with at least one meal. */
+    loggedDates: string[];
     nutrientLimits: NutrientLimits;
     savedFoods: SavedFood[];
     suggestedMealType: MealType;
@@ -75,7 +77,7 @@ function pollEstimates() {
         estimateTimer = setTimeout(
             () =>
                 router.reload({
-                    only: ['estimates', 'meals', 'day', 'water'],
+                    only: ['estimates', 'meals', 'day', 'water', 'loggedDates'],
                     onFinish: pollEstimates,
                 }),
             ESTIMATE_POLL_MS,
@@ -163,7 +165,7 @@ onMounted(() => {
             </div>
         </header>
 
-        <DayNav :date="date" :today="today" />
+        <DayNav :date="date" :today="today" :logged-dates="loggedDates" />
 
         <Card>
             <CardContent>

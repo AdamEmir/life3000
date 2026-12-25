@@ -761,5 +761,10 @@
     "Water reminder": "Water reminder",
     "An afternoon nudge to drink water, only when you're under half your daily goal.": "An afternoon nudge to drink water, only when you're under half your daily goal.",
     "Time for some water": "Time for some water",
-    "You're behind on water today — have a glass.": "You're behind on water today — have a glass."
+    "You're behind on water today — have a glass.": "You're behind on water today — have a glass.",
+    ":date, logged": ":date, logged",
+    "{1} :count-day streak|[2,*] :count-day streak": "{1} :count-day streak|[2,*] :count-day streak",
+    "{1} Logging streak: :count day in a row|[2,*] Logging streak: :count days in a row": "{1} Logging streak: :count day in a row|[2,*] Logging streak: :count days in a row",
+    "+ :count more": "+ :count more",
+    "This week": "This week"
 }

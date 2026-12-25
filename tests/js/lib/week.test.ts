@@ -65,3 +65,15 @@ describe('weekStrip', () => {
         );
     });
 });
+
+describe('weekStrip logged days', () => {
+    it('marks logged days', () => {
+        const strip = weekStrip('2026-12-25', '2026-12-25', ['2026-12-21']);
+
+        expect(strip.days[0].logged).toBe(true);
+        expect(strip.days[4].logged).toBe(false);
+        expect(
+            weekStrip('2026-12-25', '2026-12-25').days.every((d) => !d.logged),
+        ).toBe(true);
+    });
+});

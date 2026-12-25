@@ -8,6 +8,8 @@ import { index as weightIndex } from '@/actions/App/Modules/Weight/Http/Controll
 import { index as foodIndex } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodDayController';
 import InsightTeaser from '@/components/insights/InsightTeaser.vue';
 import WaterRow from '@/components/water/WaterRow.vue';
+import StreakChip from '@/components/nutrition/StreakChip.vue';
+import WeekStrip from '@/components/nutrition/WeekStrip.vue';
 import NutritionSummary from '@/components/nutrition/NutritionSummary.vue';
 import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
 import ServiceStatusBadge from '@/components/vehicles/ServiceStatusBadge.vue';
@@ -36,6 +38,12 @@ const props = defineProps<{
     hasVehicles: boolean;
     /** Today's glasses of water against the goal. */
     water: WaterDay;
+    /** Today's local date, Y-m-d. */
+    today: string;
+    /** Days in a row with a meal. */
+    streak: number;
+    /** Days of this week (Monday to Sunday) with a meal. */
+    loggedDates: string[];
     /** The weekly insight card; null without an AI provider (the card is hidden). */
     insight: InsightTeaserData | null;
 }>();
@@ -90,7 +98,10 @@ const mealLine = (meal: Meal) =>
 
     <div class="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4">
         <div class="flex items-center justify-between gap-3">
-            <h1 class="text-2xl font-semibold">{{ $t('Today') }}</h1>
+            <div class="flex min-w-0 items-center gap-3">
+                <h1 class="text-2xl font-semibold">{{ $t('Today') }}</h1>
+                <StreakChip :count="streak" />
+            </div>
             <!-- Phones get the same action in the thumb zone instead. -->
             <Button as-child class="hidden md:inline-flex">
                 <Link
@@ -101,6 +112,14 @@ const mealLine = (meal: Meal) =>
                 >
             </Button>
         </div>
+
+        <nav :aria-label="$t('This week')">
+            <WeekStrip
+                :date="today"
+                :today="today"
+                :logged-dates="loggedDates"
+            />
+        </nav>
 
         <!-- Cards enter staggered; an unfinished setup comes first and is emphasised with an accent bar (not a ring,
              which would read as focus). -->
@@ -126,8 +145,18 @@ const mealLine = (meal: Meal) =>
                     </p>
                     <NutritionSummary :day="day" compact />
                     <ul v-if="meals.length" class="grid gap-1 text-sm">
-                        <li v-for="meal in meals" :key="meal.id">
+                        <li v-for="meal in meals.slice(0, 2)" :key="meal.id">
                             {{ mealLine(meal) }}
+                        </li>
+                        <li
+                            v-if="meals.length > 2"
+                            class="text-muted-foreground"
+                        >
+                            {{
+                                $t('+ :count more', {
+                                    count: String(meals.length - 2),
+                                })
+                            }}
                         </li>
                     </ul>
                     <p v-else class="text-sm text-muted-foreground">
