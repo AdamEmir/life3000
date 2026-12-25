@@ -139,23 +139,27 @@ class InsightContext
         $waist = null;
         foreach (MeasurementSite::cases() as $site) {
             $latest = null;
-            $then = null;
+            $latestOn = null;
             foreach ($rows as $row) {
                 $value = $row->{$site->column()};
-                if ($value === null) {
-                    continue;
-                }
-                $latest = (float) $value;
-                if ($row->measured_on->toDateString() <= $cutoff) {
-                    $then = (float) $value;
+                if ($value !== null) {
+                    $latest = (float) $value;
+                    $latestOn = $row->measured_on->toDateString();
                 }
             }
 
-            if ($latest !== null) {
-                $sites[] = new SummarySite($site->value, $latest, $then === null ? null : round($latest - $then, 1));
-                if ($site === MeasurementSite::Waist) {
-                    $waist = $latest;
-                }
+            if ($latest === null) {
+                continue;
+            }
+
+            // The comparison point has no lower bound; a latest reading that is itself that old has nothing to compare to.
+            $then = $latestOn <= $cutoff ? null : $user->bodyMeasurements()
+                ->where('measured_on', '<=', $cutoff)->whereNotNull($site->column())
+                ->orderByDesc('measured_on')->value($site->column());
+
+            $sites[] = new SummarySite($site->value, $latest, $then === null ? null : round($latest - (float) $then, 1));
+            if ($site === MeasurementSite::Waist) {
+                $waist = $latest;
             }
         }
 

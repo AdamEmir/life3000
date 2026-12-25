@@ -24,7 +24,7 @@ class GenerateWeeklyInsight
         .'headline: one sentence, under 120 characters. '
         .'observations: 2 to 4, each about one area, under 280 characters, using numbers from the data. '
         .'suggestion: one small, concrete thing to try next week, under 200 characters. '
-        .'Body measurements (cm) and waist_to_height belong to the weight area; describe them only as numbers and trends, never as a diagnosis. '
+        .'Body measurements (cm) and waist_to_height belong to the weight area; describe them only as numbers and trends, never as a diagnosis. Call waist_to_height the "waist-to-height ratio" in the text, never by its key name. '
         .'Plain text, no markdown. Write every text in ';
 
     public function __construct(private readonly LlmCaller $caller) {}

@@ -166,5 +166,6 @@ it('needs a chat history that ends with a user question', function (array $histo
 ]);
 
 it('tells the weekly insight how to use measurements', function () {
-    expect(GenerateWeeklyInsight::PROMPT)->toContain('waist_to_height')->toContain('never as a diagnosis');
+    expect(GenerateWeeklyInsight::PROMPT)->toContain('waist_to_height')->toContain('never as a diagnosis')
+        ->toContain('waist-to-height ratio')->toContain('never by its key name');
 });

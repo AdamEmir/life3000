@@ -103,6 +103,38 @@ it('summarises body measurements', function () {
     );
 });
 
+it('compares against the newest reading on or before 28 days earlier, however old', function () {
+    // $to is Sunday 2026-12-20, so the cutoff is 2026-11-22.
+    $this->user->bodyMeasurements()->create(['measured_on' => '2026-11-10', 'waist_cm' => 90.0]);
+    $this->user->bodyMeasurements()->create(['measured_on' => '2026-12-18', 'waist_cm' => 88.0]);
+
+    $waist = app(InsightContext::class)->forWeek($this->user, $this->monday)->measurements->sites[0];
+
+    expect($waist)->toEqual(new SummarySite('waist', 88.0, -2.0));
+});
+
+it('has no change when the only reading is an old one', function () {
+    // The cutoff is 2026-11-22; a reading on or before it with nothing newer is not "no change", it is unknown.
+    $this->user->bodyMeasurements()->create(['measured_on' => '2026-11-18', 'waist_cm' => 90.0]);
+
+    $sites = app(InsightContext::class)->forWeek($this->user, $this->monday)->measurements->sites;
+
+    expect($sites)->toEqual([new SummarySite('waist', 90.0, null)]);
+});
+
+it('needs both a waist and a height for the ratio', function () {
+    $this->user->profile->delete();
+    $this->user->bodyMeasurements()->create(['measured_on' => '2026-12-18', 'waist_cm' => 85.0]);
+    expect(app(InsightContext::class)->forWeek($this->user->refresh(), $this->monday)->measurements->waistToHeight)->toBeNull();
+
+    Profile::factory()->for($this->user)->create(['height_cm' => 170]);
+    expect(app(InsightContext::class)->forWeek($this->user->refresh(), $this->monday)->measurements->waistToHeight)->toBe(0.5);
+
+    $this->user->bodyMeasurements()->delete();
+    $this->user->bodyMeasurements()->create(['measured_on' => '2026-12-18', 'hip_cm' => 99.0]);
+    expect(app(InsightContext::class)->forWeek($this->user, $this->monday)->measurements->waistToHeight)->toBeNull();
+});
+
 it('compares with the previous four weeks', function () {
     $context = app(InsightContext::class);
     expect($context->forWeek($this->user, $this->monday)->previousWeeks)
