@@ -13,6 +13,7 @@ use App\Modules\Reminders\Models\ReminderPreference;
 use App\Modules\Reminders\Models\SentReminder;
 use App\Modules\Vehicles\Models\ServiceType;
 use App\Modules\Vehicles\Models\Vehicle;
+use App\Modules\Water\Models\WaterLog;
 use App\Modules\Weight\Models\WeightEntry;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
@@ -160,6 +161,16 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function meals(): HasMany
     {
         return $this->hasMany(Meal::class);
+    }
+
+    /**
+     * The user's glasses of water.
+     *
+     * @return HasMany<WaterLog, $this>
+     */
+    public function waterLogs(): HasMany
+    {
+        return $this->hasMany(WaterLog::class);
     }
 
     /**

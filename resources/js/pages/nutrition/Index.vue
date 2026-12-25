@@ -8,6 +8,7 @@ import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
 import DayNav from '@/components/nutrition/DayNav.vue';
 import MealForm from '@/components/nutrition/MealForm.vue';
 import MealSection from '@/components/nutrition/MealSection.vue';
+import WaterRow from '@/components/water/WaterRow.vue';
 import MoreNutrients from '@/components/nutrition/MoreNutrients.vue';
 import NutritionSummary from '@/components/nutrition/NutritionSummary.vue';
 import SavedFoodsSheet from '@/components/nutrition/SavedFoodsSheet.vue';
@@ -15,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import VehicleSheet from '@/components/vehicles/VehicleSheet.vue';
 import { MEAL_TYPES } from '@/lib/nutrition';
+import type { WaterDay } from '@/types/water';
 import type {
     BackgroundEstimate,
     DayProgress,
@@ -36,6 +38,8 @@ const props = defineProps<{
     /** AI estimates of this day still running or failed after their sheet closed. */
     estimates: BackgroundEstimate[];
     day: DayProgress;
+    /** Glasses of water on the shown day against the goal. */
+    water: WaterDay;
     nutrientLimits: NutrientLimits;
     savedFoods: SavedFood[];
     suggestedMealType: MealType;
@@ -71,7 +75,7 @@ function pollEstimates() {
         estimateTimer = setTimeout(
             () =>
                 router.reload({
-                    only: ['estimates', 'meals', 'day'],
+                    only: ['estimates', 'meals', 'day', 'water'],
                     onFinish: pollEstimates,
                 }),
             ESTIMATE_POLL_MS,
@@ -169,6 +173,7 @@ onMounted(() => {
                     :eaten="day.eaten"
                     :limits="nutrientLimits"
                 />
+                <WaterRow :water="water" class="mt-3 border-t pt-3" />
             </CardContent>
         </Card>
 

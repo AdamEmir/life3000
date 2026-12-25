@@ -7,6 +7,7 @@ import VehicleController from '@/actions/App/Modules/Vehicles/Http/Controllers/V
 import { index as weightIndex } from '@/actions/App/Modules/Weight/Http/Controllers/WeightEntryController';
 import { index as foodIndex } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodDayController';
 import InsightTeaser from '@/components/insights/InsightTeaser.vue';
+import WaterRow from '@/components/water/WaterRow.vue';
 import NutritionSummary from '@/components/nutrition/NutritionSummary.vue';
 import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
 import ServiceStatusBadge from '@/components/vehicles/ServiceStatusBadge.vue';
@@ -22,6 +23,7 @@ import { dashboard } from '@/routes';
 import type { InsightTeaser as InsightTeaserData } from '@/types/insights';
 import type { DayProgress, Meal } from '@/types/nutrition';
 import type { NextVehicleService } from '@/types/vehicles';
+import type { WaterDay } from '@/types/water';
 import type { GoalEstimate, LatestWeight } from '@/types/weight';
 
 const props = defineProps<{
@@ -32,6 +34,8 @@ const props = defineProps<{
     goalEstimate: GoalEstimate;
     nextService: NextVehicleService | null;
     hasVehicles: boolean;
+    /** Today's glasses of water against the goal. */
+    water: WaterDay;
     /** The weekly insight card; null without an AI provider (the card is hidden). */
     insight: InsightTeaserData | null;
 }>();
@@ -129,6 +133,7 @@ const mealLine = (meal: Meal) =>
                     <p v-else class="text-sm text-muted-foreground">
                         {{ $t('Nothing logged yet') }}
                     </p>
+                    <WaterRow :water="water" class="border-t pt-4" />
                     <div>
                         <Button as-child variant="outline" class="h-11">
                             <Link :href="foodIndex()" prefetch>{{

@@ -745,5 +745,17 @@
     "Below the goal": "Below the goal",
     "Not known for this day's foods": "Not known for this day's foods",
     "Based on :known of :count foods": "Based on :known of :count foods",
-    "Based on WHO advice for adults.": "Based on WHO advice for adults."
+    "Based on WHO advice for adults.": "Based on WHO advice for adults.",
+    "Water": "Water",
+    "Glass": "Glass",
+    "glasses": "glasses",
+    "Added a glass": "Added a glass",
+    "Undo": "Undo",
+    "Remove a glass": "Remove a glass",
+    "Goal reached": "Goal reached",
+    "Log your weight to personalise this goal.": "Log your weight to personalise this goal.",
+    ":count of :goal glasses": ":count of :goal glasses",
+    "You can log up to :count glasses a day.": "You can log up to :count glasses a day.",
+    "Daily water (ml)": "Daily water (ml)",
+    "Leave blank to use 35 ml per kg of your latest weight.": "Leave blank to use 35 ml per kg of your latest weight."
 }

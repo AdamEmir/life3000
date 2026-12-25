@@ -35,6 +35,7 @@ type BodyProfile = {
     targetProteinG: number;
     targetCarbsG: number;
     targetFatG: number;
+    waterGoalMl: number | null;
 };
 
 const props = defineProps<{
@@ -377,6 +378,38 @@ function onSaved() {
                     />
                 </div>
             </fieldset>
+
+            <div class="grid gap-2">
+                <Label for="water_goal_ml">{{ $t('Daily water (ml)') }}</Label>
+                <Input
+                    id="water_goal_ml"
+                    name="water_goal_ml"
+                    inputmode="numeric"
+                    step="250"
+                    autocomplete="off"
+                    :default-value="profile?.waterGoalMl ?? ''"
+                    :aria-invalid="errors.water_goal_ml ? 'true' : undefined"
+                    :aria-describedby="
+                        errors.water_goal_ml
+                            ? 'water_goal_ml-help water_goal_ml-error'
+                            : 'water_goal_ml-help'
+                    "
+                />
+                <p
+                    id="water_goal_ml-help"
+                    class="text-sm text-muted-foreground"
+                >
+                    {{
+                        $t(
+                            'Leave blank to use 35 ml per kg of your latest weight.',
+                        )
+                    }}
+                </p>
+                <InputError
+                    id="water_goal_ml-error"
+                    :message="errors.water_goal_ml"
+                />
+            </div>
 
             <FormActions>
                 <Button

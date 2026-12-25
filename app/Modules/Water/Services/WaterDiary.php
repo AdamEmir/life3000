@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Modules\Water\Services;
+
+use App\Models\User;
+use App\Modules\Water\Data\WaterDay;
+use Carbon\CarbonImmutable;
+
+/**
+ * What a user drank on a day.
+ */
+class WaterDiary
+{
+    public function __construct(private readonly WaterGoal $goal) {}
+
+    /**
+     * The glasses and millilitres logged on a local day, with the user's goal.
+     */
+    public function forDay(User $user, CarbonImmutable $day): WaterDay
+    {
+        $date = $day->toDateString();
+        $glasses = $user->waterLogs()->whereDate('drunk_on', $date)->count();
+        $ml = (int) $user->waterLogs()->whereDate('drunk_on', $date)->sum('ml');
+
+        return new WaterDay($date, $glasses, $ml, $this->goal->for($user));
+    }
+}

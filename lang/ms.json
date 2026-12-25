@@ -745,5 +745,17 @@
     "Below the goal": "Di bawah matlamat",
     "Not known for this day's foods": "Tidak diketahui untuk makanan hari ini",
     "Based on :known of :count foods": "Berdasarkan :known daripada :count makanan",
-    "Based on WHO advice for adults.": "Berdasarkan nasihat WHO untuk orang dewasa."
+    "Based on WHO advice for adults.": "Berdasarkan nasihat WHO untuk orang dewasa.",
+    "Water": "Air",
+    "Glass": "Gelas",
+    "glasses": "gelas",
+    "Added a glass": "Satu gelas ditambah",
+    "Undo": "Buat asal",
+    "Remove a glass": "Buang satu gelas",
+    "Goal reached": "Sasaran dicapai",
+    "Log your weight to personalise this goal.": "Catat berat anda untuk melaraskan sasaran ini.",
+    ":count of :goal glasses": ":count daripada :goal gelas",
+    "You can log up to :count glasses a day.": "Anda boleh catat sehingga :count gelas sehari.",
+    "Daily water (ml)": "Air harian (ml)",
+    "Leave blank to use 35 ml per kg of your latest weight.": "Biarkan kosong untuk guna 35 ml setiap kg berat terkini anda."
 }

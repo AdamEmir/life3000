@@ -64,6 +64,7 @@ class DataExport
             'services.csv' => $this->services($user),
             'service-schedules.csv' => $this->schedules($user),
             'reminders.csv' => $this->reminders($user),
+            'water.csv' => $this->water($user),
         ];
 
         foreach ($files as $name => $csv) {
@@ -159,16 +160,25 @@ class DataExport
             $rows[] = [
                 $profile->height_cm, $profile->sex->value, $profile->birth_date->toDateString(),
                 $profile->activity_level->value, $profile->goal->value, $profile->goal_weight_kg,
-                $profile->target_kcal, $profile->target_protein_g, $profile->target_carbs_g, $profile->target_fat_g,
+                $profile->target_kcal, $profile->target_protein_g, $profile->target_carbs_g, $profile->target_fat_g, $profile->water_goal_ml,
                 $calculated?->kcal, $calculated?->proteinG, $calculated?->carbsG, $calculated?->fatG,
             ];
         }
 
         return CsvWriter::write([
             'height_cm', 'sex', 'birth_date', 'activity_level', 'goal', 'goal_weight_kg',
-            'target_kcal', 'target_protein_g', 'target_carbs_g', 'target_fat_g',
+            'target_kcal', 'target_protein_g', 'target_carbs_g', 'target_fat_g', 'water_goal_ml',
             'calculated_kcal', 'calculated_protein_g', 'calculated_carbs_g', 'calculated_fat_g',
         ], $rows);
+    }
+
+    private function water(User $user): string
+    {
+        $rows = $user->waterLogs()->orderBy('drunk_on')->orderBy('id')->get()->map(fn ($w) => [
+            $w->drunk_on->toDateString(), $w->ml, $this->stamp($user, $w->created_at),
+        ]);
+
+        return CsvWriter::write(['drunk_on', 'ml', 'created_at'], $rows);
     }
 
     private function cars(User $user): string

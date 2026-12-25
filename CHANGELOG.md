@@ -8,6 +8,8 @@ for how releases are made.
 
 ### Added
 
+- Water: log water by the glass (250 ml) on Today and the Food page, with Undo instead of a confirm. The daily goal is 35 ml
+  per kg of your latest weight (1.5 to 4 L) or your own in Body & targets; water is in the data export.
 - Quiet hours: Settings → Notifications has a "Quiet hours" card (default 22:00 to 07:00, in your own time zone, quarter
   hours, at most 20 hours, or off). No reminder is sent inside them; one that falls due then goes out when they end.
 - Notification bell: a bell in the header counts your unread reminders ("9+" above nine) and opens the Notifications

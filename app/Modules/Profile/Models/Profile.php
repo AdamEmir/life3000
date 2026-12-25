@@ -29,10 +29,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $target_protein_g
  * @property int $target_carbs_g
  * @property int $target_fat_g
+ * @property int|null $water_goal_ml Own daily water goal in ml (null: 35 ml per kg of the latest weight)
  */
 #[Fillable([
     'height_cm', 'sex', 'birth_date', 'activity_level', 'goal', 'goal_weight_kg',
-    'target_kcal', 'target_protein_g', 'target_carbs_g', 'target_fat_g',
+    'target_kcal', 'target_protein_g', 'target_carbs_g', 'target_fat_g', 'water_goal_ml',
 ])]
 #[UseFactory(ProfileFactory::class)]
 class Profile extends Model
