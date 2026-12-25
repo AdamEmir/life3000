@@ -12,7 +12,7 @@ beforeEach(function () {
 
 it('shows the notification settings', function () {
     $device = pushDevice($this->user);
-    $defaults = [['service_due', 'event', true, null], ['weigh_in', 'nudge', false, '07:00'], ['meal_log', 'nudge', false, '20:00'], ['weekly_insight', 'event', true, null]];
+    $defaults = [['service_due', 'event', true, null], ['road_tax', 'event', true, null], ['weigh_in', 'nudge', false, '07:00'], ['meal_log', 'nudge', false, '20:00'], ['weekly_insight', 'event', true, null]];
     $expected = collect(app(ReminderRegistry::class)->all())->values()->map(fn ($source, $i) => [
         'type' => $defaults[$i][0],
         'label' => $source->label(),
@@ -52,6 +52,7 @@ it('says when push is not set up', function () {
 it('saves reminder choices', function () {
     $this->actingAs($this->user)->put(route('notifications.update'), ['types' => [
         'service_due' => ['enabled' => 0],
+        'road_tax' => ['enabled' => 1],
         'weigh_in' => ['enabled' => 1, 'time' => '07:30'],
         'meal_log' => ['enabled' => 0, 'time' => '20:00'],
         'weekly_insight' => ['enabled' => 0],
@@ -67,6 +68,7 @@ it('saves reminder choices', function () {
 it('refuses a time that is not a quarter hour', function (string $time) {
     $this->actingAs($this->user)->put(route('notifications.update'), ['types' => [
         'service_due' => ['enabled' => 1],
+        'road_tax' => ['enabled' => 1],
         'weigh_in' => ['enabled' => 1, 'time' => $time],
         'meal_log' => ['enabled' => 0, 'time' => '20:00'],
         'weekly_insight' => ['enabled' => 1],
@@ -78,6 +80,7 @@ it('refuses a time that is not a quarter hour', function (string $time) {
 it('allows an empty time when the nudge is off', function () {
     $this->actingAs($this->user)->put(route('notifications.update'), ['types' => [
         'service_due' => ['enabled' => 1],
+        'road_tax' => ['enabled' => 1],
         'weigh_in' => ['enabled' => 0, 'time' => ''],
         'meal_log' => ['enabled' => 0, 'time' => '20:00'],
         'weekly_insight' => ['enabled' => 1],
@@ -87,6 +90,7 @@ it('allows an empty time when the nudge is off', function () {
 it('ignores unknown types', function () {
     $this->actingAs($this->user)->put(route('notifications.update'), ['types' => [
         'service_due' => ['enabled' => 1],
+        'road_tax' => ['enabled' => 1],
         'weigh_in' => ['enabled' => 0, 'time' => '07:00'],
         'meal_log' => ['enabled' => 0, 'time' => '20:00'],
         'weekly_insight' => ['enabled' => 1],
@@ -99,6 +103,7 @@ it('ignores unknown types', function () {
 it('gives one message for a badly formatted time', function () {
     $response = $this->actingAs($this->user)->putJson(route('notifications.update'), ['types' => [
         'service_due' => ['enabled' => 1],
+        'road_tax' => ['enabled' => 1],
         'weigh_in' => ['enabled' => 1, 'time' => '7:30am'],
         'meal_log' => ['enabled' => 0, 'time' => '20:00'],
         'weekly_insight' => ['enabled' => 1],
@@ -106,3 +111,20 @@ it('gives one message for a badly formatted time', function () {
 
     expect($response->json('errors.types\\.weigh_in\\.time') ?? $response->json('errors')['types.weigh_in.time'])->toHaveCount(1);
 });
+
+it('keeps a type the page did not send, as stored', function (bool $stored) {
+    $this->user->reminderPreferences()->create(['type' => 'road_tax', 'enabled' => $stored, 'local_time' => null]);
+
+    $this->actingAs($this->user)->put(route('notifications.update'), ['types' => [
+        'service_due' => ['enabled' => 0],
+        'weigh_in' => ['enabled' => 1, 'time' => '07:30'],
+        'meal_log' => ['enabled' => 0, 'time' => '20:00'],
+        'weekly_insight' => ['enabled' => 0],
+    ]])->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Reminders saved.']);
+
+    $rows = $this->user->reminderPreferences()->get()->keyBy('type');
+    expect($rows['road_tax']->enabled)->toBe($stored)
+        ->and($rows['service_due']->enabled)->toBeFalse()
+        ->and($rows['weigh_in']->enabled)->toBeTrue()->and($rows['weigh_in']->local_time)->toBe('07:30');
+})->with(['enabled stays enabled' => true, 'disabled stays disabled' => false]);

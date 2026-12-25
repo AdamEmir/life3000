@@ -10,6 +10,7 @@ import VehicleController, {
 import PhotoButton from '@/components/llm/PhotoButton.vue';
 import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
 import OdometerForm from '@/components/vehicles/OdometerForm.vue';
+import RoadTaxCard from '@/components/vehicles/RoadTaxCard.vue';
 import ScheduleManager from '@/components/vehicles/ScheduleManager.vue';
 import ServiceHistory from '@/components/vehicles/ServiceHistory.vue';
 import ServiceRecordForm from '@/components/vehicles/ServiceRecordForm.vue';
@@ -192,6 +193,8 @@ async function deleteReading(reading: OdometerReading) {
                 </DropdownMenuContent>
             </DropdownMenu>
         </header>
+
+        <RoadTaxCard :vehicle-id="vehicle.id" :road-tax="vehicle.roadTax" />
 
         <Card>
             <CardHeader>

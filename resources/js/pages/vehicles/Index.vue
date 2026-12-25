@@ -7,6 +7,7 @@ import VehicleController, {
     index,
 } from '@/actions/App/Modules/Vehicles/Http/Controllers/VehicleController';
 import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
+import RoadTaxBadge from '@/components/vehicles/RoadTaxBadge.vue';
 import ServiceStatusBadge from '@/components/vehicles/ServiceStatusBadge.vue';
 import VehicleForm from '@/components/vehicles/VehicleForm.vue';
 import VehicleSheet from '@/components/vehicles/VehicleSheet.vue';
@@ -84,6 +85,13 @@ const adding = ref(false);
                         <p v-else class="text-sm text-muted-foreground">
                             {{ $t('Log a service to see what is due.') }}
                         </p>
+                        <RoadTaxBadge
+                            v-if="
+                                vehicle.roadTax.status === 'expiring_soon' ||
+                                vehicle.roadTax.status === 'expired'
+                            "
+                            :road-tax="vehicle.roadTax"
+                        />
                     </div>
                     <ServiceStatusBadge :status="vehicle.status" />
                     <ChevronRight

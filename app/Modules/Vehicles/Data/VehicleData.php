@@ -3,6 +3,7 @@
 namespace App\Modules\Vehicles\Data;
 
 use App\Modules\Vehicles\Models\Vehicle;
+use Carbon\CarbonImmutable;
 
 /**
  * A car as listed and as headed on its page.
@@ -20,6 +21,7 @@ final readonly class VehicleData
      * @param  float|null  $kmPerDay  Average over the last year, when known
      * @param  string  $status  The most urgent status: overdue, due_soon, ok or unknown
      * @param  UpcomingServiceData|null  $next  The most urgent service that has history
+     * @param  RoadTaxData  $roadTax  Road tax expiry and status
      */
     public function __construct(
         public int $id,
@@ -32,12 +34,13 @@ final readonly class VehicleData
         public ?float $kmPerDay,
         public string $status,
         public ?UpcomingServiceData $next,
+        public RoadTaxData $roadTax,
     ) {}
 
     /**
-     * Build from a car and its overview.
+     * Build from a car and its overview; the road tax status is worked out against the user's today.
      */
-    public static function from(Vehicle $vehicle, VehicleOverview $overview): self
+    public static function from(Vehicle $vehicle, VehicleOverview $overview, CarbonImmutable $today): self
     {
         return new self(
             $vehicle->id,
@@ -50,6 +53,7 @@ final readonly class VehicleData
             $overview->trend->kmPerDay,
             $overview->status->value,
             $overview->next(),
+            RoadTaxData::of($vehicle, $today),
         );
     }
 }

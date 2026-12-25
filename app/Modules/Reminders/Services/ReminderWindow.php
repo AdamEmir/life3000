@@ -2,34 +2,36 @@
 
 namespace App\Modules\Reminders\Services;
 
+use App\Models\User;
 use App\Modules\Reminders\Enums\ReminderKind;
 use Carbon\CarbonImmutable;
 
 /**
- * When in the user's local day a reminder may be sent: events in a daytime window, nudges from the chosen time for
- * a number of minutes (never past midnight).
+ * When in the user's local day a reminder may be sent: never in the user's quiet hours, and nudges only from the
+ * chosen time for a number of minutes (never past midnight).
  */
 final readonly class ReminderWindow
 {
     /**
-     * @param  string  $eventFrom  'HH:MM', inclusive
-     * @param  string  $eventUntil  'HH:MM', exclusive
+     * @param  int  $nudgeMinutes  Minutes after a nudge's time during which it may still be sent
+     * @param  string|null  $quietFrom  'HH:MM' or 'HH:MM:SS', inclusive (null with $quietUntil null = no quiet hours)
+     * @param  string|null  $quietUntil  'HH:MM' or 'HH:MM:SS', exclusive; earlier than $quietFrom means across midnight
      */
     public function __construct(
-        public string $eventFrom,
-        public string $eventUntil,
         public int $nudgeMinutes,
+        public ?string $quietFrom = null,
+        public ?string $quietUntil = null,
     ) {}
 
     /**
-     * The window from config('reminders.event_window') and config('reminders.nudge_window_minutes').
+     * The window for a user: their quiet hours and config('reminders.nudge_window_minutes').
      */
-    public static function fromConfig(): self
+    public static function forUser(User $user): self
     {
         return new self(
-            (string) config('reminders.event_window.from'),
-            (string) config('reminders.event_window.until'),
             (int) config('reminders.nudge_window_minutes'),
+            $user->quiet_from,
+            $user->quiet_until,
         );
     }
 
@@ -41,19 +43,52 @@ final readonly class ReminderWindow
      */
     public function isOpen(ReminderKind $kind, CarbonImmutable $localNow, ?string $time): bool
     {
-        $minute = $localNow->hour * 60 + $localNow->minute;
+        if ($this->isQuiet($localNow)) {
+            return false;
+        }
 
         if ($kind === ReminderKind::Event) {
-            return self::minutes($this->eventFrom) <= $minute && $minute < self::minutes($this->eventUntil);
+            return true;
         }
 
         if ($time === null) {
             return false;
         }
 
+        $minute = $localNow->hour * 60 + $localNow->minute;
         $start = self::minutes($time);
 
         return $start <= $minute && $minute < min($start + $this->nudgeMinutes, 1440);
+    }
+
+    /**
+     * Whether this local moment falls inside quiet hours (start inclusive, end exclusive, across midnight when the
+     * end is earlier than the start).
+     */
+    public function isQuiet(CarbonImmutable $localNow): bool
+    {
+        if ($this->quietFrom === null || $this->quietUntil === null) {
+            return false;
+        }
+
+        $minute = $localNow->hour * 60 + $localNow->minute;
+        $from = self::minutes($this->quietFrom);
+        $until = self::minutes($this->quietUntil);
+
+        return $from < $until
+            ? $from <= $minute && $minute < $until
+            : $minute >= $from || $minute < $until;
+    }
+
+    /**
+     * Minutes from the start to the end of a quiet span, going forward across midnight when needed.
+     *
+     * @param  string  $from  'HH:MM' or 'HH:MM:SS'
+     * @param  string  $until  'HH:MM' or 'HH:MM:SS'
+     */
+    public static function span(string $from, string $until): int
+    {
+        return (self::minutes($until) - self::minutes($from) + 1440) % 1440;
     }
 
     /**

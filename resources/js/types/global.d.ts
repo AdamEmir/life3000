@@ -20,6 +20,7 @@ declare module '@inertiajs/core' {
             name: string;
             locale: 'en' | 'ms';
             auth: Auth;
+            inbox: { unread: number } | null;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

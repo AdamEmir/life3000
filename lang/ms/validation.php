@@ -181,6 +181,7 @@ return [
         ],
     ],
     'attributes' => [
+        'road_tax_expires_on' => 'tarikh tamat cukai jalan',
         'measured_on' => 'tarikh',
         'weight_kg' => 'berat badan',
         'body_fat_pct' => 'lemak badan',

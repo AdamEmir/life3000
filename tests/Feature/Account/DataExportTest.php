@@ -245,3 +245,14 @@ it('is never stored by a cache', function () {
         ->toContain('private')
         ->not->toContain('public');
 });
+
+it('exports the road tax date', function () {
+    $user = User::factory()->create();
+    Vehicle::factory()->for($user)->create(['plate' => 'WXY 1234', 'road_tax_expires_on' => '2027-03-14']);
+
+    $files = exportFiles($user);
+    $rows = array_map('str_getcsv', array_filter(explode("\n", ltrim($files['cars.csv'], "\xEF\xBB\xBF"))));
+
+    expect($rows[0])->toBe(['id', 'name', 'make', 'model', 'year', 'plate', 'road_tax_expires_on'])
+        ->and($rows[1][6])->toBe('2027-03-14');
+});

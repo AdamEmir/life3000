@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Reminders\Notifications\InboxNotification;
 use App\Modules\Reminders\Notifications\ReminderNotification;
 use Illuminate\Support\Facades\Notification;
 
@@ -22,6 +23,14 @@ it('sends a test notification', function () {
         fn (ReminderNotification $n) => $n->type === 'test'
             && $n->reminder->url === '/settings/notifications'
             && $n->ttl === 600);
+});
+
+it('never puts the test push in the bell', function () {
+    pushDevice($this->user);
+
+    $this->actingAs($this->user)->post(route('notifications.test'));
+
+    Notification::assertNotSentTo($this->user, InboxNotification::class);
 });
 
 it('asks for a device first', function () {

@@ -2,6 +2,7 @@
 
 use App\Modules\Insights\Reminders\WeeklyInsightReady;
 use App\Modules\Nutrition\Reminders\MealLogNudge;
+use App\Modules\Vehicles\Reminders\RoadTaxReminders;
 use App\Modules\Vehicles\Reminders\ServiceDueReminders;
 use App\Modules\Weight\Reminders\WeighInNudge;
 
@@ -12,15 +13,16 @@ return [
     */
     'sources' => [
         ServiceDueReminders::class,
+        RoadTaxReminders::class,
         WeighInNudge::class,
         MealLogNudge::class,
         WeeklyInsightReady::class,
     ],
 
     /*
-    | Local-time window (in the user's time zone) in which event reminders are sent.
+    | Longest quiet-hours span a user may set, in minutes (20 hours), so reminders can never be silenced all day.
     */
-    'event_window' => ['from' => '09:00', 'until' => '21:00'],
+    'quiet_max_minutes' => 1200,
 
     /*
     | Minutes after a nudge's usual time during which it may still be sent.
@@ -46,6 +48,13 @@ return [
     | Days a reminder log row is kept.
     */
     'log_ttl_days' => 365,
+
+    /*
+    | Days a bell item is kept, and how many the list shows per page.
+    */
+    'inbox_ttl_days' => 90,
+
+    'inbox_per_page' => 20,
 
     /*
     | Push service hosts a device endpoint may point at (Str::is patterns). Stops the server being used to POST to
