@@ -9,6 +9,7 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -128,8 +129,9 @@ class ProgressPhotoStore
     {
         $paths = array_values(array_filter($paths));
 
-        if ($paths !== []) {
-            Storage::disk(self::DISK)->delete($paths);
+        if ($paths !== [] && ! Storage::disk(self::DISK)->delete($paths)) {
+            // Count only: paths never go to the log.
+            Log::warning('Progress photo files could not be deleted.', ['files' => count($paths)]);
         }
     }
 
@@ -138,7 +140,9 @@ class ProgressPhotoStore
      */
     public function deleteAllFor(int $userId): void
     {
-        Storage::disk(self::DISK)->deleteDirectory("users/{$userId}/progress");
+        if (! Storage::disk(self::DISK)->deleteDirectory("users/{$userId}/progress")) {
+            Log::warning('Progress photo folder could not be deleted.', ['user_id' => $userId]);
+        }
     }
 
     /**

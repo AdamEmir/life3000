@@ -2,8 +2,14 @@
 
 use App\Models\User;
 use App\Modules\Weight\Models\ProgressPhoto;
+use App\Modules\Weight\Services\ProgressPhotoStore;
+use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -50,10 +56,13 @@ function photoUpload(string $bytes, string $name = 'photo.jpg'): UploadedFile
 }
 
 /** A GD JPEG with an EXIF APP1 segment: Orientation plus a GPS block (latitude ref N, 3/8/20.4). */
-function jpegWithExif(int $width, int $height, int $orientation = 1): UploadedFile
+function jpegWithExif(int $width, int $height, int $orientation = 1, bool $marker = false): UploadedFile
 {
     $im = imagecreatetruecolor($width, $height);
-    imagefill($im, 0, 0, imagecolorallocate($im, 200, 60, 60));
+    imagefill($im, 0, 0, imagecolorallocate($im, 40, 40, 200));
+    if ($marker) {
+        imagefilledrectangle($im, 0, 0, 149, 149, imagecolorallocate($im, 255, 0, 0));
+    }
     ob_start();
     imagejpeg($im, null, 80);
     $jpeg = ob_get_clean();
@@ -328,4 +337,95 @@ it('keeps photo routes behind web, auth and verified', function () {
         expect(Route::getRoutes()->getByName("weight.photos.$name")->gatherMiddleware())
             ->toContain('web', 'auth', 'verified');
     }
+});
+
+/** Whether the pixel at x, y of an image is mostly red. */
+function isRedAt(string $jpeg, int $x, int $y): bool
+{
+    $rgb = imagecolorat(imagecreatefromstring($jpeg), $x, $y);
+
+    return (($rgb >> 16) & 255) > 180 && ($rgb & 255) < 100;
+}
+
+it('puts the corner marker where each orientation says', function () {
+    $user = photoUser();
+
+    // Raw top-left: a quarter turn clockwise (6) lands it top-right, counter-clockwise (8) bottom-left.
+    postPhoto($user, jpegWithExif(800, 1000, 6, true), '2026-12-25')->assertRedirect();
+    postPhoto($user, jpegWithExif(800, 1000, 8, true), '2026-12-25', 'side')->assertRedirect();
+
+    $six = decryptStored($user->progressPhotos()->where('pose', 'front')->sole()->path);
+    expect(isRedAt($six, 950, 50))->toBeTrue()->and(isRedAt($six, 50, 50))->toBeFalse()->and(isRedAt($six, 50, 750))->toBeFalse();
+
+    $eight = decryptStored($user->progressPhotos()->where('pose', 'side')->sole()->path);
+    expect(isRedAt($eight, 50, 750))->toBeTrue()->and(isRedAt($eight, 50, 50))->toBeFalse()->and(isRedAt($eight, 950, 50))->toBeFalse();
+});
+
+it('looks the row up under a lock and retries once when a competing upload wins the create', function () {
+    $user = photoUser();
+    $queries = [];
+    DB::listen(function ($q) use (&$queries) {
+        $queries[] = $q->sql;
+    });
+    $fired = false;
+    ProgressPhoto::creating(function () use (&$fired) {
+        if (! $fired) {
+            $fired = true;
+            throw new UniqueConstraintViolationException('pgsql', 'insert into progress_photos', [], new Exception('duplicate'));
+        }
+    });
+
+    postPhoto($user, plainImage(400, 400))->assertRedirect();
+
+    $row = $user->progressPhotos()->sole();
+    expect(Storage::disk('local')->allFiles())->toEqualCanonicalizing([$row->path, $row->thumb_path])
+        ->and(collect($queries)->contains(fn ($q) => str_contains($q, 'for update')))->toBeTrue();
+});
+
+it('keeps the old photo and removes the new files when a retake fails', function () {
+    $user = photoUser();
+    postPhoto($user, plainImage(400, 400))->assertRedirect();
+    $old = $user->progressPhotos()->sole();
+    ProgressPhoto::updating(fn () => throw new RuntimeException('boom'));
+
+    postPhoto($user, plainImage(500, 500))->assertStatus(500);
+
+    expect(Storage::disk('local')->allFiles())->toEqualCanonicalizing([$old->path, $old->thumb_path])
+        ->and(strlen(decryptStored($old->path)))->toBeGreaterThan(0)
+        ->and($user->progressPhotos()->sole()->width)->toBe(400);
+});
+
+it('never lets a file path reach the exception log when the save fails', function () {
+    $user = photoUser();
+    ProgressPhoto::creating(fn ($photo) => throw new QueryException('pgsql', 'insert into progress_photos', [$photo->path], new Exception('db down')));
+    $this->withoutExceptionHandling();
+
+    try {
+        postPhoto($user, plainImage(400, 400));
+        $thrown = null;
+    } catch (Throwable $e) {
+        $thrown = $e;
+    }
+
+    expect($thrown)->not->toBeNull()
+        ->and($thrown->getMessage())->not->toContain('progress/')
+        ->and($thrown->getPrevious())->toBeNull()
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
+});
+
+it('logs, without paths, when files cannot be deleted', function () {
+    $disk = Mockery::mock(Filesystem::class);
+    $disk->shouldReceive('delete')->andReturn(false);
+    $disk->shouldReceive('deleteDirectory')->andReturn(false);
+    Storage::set('local', $disk);
+    $logged = [];
+    Log::shouldReceive('warning')->twice()->andReturnUsing(function ($message, $context = []) use (&$logged) {
+        $logged[] = $message.json_encode($context);
+    });
+
+    $store = app(ProgressPhotoStore::class);
+    $store->delete('users/7/progress/a.enc', 'users/7/progress/b.enc');
+    $store->deleteAllFor(7);
+
+    expect($logged)->toHaveCount(2)->and(implode(' ', $logged))->not->toContain('progress/');
 });
