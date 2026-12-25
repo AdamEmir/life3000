@@ -27,3 +27,6 @@ export type PushSettings = {
     available: boolean;
     publicKey: string | null;
 };
+
+/** As serialised by App\Modules\Reminders\Data\QuietHoursData; both null = quiet hours off. */
+export type QuietHours = { from: string | null; until: string | null };

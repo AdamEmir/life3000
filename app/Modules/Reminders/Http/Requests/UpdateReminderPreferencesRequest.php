@@ -4,8 +4,8 @@ namespace App\Modules\Reminders\Http\Requests;
 
 use App\Modules\Reminders\Data\ReminderChoice;
 use App\Modules\Reminders\Enums\ReminderKind;
+use App\Modules\Reminders\Rules\QuarterHour;
 use App\Modules\Reminders\Services\ReminderRegistry;
-use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -40,7 +40,7 @@ class UpdateReminderPreferencesRequest extends FormRequest
                     'nullable',
                     "required_if_accepted:types.{$type}.enabled",
                     'date_format:H:i',
-                    $this->quarterHour(),
+                    new QuarterHour,
                 ];
             }
         }
@@ -84,17 +84,5 @@ class UpdateReminderPreferencesRequest extends FormRequest
         }
 
         return $choices;
-    }
-
-    /**
-     * Minutes must be 00, 15, 30 or 45.
-     */
-    private function quarterHour(): Closure
-    {
-        return function (string $attribute, mixed $value, Closure $fail): void {
-            if (! is_string($value) || ! in_array(substr($value, 3, 2), ['00', '15', '30', '45'], true)) {
-                $fail(__('Choose a time on the quarter hour (:00, :15, :30 or :45).'));
-            }
-        };
     }
 }

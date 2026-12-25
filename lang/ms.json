@@ -692,5 +692,17 @@
     "Set a goal weight": "Tetapkan berat sasaran",
     "Your data": "Data anda",
     "Download everything you've logged as spreadsheets (CSV) in one ZIP file. Photos and AI insights aren't included.": "Muat turun semua yang anda catat sebagai hamparan (CSV) dalam satu fail ZIP. Foto dan cerapan AI tidak disertakan.",
-    "Download my data": "Muat turun data saya"
+    "Download my data": "Muat turun data saya",
+    "Quiet hours": "Waktu senyap",
+    "No notifications between": "Tiada pemberitahuan antara",
+    "From": "Dari",
+    "Until": "Hingga",
+    "Times are in your time zone (:zone). Reminders due then wait until :time.": "Masa mengikut zon waktu anda (:zone). Peringatan yang tiba ketika itu menunggu sehingga :time.",
+    ":time is inside your quiet hours, so this reminder won't be sent.": ":time berada dalam waktu senyap anda, jadi peringatan ini tidak akan dihantar.",
+    "Quiet hours saved.": "Waktu senyap disimpan.",
+    "Pick different start and end times.": "Pilih masa mula dan tamat yang berbeza.",
+    "Quiet hours can be at most 20 hours, so reminders still have time to reach you.": "Waktu senyap paling lama 20 jam, supaya peringatan masih sempat sampai kepada anda.",
+    "Choose a start time.": "Pilih masa mula.",
+    "Choose an end time.": "Pilih masa tamat.",
+    "Choose a valid time.": "Pilih masa yang sah."
 }
