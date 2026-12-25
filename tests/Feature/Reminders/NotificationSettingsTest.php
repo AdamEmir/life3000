@@ -111,3 +111,20 @@ it('gives one message for a badly formatted time', function () {
 
     expect($response->json('errors.types\\.weigh_in\\.time') ?? $response->json('errors')['types.weigh_in.time'])->toHaveCount(1);
 });
+
+it('keeps a type the page did not send, as stored', function (bool $stored) {
+    $this->user->reminderPreferences()->create(['type' => 'road_tax', 'enabled' => $stored, 'local_time' => null]);
+
+    $this->actingAs($this->user)->put(route('notifications.update'), ['types' => [
+        'service_due' => ['enabled' => 0],
+        'weigh_in' => ['enabled' => 1, 'time' => '07:30'],
+        'meal_log' => ['enabled' => 0, 'time' => '20:00'],
+        'weekly_insight' => ['enabled' => 0],
+    ]])->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Reminders saved.']);
+
+    $rows = $this->user->reminderPreferences()->get()->keyBy('type');
+    expect($rows['road_tax']->enabled)->toBe($stored)
+        ->and($rows['service_due']->enabled)->toBeFalse()
+        ->and($rows['weigh_in']->enabled)->toBeTrue()->and($rows['weigh_in']->local_time)->toBe('07:30');
+})->with(['enabled stays enabled' => true, 'disabled stays disabled' => false]);

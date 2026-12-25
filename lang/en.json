@@ -733,5 +733,9 @@
     "Road tax needs attention": "Road tax needs attention",
     ":count cars have road tax expiring soon or expired.": ":count cars have road tax expiring soon or expired.",
     ":vehicle: expires on :date": ":vehicle: expires on :date",
-    ":vehicle: expired on :date. Renew it and update the date.": ":vehicle: expired on :date. Renew it and update the date."
+    ":vehicle: expired on :date. Renew it and update the date.": ":vehicle: expired on :date. Renew it and update the date.",
+    "Enter a valid date.": "Enter a valid date.",
+    "Enter a date no more than 2 years ago.": "Enter a date no more than 2 years ago.",
+    "Enter a date no more than 2 years ahead.": "Enter a date no more than 2 years ahead.",
+    "Enter the new expiry date.": "Enter the new expiry date."
 }

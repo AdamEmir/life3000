@@ -153,3 +153,14 @@ it('passes only same-site links to the page', function () {
 it('refuses guests', function () {
     $this->get(route('inbox.index'))->assertRedirect(route('login'));
 });
+
+it('leaves a row created after the page was read unread', function () {
+    $this->actingAs($this->user);
+    $old = bellRow($this->user, 'Old');
+    $later = bellRow($this->user, 'Later', now()->addSecond()->toImmutable());
+
+    $this->get(route('inbox.index'))->assertOk();
+
+    expect(DB::table('notifications')->where('id', $old)->value('read_at'))->not->toBeNull()
+        ->and(DB::table('notifications')->where('id', $later)->value('read_at'))->toBeNull();
+});

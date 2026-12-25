@@ -217,6 +217,7 @@ return [
     */
 
     'attributes' => [
+        'road_tax_expires_on' => 'road tax expiry date',
         'measured_on' => 'date',
         'weight_kg' => 'weight',
         'body_fat_pct' => 'body fat',

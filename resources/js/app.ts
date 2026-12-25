@@ -6,7 +6,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
-import { shouldFlushPrefetch } from '@/lib/prefetch';
+import { shouldFlushPrefetch, shouldRefreshInbox } from '@/lib/prefetch';
 import { registerServiceWorker } from '@/lib/registerServiceWorker';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
@@ -64,6 +64,17 @@ void createInertiaApp({
                 router.flushAll();
             }
             syncLocale(event.detail.page.props.locale as string);
+
+            // Back/Forward restores a saved page without asking the server: refresh just the bell count. The
+            // reload is a visit, so it does not fire a 'history' navigation again.
+            if (
+                shouldRefreshInbox(
+                    event.detail.page.component,
+                    event.detail.type,
+                )
+            ) {
+                router.reload({ only: ['inbox'] });
+            }
         });
         router.on('success', (event) => {
             syncLocale(event.detail.page.props.locale as string);

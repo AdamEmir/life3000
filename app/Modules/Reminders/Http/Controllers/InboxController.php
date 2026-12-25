@@ -14,11 +14,12 @@ use Inertia\Response;
 class InboxController extends Controller
 {
     /**
-     * Show a page of the user's bell items, then mark all of them read. Items on this visit still carry unread = true.
+     * Show a page of the user's bell items, then mark every item created up to the start of the request read, so one that arrives meanwhile stays unread. Items on this visit still carry unread = true.
      */
     public function index(Request $request): Response
     {
         $user = $request->user();
+        $readUpTo = now();
 
         $items = $user->notifications()
             ->latest('created_at')->latest('id')
@@ -31,7 +32,7 @@ class InboxController extends Controller
             'hasDevices' => $user->pushSubscriptions()->exists(),
         ]);
 
-        $user->unreadNotifications()->update(['read_at' => now()]);
+        $user->unreadNotifications()->where('created_at', '<=', $readUpTo)->update(['read_at' => now()]);
 
         return $response;
     }

@@ -106,8 +106,12 @@ export function renewalDate(ymd: string): string {
     ].join('-');
 }
 
-/** The road tax badge text, never colour alone: "Road tax expires in 12 days", "Road tax expired", and so on. */
+/** The road tax badge text, never colour alone: "Road tax expires in 12 days", "Road tax expired", and so on; empty when no date is set. */
 export function roadTaxText(roadTax: RoadTax): string {
+    if (roadTax.status === 'not_set') {
+        return '';
+    }
+
     if (roadTax.status === 'expired') {
         return trans('Road tax expired');
     }

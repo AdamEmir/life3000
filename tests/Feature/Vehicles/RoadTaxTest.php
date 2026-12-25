@@ -136,3 +136,43 @@ it('removes only that car\'s bell items', function () {
         ->toBe(collect(['insight:1', "vehicle:{$a->id}0:road_tax"])->sort()->values()->all())
         ->and($other->notifications()->count())->toBe(1);
 });
+
+it('words road tax date errors plainly', function (string $date, string $message) {
+    $car = Vehicle::factory()->for($this->user)->create();
+
+    $this->actingAs($this->user)->put(route('vehicles.update', $car->id), ['name' => 'Myvi', 'road_tax_expires_on' => $date])
+        ->assertSessionHasErrors(['road_tax_expires_on' => $message]);
+    $this->actingAs($this->user)->put(route('vehicles.road-tax.update', $car->id), ['road_tax_expires_on' => $date])
+        ->assertSessionHasErrors(['road_tax_expires_on' => $message]);
+})->with([
+    'bad format' => ['14/03/2027', 'Enter a valid date.'],
+    'too old' => ['2024-12-21', 'Enter a date no more than 2 years ago.'],
+    'too far' => ['2028-12-23', 'Enter a date no more than 2 years ahead.'],
+]);
+
+it('words the missing renewal date plainly', function () {
+    $car = Vehicle::factory()->for($this->user)->create();
+
+    $this->actingAs($this->user)->put(route('vehicles.road-tax.update', $car->id), [])
+        ->assertSessionHasErrors(['road_tax_expires_on' => 'Enter the new expiry date.']);
+});
+
+it('words road tax date errors in Malay', function () {
+    $car = Vehicle::factory()->for($this->user)->create();
+    $this->user->update(['locale' => 'ms']);
+
+    $this->actingAs($this->user)->put(route('vehicles.road-tax.update', $car->id), [])
+        ->assertSessionHasErrors(['road_tax_expires_on' => 'Masukkan tarikh tamat tempoh yang baharu.']);
+});
+
+it('lets an old stored road tax date stay while the car is edited', function () {
+    $car = Vehicle::factory()->for($this->user)->create(['road_tax_expires_on' => '2023-12-01']);
+
+    $this->actingAs($this->user)->put(route('vehicles.update', $car->id), ['name' => 'Renamed', 'road_tax_expires_on' => '2023-12-01'])
+        ->assertSessionHasNoErrors();
+    expect($car->refresh()->name)->toBe('Renamed');
+
+    $this->actingAs($this->user)->put(route('vehicles.update', $car->id), ['name' => 'Again', 'road_tax_expires_on' => '2023-11-30'])
+        ->assertSessionHasErrors('road_tax_expires_on');
+    expect($car->refresh()->name)->toBe('Renamed');
+});

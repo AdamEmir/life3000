@@ -15,7 +15,7 @@ Module: `app/Modules/Reminders`; page: `resources/js/pages/settings/Notification
 - **Quiet hours** (default 22:00 to 07:00, own time zone). A "Quiet hours" card above "Reminders" in Settings →
   Notifications sets the start and end (quarter hours) or turns them off. Nothing is sent inside them; an event that
   falls due then goes out on the first run after they end. Start and end must differ and the span is at most 20 hours
-  (`quiet_max_minutes`). The test notification ignores quiet hours.
+  (`quiet_max_minutes`). A nudge set inside quiet hours (a 22:30 meal reminder, a 05:00 weigh-in) is never sent until quiet hours or the nudge time change; Settings shows a note under it. The test notification ignores quiet hours.
 - **Bell and Notifications page.** The header bell shows the unread count ("9+" above nine) and opens `/inbox`: every
   event reminder sent from now on, newest first, "Today" and "Earlier" by the user's own day, 20 per page, kept 90
   days. Opening the page marks everything read (items on that visit still show as new). Each item links to its page

@@ -23,3 +23,15 @@ export function prefetchMainNav(): void {
 export function shouldFlushPrefetch(component: string): boolean {
     return component === 'inbox/Index';
 }
+
+/**
+ * Whether a page just restored from browser history needs a fresh unread count. Inertia redraws a history page from
+ * its saved copy without asking the server, so after the inbox cleared the badge, Back would bring it back. Fresh
+ * visits already carry the count, and the inbox page clears it itself.
+ */
+export function shouldRefreshInbox(
+    component: string,
+    type: 'initial' | 'visit' | 'history',
+): boolean {
+    return type === 'history' && component !== 'inbox/Index';
+}

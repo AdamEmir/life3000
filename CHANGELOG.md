@@ -30,6 +30,9 @@ for how releases are made.
 
 ### Changed
 
+- Quiet hours and nudges: with the default quiet hours (22:00 to 07:00), a daily nudge set inside them (for example a
+  22:30 meal reminder or a 05:00 weigh-in) is never sent until you change your quiet hours or the nudge time. Settings
+  shows a note under such a nudge.
 - Event reminders (car service, road tax, weekly insight) are no longer limited to 09:00 to 21:00: they follow your
   quiet hours, 22:00 to 07:00 by default. Daily nudges keep their window, minus quiet hours.
 - Users without a push device now get event reminders in the bell. The first dispatcher run after the upgrade adds

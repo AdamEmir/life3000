@@ -26,4 +26,17 @@ class UpdateRoadTaxRequest extends FormRequest
     {
         return ['road_tax_expires_on' => ['required', ...UpdateVehicleRequest::roadTaxDateRules($this->user())]];
     }
+
+    /**
+     * Plain messages for the date, in the user's language.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            ...UpdateVehicleRequest::roadTaxDateMessages(),
+            'road_tax_expires_on.required' => __('Enter the new expiry date.'),
+        ];
+    }
 }

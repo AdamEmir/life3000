@@ -733,5 +733,9 @@
     "Road tax needs attention": "Cukai jalan perlu perhatian",
     ":count cars have road tax expiring soon or expired.": ":count kereta mempunyai cukai jalan yang hampir tamat tempoh atau telah tamat tempoh.",
     ":vehicle: expires on :date": ":vehicle: tamat tempoh pada :date",
-    ":vehicle: expired on :date. Renew it and update the date.": ":vehicle: tamat tempoh pada :date. Perbaharui dan kemas kini tarikhnya."
+    ":vehicle: expired on :date. Renew it and update the date.": ":vehicle: tamat tempoh pada :date. Perbaharui dan kemas kini tarikhnya.",
+    "Enter a valid date.": "Masukkan tarikh yang sah.",
+    "Enter a date no more than 2 years ago.": "Masukkan tarikh tidak lebih 2 tahun lalu.",
+    "Enter a date no more than 2 years ahead.": "Masukkan tarikh tidak lebih 2 tahun akan datang.",
+    "Enter the new expiry date.": "Masukkan tarikh tamat tempoh yang baharu."
 }

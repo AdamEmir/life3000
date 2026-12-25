@@ -32,11 +32,12 @@ class UpdateReminderPreferencesRequest extends FormRequest
 
         foreach (app(ReminderRegistry::class)->all() as $source) {
             $type = $source->type();
-            $rules["types.{$type}.enabled"] = ['required', 'boolean'];
+            $rules["types.{$type}.enabled"] = ['sometimes', 'required', 'boolean'];
 
             if ($source->kind() === ReminderKind::Nudge) {
                 $rules["types.{$type}.time"] = [
                     'bail',
+                    'sometimes',
                     'nullable',
                     "required_if_accepted:types.{$type}.enabled",
                     'date_format:H:i',
@@ -66,7 +67,7 @@ class UpdateReminderPreferencesRequest extends FormRequest
     }
 
     /**
-     * The choices to save, keyed by registered type: enabled as a bool, time as given or null.
+     * The choices to save, keyed by registered type (types the page did not send are left out): enabled as a bool, time as given or null.
      *
      * @return array<string, ReminderChoice>
      */
@@ -76,6 +77,11 @@ class UpdateReminderPreferencesRequest extends FormRequest
 
         foreach (app(ReminderRegistry::class)->all() as $source) {
             $type = $source->type();
+
+            // A page loaded before a type existed does not send it: leave that type as stored.
+            if (! $this->has("types.{$type}.enabled")) {
+                continue;
+            }
 
             $choices[$type] = new ReminderChoice(
                 $this->boolean("types.{$type}.enabled"),
