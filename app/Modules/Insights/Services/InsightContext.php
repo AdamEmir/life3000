@@ -7,7 +7,9 @@ use App\Modules\Insights\Data\ChatSummary;
 use App\Modules\Insights\Data\SummaryCar;
 use App\Modules\Insights\Data\SummaryDay;
 use App\Modules\Insights\Data\SummaryFoodDay;
+use App\Modules\Insights\Data\SummaryMeasurements;
 use App\Modules\Insights\Data\SummaryPreviousWeeks;
+use App\Modules\Insights\Data\SummarySite;
 use App\Modules\Insights\Data\SummaryTargets;
 use App\Modules\Insights\Data\SummaryWeeklyWeight;
 use App\Modules\Insights\Data\SummaryWeighIn;
@@ -17,6 +19,7 @@ use App\Modules\Nutrition\Data\NutritionTotals;
 use App\Modules\Nutrition\Services\FoodDiary;
 use App\Modules\Profile\Data\DailyTargets;
 use App\Modules\Vehicles\Services\UpcomingServices;
+use App\Modules\Weight\Enums\MeasurementSite;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -116,8 +119,47 @@ class InsightContext
                 changeOver4WeeksKg: $change($this->averageEndingOn($kg, $to->subDays(28))),
                 goalKg: $this->goalKg($user),
             ),
+            measurements: $this->measurements($user, $to),
             cars: $this->cars($user),
         );
+    }
+
+    /**
+     * The latest tape measurement per site (within 35 days up to $to), its change against the newest one dated on
+     * or before $to − 28 days, and the waist-to-height ratio. Numbers only, never notes.
+     */
+    private function measurements(User $user, CarbonImmutable $to): SummaryMeasurements
+    {
+        $rows = $user->bodyMeasurements()
+            ->whereBetween('measured_on', [$to->subDays(34)->toDateString(), $to->toDateString()])
+            ->orderBy('measured_on')->get();
+        $cutoff = $to->subDays(28)->toDateString();
+
+        $sites = [];
+        $waist = null;
+        foreach (MeasurementSite::cases() as $site) {
+            $latest = null;
+            $then = null;
+            foreach ($rows as $row) {
+                $value = $row->{$site->column()};
+                if ($value === null) {
+                    continue;
+                }
+                $latest = (float) $value;
+                if ($row->measured_on->toDateString() <= $cutoff) {
+                    $then = (float) $value;
+                }
+            }
+
+            if ($latest !== null) {
+                $sites[] = new SummarySite($site->value, $latest, $then === null ? null : round($latest - $then, 1));
+                $waist = $site === MeasurementSite::Waist ? $latest : $waist;
+            }
+        }
+
+        $height = (float) $user->profile?->height_cm;
+
+        return new SummaryMeasurements($sites, $waist === null || $height <= 0 ? null : round($waist / $height, 2));
     }
 
     /**
