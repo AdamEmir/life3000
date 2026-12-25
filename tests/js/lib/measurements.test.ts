@@ -12,7 +12,7 @@ describe('formatCm', () => {
 
 describe('cmChange', () => {
     it('signs the change', () => {
-        expect(cmChange(-3.5, 'en')).toBe('-3.5 cm');
+        expect(cmChange(-3.5, 'en')).toBe('−3.5 cm');
         expect(cmChange(1, 'en')).toBe('+1.0 cm');
         expect(cmChange(0, 'en')).toBe('0.0 cm');
         expect(cmChange(null, 'en')).toBe('–');

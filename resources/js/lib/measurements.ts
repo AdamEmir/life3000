@@ -23,7 +23,7 @@ export const PRIMARY_SITES: readonly MeasurementSite[] = [
     'arm',
 ];
 
-/** A change in cm with its sign ("-3.5 cm", "+1.0 cm", "0.0 cm"); "–" when there is none. */
+/** A change in cm with its sign ("−3.5 cm" with a true minus, "+1.0 cm", "0.0 cm"); "–" when there is none. */
 export function cmChange(changeCm: number | null, locale: string): string {
     if (changeCm === null) {
         return '–';
@@ -31,7 +31,7 @@ export function cmChange(changeCm: number | null, locale: string): string {
 
     const sign = changeCm > 0 ? '+' : '';
 
-    return `${sign}${formatCm(changeCm, locale)} cm`;
+    return `${sign}${formatCm(changeCm, locale).replace('-', '\u2212')} cm`;
 }
 
 const BAND_LABELS: Record<WaistHeightBand, string> = {

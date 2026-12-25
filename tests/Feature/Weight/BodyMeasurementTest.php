@@ -176,6 +176,7 @@ it('computes the waist-to-height ratio', function (float $waist, float $ratio, s
 })->with([
     [83.0, 0.49, 'healthy'],
     [67.0, 0.39, 'low'],
+    [68.0, 0.4, 'healthy'],
     [102.0, 0.6, 'high'],
 ]);
 

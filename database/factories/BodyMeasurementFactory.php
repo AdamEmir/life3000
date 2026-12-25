@@ -11,8 +11,11 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class BodyMeasurementFactory extends Factory
 {
+    /** Counts the rows made, so two readings never land on the same day. */
+    private static int $made = 0;
+
     /**
-     * Default state: a plausible waist on a random recent day.
+     * Default state: a plausible waist, each row a day earlier than the last, counted back from now.
      *
      * @return array<string, mixed>
      */
@@ -20,7 +23,7 @@ class BodyMeasurementFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'measured_on' => fake()->dateTimeBetween('-1 year', 'now')->format('Y-m-d'),
+            'measured_on' => now()->subDays(self::$made++)->toDateString(),
             'waist_cm' => fake()->randomFloat(1, 70, 110),
         ];
     }
