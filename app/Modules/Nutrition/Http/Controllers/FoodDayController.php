@@ -9,6 +9,7 @@ use App\Modules\Nutrition\Enums\MealType;
 use App\Modules\Nutrition\Services\BackgroundEstimates;
 use App\Modules\Nutrition\Services\FoodDiary;
 use App\Modules\Nutrition\Services\FoodHistory;
+use App\Modules\Nutrition\Services\NutrientLimits;
 use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Http\Request;
@@ -25,12 +26,12 @@ class FoodDayController extends Controller
      *
      * Props: date, today, previousDate, nextDate (null on today), meals (breakfast to snack), estimates (AI estimates
      * still running or failed after their sheet closed, for this day), day (totals, targets,
-     * remaining, kcal percent), suggestedMealType for the user's current local time and savedFoods (all of the
+     * remaining, kcal percent), nutrientLimits (added sugar, fibre and sodium limits for the user's targets), suggestedMealType for the user's current local time and savedFoods (all of the
      * user's, by name) and aiAvailable (whether an AI provider is configured). usualMeals (up to 4 per meal type
      * from the last 30 days) and foodHistory (the 200 most recently used distinct foods) are deferred, in the
      * "history" group, so they load in one reload after the page paints.
      */
-    public function index(Request $request, FoodDiary $diary, FoodHistory $history, LlmDrafts $drafts, BackgroundEstimates $estimates): Response
+    public function index(Request $request, FoodDiary $diary, NutrientLimits $limits, FoodHistory $history, LlmDrafts $drafts, BackgroundEstimates $estimates): Response
     {
         $user = $request->user();
         $today = $user->today();
@@ -45,6 +46,7 @@ class FoodDayController extends Controller
             'meals' => $food->meals,
             'estimates' => $estimates->forDay($user, $date),
             'day' => $food->day,
+            'nutrientLimits' => $limits->for($food->day->targets),
             'savedFoods' => $user->savedFoods()->orderByRaw('lower(name)')->get()->map(SavedFoodData::fromFood(...))->all(),
             'aiAvailable' => $drafts->available(),
             'usualMeals' => Inertia::defer(fn () => $history->usualMeals($user), 'history'),

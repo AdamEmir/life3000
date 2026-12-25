@@ -737,5 +737,13 @@
     "Enter a valid date.": "Masukkan tarikh yang sah.",
     "Enter a date no more than 2 years ago.": "Masukkan tarikh tidak lebih 2 tahun lalu.",
     "Enter a date no more than 2 years ahead.": "Masukkan tarikh tidak lebih 2 tahun akan datang.",
-    "Enter the new expiry date.": "Masukkan tarikh tamat tempoh yang baharu."
+    "Enter the new expiry date.": "Masukkan tarikh tamat tempoh yang baharu.",
+    "More nutrients": "Nutrien lain",
+    "Over the limit": "Melebihi had",
+    "Under the limit": "Dalam had",
+    "Goal met": "Matlamat dicapai",
+    "Below the goal": "Di bawah matlamat",
+    "Not known for this day's foods": "Tidak diketahui untuk makanan hari ini",
+    "Based on :known of :count foods": "Berdasarkan :known daripada :count makanan",
+    "Based on WHO advice for adults.": "Berdasarkan nasihat WHO untuk orang dewasa."
 }

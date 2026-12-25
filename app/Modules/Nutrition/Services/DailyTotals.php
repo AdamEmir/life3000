@@ -22,15 +22,36 @@ class DailyTotals
         $protein = 0;
         $carbs = 0;
         $fat = 0;
+        $sugar = $added = $fibre = $sodium = null;
+        $foods = 0;
+        $known = 0;
 
         foreach ($parts as $part) {
+            $foods += $part->foodCount;
+            $known += $part->extrasKnown;
+            $sugar = $this->addTenths($sugar, $part->sugarG);
+            $added = $this->addTenths($added, $part->addedSugarG);
+            $fibre = $this->addTenths($fibre, $part->fibreG);
+            $sodium = $part->sodiumMg === null ? $sodium : ($sodium ?? 0) + $part->sodiumMg;
+
             $kcal += $part->kcal;
             $protein += $this->tenths($part->proteinG);
             $carbs += $this->tenths($part->carbsG);
             $fat += $this->tenths($part->fatG);
         }
 
-        return new NutritionTotals($kcal, $protein / 10, $carbs / 10, $fat / 10);
+        return new NutritionTotals(
+            $kcal,
+            $protein / 10,
+            $carbs / 10,
+            $fat / 10,
+            $sugar === null ? null : $sugar / 10,
+            $added === null ? null : $added / 10,
+            $fibre === null ? null : $fibre / 10,
+            $sodium,
+            $foods,
+            $known,
+        );
     }
 
     /**
@@ -55,6 +76,14 @@ class DailyTotals
         $percent = $targets->kcal > 0 ? (int) round($eaten->kcal / $targets->kcal * 100) : null;
 
         return new DayProgress($eaten, $targets, $remaining, $percent);
+    }
+
+    /**
+     * Add grams (as tenths) to a running total that stays null until something known is added.
+     */
+    private function addTenths(?int $total, ?float $grams): ?int
+    {
+        return $grams === null ? $total : ($total ?? 0) + $this->tenths($grams);
     }
 
     private function tenths(float $grams): int

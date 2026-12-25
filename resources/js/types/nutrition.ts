@@ -13,6 +13,21 @@ export type NutritionTotals = {
     proteinG: number;
     carbsG: number;
     fatG: number;
+    /** Sugar, added sugar and fibre in grams and sodium in mg; null when no food of the day knows it. */
+    sugarG: number | null;
+    addedSugarG: number | null;
+    fibreG: number | null;
+    sodiumMg: number | null;
+    /** Foods added up, and how many of them know at least one of the four extras above. */
+    foodCount: number;
+    extrasKnown: number;
+};
+
+/** As serialised by App\Modules\Nutrition\Data\NutrientLimitsData. */
+export type NutrientLimits = {
+    addedSugarMaxG: number;
+    fibreMinG: number;
+    sodiumMaxMg: number;
 };
 
 /** As serialised by App\Modules\Profile\Data\DailyTargets (whole numbers). */

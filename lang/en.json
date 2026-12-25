@@ -737,5 +737,13 @@
     "Enter a valid date.": "Enter a valid date.",
     "Enter a date no more than 2 years ago.": "Enter a date no more than 2 years ago.",
     "Enter a date no more than 2 years ahead.": "Enter a date no more than 2 years ahead.",
-    "Enter the new expiry date.": "Enter the new expiry date."
+    "Enter the new expiry date.": "Enter the new expiry date.",
+    "More nutrients": "More nutrients",
+    "Over the limit": "Over the limit",
+    "Under the limit": "Under the limit",
+    "Goal met": "Goal met",
+    "Below the goal": "Below the goal",
+    "Not known for this day's foods": "Not known for this day's foods",
+    "Based on :known of :count foods": "Based on :known of :count foods",
+    "Based on WHO advice for adults.": "Based on WHO advice for adults."
 }

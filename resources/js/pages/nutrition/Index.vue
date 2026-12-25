@@ -8,6 +8,7 @@ import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
 import DayNav from '@/components/nutrition/DayNav.vue';
 import MealForm from '@/components/nutrition/MealForm.vue';
 import MealSection from '@/components/nutrition/MealSection.vue';
+import MoreNutrients from '@/components/nutrition/MoreNutrients.vue';
 import NutritionSummary from '@/components/nutrition/NutritionSummary.vue';
 import SavedFoodsSheet from '@/components/nutrition/SavedFoodsSheet.vue';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ import { MEAL_TYPES } from '@/lib/nutrition';
 import type {
     BackgroundEstimate,
     DayProgress,
+    NutrientLimits,
     HistoryFood,
     Meal,
     MealType,
@@ -34,6 +36,7 @@ const props = defineProps<{
     /** AI estimates of this day still running or failed after their sheet closed. */
     estimates: BackgroundEstimate[];
     day: DayProgress;
+    nutrientLimits: NutrientLimits;
     savedFoods: SavedFood[];
     suggestedMealType: MealType;
     /** Whether an AI provider is configured: the meal sheet then offers Photo and Estimate. */
@@ -161,6 +164,11 @@ onMounted(() => {
         <Card>
             <CardContent>
                 <NutritionSummary :day="day" />
+                <MoreNutrients
+                    class="mt-3"
+                    :eaten="day.eaten"
+                    :limits="nutrientLimits"
+                />
             </CardContent>
         </Card>
 
