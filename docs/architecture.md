@@ -309,11 +309,12 @@ Vehicles (M3), Nutrition (M4), the LLM layer (M5), Reminders (M6) and Insights (
     - Photos are resized in the browser, kept on a private disk (`s3` later, a config change) and deleted with their
       owner.
 - **Reminders (M6, built), `app/Modules/Reminders`:**
-    - A `ReminderSource` is one reminder type (`ServiceDueReminders`, `WeighInNudge`, `MealLogNudge`), living in the
+    - A `ReminderSource` is one reminder type (`ServiceDueReminders`, `RoadTaxReminders`, `WeighInNudge`, `MealLogNudge`, `WeeklyInsightReady`), living in the
       module that owns the data and listed in `config/reminders.php`. `ReminderRegistry` validates the list.
-    - `reminders:dispatch` runs every 15 minutes. For each user with a device, `ReminderDispatcher` applies the user's
-      preferences (`reminder_preferences`, defaults from the source) and local-time windows (`ReminderWindow`: events
-      09:00-21:00, nudges from their chosen time for 120 minutes).
+    - `reminders:dispatch` runs every 15 minutes. For each active user, `ReminderDispatcher` applies the user's
+      preferences (`reminder_preferences`, defaults from the source) and local-time windows (`ReminderWindow`: no
+      reminder inside the user's quiet hours, 22:00-07:00 by default; nudges from their chosen time for 120 minutes).
+      Events also go to the in-app list (the bell); push needs a device and VAPID keys.
     - Send-once: reminders are claimed in `sent_reminders` in the same transaction that queues the notification;
       several new reminders of one type become one summary push; a changed due state re-arms the reminder.
     - Queued `ReminderNotification`s go out through the web push channel (VAPID) in the user's language

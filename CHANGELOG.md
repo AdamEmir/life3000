@@ -34,7 +34,7 @@ for how releases are made.
   quiet hours, 22:00 to 07:00 by default. Daily nudges keep their window, minus quiet hours.
 - Users without a push device now get event reminders in the bell. The first dispatcher run after the upgrade adds
   one batch of whatever is already due (one summary per reminder type) to their bell; users with a device were
-  already sent those, so their bell starts empty.
+  already sent those (if the server had VAPID keys before the upgrade), so their bell starts empty.
 - All three AI jobs (estimates, weekly insight, chat) have a fixed 170 s job timeout, and the AI timeout setting is
   capped at 150 s.
 - Edit meal no longer shows the "What did you eat?" box: change the foods by hand or with Fix with AI.

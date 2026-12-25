@@ -98,8 +98,9 @@ Module: `app/Modules/Reminders`; page: `resources/js/pages/settings/Notification
   (subject `vehicle:{id}:…` or link `/vehicles/{id}`, never another car whose id starts the same).
 - **Badge freshness.** The unread count is a shared Inertia prop. Opening the inbox marks items read, so the prefetch
   cache is flushed on landing there (`shouldFlushPrefetch`), or a cached page would bring the old badge back.
-- **Commands.** `php artisan reminders:dispatch` prints "Queued N reminder notifications." It exits 0 without VAPID
-  keys (nothing is sent or claimed). It fails (non-zero, a `LogicException`) when `reminders.sources` is
+- **Commands.** `php artisan reminders:dispatch` prints "Sent N reminder notifications." Without VAPID
+  keys it first warns "Web push is not configured (VAPID keys missing). Reminders go to the in-app list only." and
+  still claims events and writes their bell rows (nudges, which are push only, are skipped). It fails (non-zero, a `LogicException`) when `reminders.sources` is
   misconfigured, once per run rather than once per user.
 
 ## Adding a reminder type
@@ -138,6 +139,7 @@ class CheckupDueReminders implements ReminderSource
     RoadTaxReminders::class,
     WeighInNudge::class,
     MealLogNudge::class,
+    WeeklyInsightReady::class,
     CheckupDueReminders::class,
 ],
 ```
@@ -260,7 +262,8 @@ Without VAPID keys the page says push is not available and every push path is in
   its bell item unread until the page is opened. It refreshes on the next page visit, not live.
 - Bell text is stored as sent, in the user's language at that moment.
 - First run after the upgrade: users without a device get one batch of already-due event reminders in the bell (one
-  summary per type); users with a device were sent those before, so their bell starts empty.
+  summary per type); users with a device were sent those before (if the server already had VAPID keys; the old command claimed nothing
+  without them), so their bell starts empty.
 - Quiet hours are wall-clock and follow the user's time zone; there are none per reminder type.
 - Strings are English and Bahasa Melayu.
 - Devices registered through a temporary share URL stop working when the URL changes; they are removed on their next
