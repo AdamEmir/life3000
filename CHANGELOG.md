@@ -6,6 +6,12 @@ for how releases are made.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
+Four feature batches: quick wins (goal date, your data, home-screen shortcuts, admin), reminders (quiet hours,
+the bell, road tax), food (water, streak, more nutrients, trends) and body (measurements, waist-to-height ratio,
+progress photos). See [`docs/releases/v0.5.0.md`](docs/releases/v0.5.0.md).
+
 ### Added
 
 - Body measurements: Body → Measurements logs waist, hip, chest, arm, neck and thigh in cm (one row a day; a second
@@ -227,7 +233,8 @@ The first development release, covering milestones M1–M2.
 - `TRUSTED_PROXIES` setting so HTTPS is detected behind a proxy.
 - The test suite refuses to run against any database whose name doesn't end in `_test`.
 
-[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.4.0...develop
+[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.5.0...develop
+[0.5.0]: https://github.com/AdamEmir/life3000/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/AdamEmir/life3000/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/AdamEmir/life3000/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AdamEmir/life3000/compare/v0.1.1...v0.2.0
