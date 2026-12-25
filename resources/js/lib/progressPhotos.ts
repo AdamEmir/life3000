@@ -17,9 +17,14 @@ export function groupByMonth(
         .map(([month, items]) => ({ month, photos: items }));
 }
 
-/** The URL of a photo's image, only ever built from the image route (never a storage path). */
-export function imageUrl(id: number, size: 'thumb' | 'full'): string {
-    return show.url(id, { query: { size } });
+/** The URL of a photo's image (`version` = ProgressPhoto.version), only ever built from the image route (never a storage path). */
+export function imageUrl(
+    id: number,
+    size: 'thumb' | 'full',
+    version: number,
+): string {
+    // `v` changes on a retake (same id), so the browser never reuses the old picture.
+    return show.url(id, { query: { size, v: version } });
 }
 
 /** The translation key of each pose's label ("Back (pose)" because plain "Back" means the navigation button). */

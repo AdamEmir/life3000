@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import ProgressPhotoController from '@/actions/App/Modules/Weight/Http/Controllers/ProgressPhotoController';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -47,13 +47,14 @@ function reset() {
     pose.value = 'front';
     prepared.value = null;
     errors.value = {};
-
-    const input = document.getElementById('photo-file');
-
-    if (input instanceof HTMLInputElement) {
-        input.value = '';
-    }
 }
+
+// Closing the sheet without saving drops the picked photo and any errors, so Save never sends an earlier file.
+watch(open, (isOpen) => {
+    if (!isOpen) {
+        reset();
+    }
+});
 
 async function onFile(event: Event) {
     const file = (event.target as HTMLInputElement).files?.[0];
@@ -206,7 +207,7 @@ function submit() {
                     class="min-h-11"
                     :disabled="sending || preparing"
                 >
-                    {{ sending || preparing ? $t('Saving…') : $t('Save') }}
+                    {{ sending ? $t('Saving…') : $t('Save') }}
                 </Button>
             </form>
         </SheetContent>

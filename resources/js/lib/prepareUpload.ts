@@ -134,6 +134,11 @@ export async function prepareUpload(
         throw new UploadError('unsupported');
     }
 
+    // A progress photo is a picture of a body, never a document.
+    if (kind === 'pdf' && options.purpose === 'progress') {
+        throw new UploadError('unsupported');
+    }
+
     if (kind === 'pdf') {
         const { sheet, truncated } = await renderPdf(
             file,

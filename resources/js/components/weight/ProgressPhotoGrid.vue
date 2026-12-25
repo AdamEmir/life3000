@@ -88,7 +88,7 @@ function onTap(photo: ProgressPhoto) {
                         :aria-label="
                             isShown(photo)
                                 ? undefined
-                                : $t('Show :pose photo, :date', {
+                                : $t('Tap to show :pose photo, :date', {
                                       pose: poseWord(photo.pose),
                                       date: dateText(photo),
                                   })
@@ -97,7 +97,7 @@ function onTap(photo: ProgressPhoto) {
                     >
                         <img
                             v-if="isShown(photo)"
-                            :src="imageUrl(photo.id, 'thumb')"
+                            :src="imageUrl(photo.id, 'thumb', photo.version)"
                             :alt="
                                 $t(':Pose photo, :date', {
                                     pose: poseWord(photo.pose),

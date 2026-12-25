@@ -15,6 +15,7 @@ final readonly class ProgressPhotoData
      * @param  string  $pose  front, side or back
      * @param  int  $width  Full-size width, reserves space while loading
      * @param  int  $height  Full-size height
+     * @param  int  $version  Last change as a Unix timestamp: a retake keeps the id, so it busts the image cache key
      * @param  float|null  $weightKg  Weight nearest the date (within 3 days)
      * @param  float|null  $waistCm  Waist nearest the date (within 3 days)
      */
@@ -24,6 +25,7 @@ final readonly class ProgressPhotoData
         public string $pose,
         public int $width,
         public int $height,
+        public int $version,
         public ?float $weightKg,
         public ?float $waistCm,
     ) {}
@@ -39,6 +41,7 @@ final readonly class ProgressPhotoData
             $photo->pose->value,
             $photo->width,
             $photo->height,
+            $photo->updated_at->getTimestamp(),
             $readings?->weightKg,
             $readings?->waistCm,
         );

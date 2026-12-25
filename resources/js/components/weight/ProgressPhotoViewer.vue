@@ -107,7 +107,7 @@ async function remove() {
                     }"
                 >
                     <img
-                        :src="imageUrl(photo.id, 'full')"
+                        :src="imageUrl(photo.id, 'full', photo.version)"
                         :alt="$t(':Pose photo, :date', info)"
                         :width="photo.width"
                         :height="photo.height"

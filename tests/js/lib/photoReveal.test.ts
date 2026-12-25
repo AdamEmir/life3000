@@ -54,6 +54,7 @@ describe('createPhotoReveal', () => {
 
         expect(reveal.isRevealed(1)).toBe(false);
         expect(reveal.isRevealed(2)).toBe(false);
+        expect(onChange.mock.lastCall?.[0].size).toBe(0);
 
         const calls = onChange.mock.calls.length;
         vi.advanceTimersByTime(60_000);

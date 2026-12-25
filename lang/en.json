@@ -849,7 +849,6 @@
     "Progress photos": "Progress photos",
     "A photo for the same day and pose replaces the old one.": "A photo for the same day and pose replaces the old one.",
     "Tap to show": "Tap to show",
-    "Show :pose photo, :date": "Show :pose photo, :date",
     ":Pose photo, :date": ":Pose photo, :date",
     "Delete photo": "Delete photo",
     "Delete the :pose photo from :date?": "Delete the :pose photo from :date?",
@@ -860,5 +859,6 @@
     "This file type can't be used. Choose a photo.": "This file type can't be used. Choose a photo.",
     "This photo is too large. Try a smaller one.": "This photo is too large. Try a smaller one.",
     "{1} :count photo|[2,*] :count photos": "{1} :count photo|[2,*] :count photos",
-    "Back (pose)": "Back"
+    "Back (pose)": "Back",
+    "Tap to show :pose photo, :date": "Tap to show :pose photo, :date"
 }

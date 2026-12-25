@@ -248,4 +248,14 @@ describe('jpegAttempts (the too-large fallback)', () => {
             qualities: [0.85, 0.7, 0.55],
         });
     });
+
+    it('refuses a PDF as a progress photo', async () => {
+        const pdf = new File(['%PDF-1.4'], 'scan.pdf', {
+            type: 'application/pdf',
+        });
+
+        await expect(
+            prepareUpload(pdf, { purpose: 'progress' }),
+        ).rejects.toMatchObject({ reason: 'unsupported' });
+    });
 });

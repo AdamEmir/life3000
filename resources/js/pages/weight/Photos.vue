@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
 import { Camera } from '@lucide/vue';
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    useTemplateRef,
+    watch,
+} from 'vue';
 import ProgressPhotoController from '@/actions/App/Modules/Weight/Http/Controllers/ProgressPhotoController';
 import { index as weightIndex } from '@/actions/App/Modules/Weight/Http/Controllers/WeightEntryController';
 import { Button } from '@/components/ui/button';
@@ -31,6 +38,7 @@ const hide = ref(props.hidePhotos);
 const revealed = ref<ReadonlySet<number>>(new Set());
 const viewing = ref<ProgressPhoto | null>(null);
 const adding = ref(false);
+const addButton = useTemplateRef<{ $el: HTMLElement }>('addButton');
 
 const reveal = createPhotoReveal((ids) => {
     revealed.value = ids;
@@ -40,6 +48,16 @@ const reveal = createPhotoReveal((ids) => {
         viewing.value = null;
     }
 });
+
+// The last photo went (deleted from the viewer, or delete all): focus moves to "Add photo", not a removed element.
+watch(
+    () => props.photos.length,
+    (count, before) => {
+        if (count === 0 && before > 0) {
+            void nextTick(() => addButton.value?.$el.focus());
+        }
+    },
+);
 
 watch(
     () => props.hidePhotos,
@@ -95,7 +113,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <Head :title="$t('Photos')" />
+    <Head :title="$t('Progress photos')" />
 
     <div
         class="mx-auto flex w-full max-w-3xl min-w-0 flex-1 flex-col gap-6 p-4"
@@ -112,7 +130,7 @@ onBeforeUnmount(() => {
         </p>
 
         <div class="space-y-2">
-            <Button class="min-h-11" @click="adding = true">
+            <Button ref="addButton" class="min-h-11" @click="adding = true">
                 <Camera class="size-4" aria-hidden="true" />
                 {{ $t('Add photo') }}
             </Button>

@@ -187,6 +187,35 @@ it('replaces a retake and removes the old files', function () {
     expect($row->width)->toBe(500)->and(Storage::disk('local')->allFiles("users/{$user->id}/progress"))->toHaveCount(2);
 });
 
+it('changes the photo version on a retake so the old image is not reused', function () {
+    $user = photoUser();
+    $version = function () use ($user) {
+        $seen = null;
+        $this->actingAs($user)->get(route('weight.photos.index'))
+            ->assertInertia(function (Assert $page) use (&$seen) {
+                $seen = $page->toArray()['props']['photos'][0]['version'];
+            });
+
+        return $seen;
+    };
+
+    postPhoto($user, plainImage(400, 400))->assertRedirect();
+    $before = $version();
+    $this->travelTo('2026-12-25 04:00:05');
+    postPhoto($user, plainImage(500, 500))->assertRedirect();
+
+    expect($version())->toBeGreaterThan($before);
+});
+
+it('serves the image with an extra version parameter', function () {
+    $user = photoUser();
+    postPhoto($user, plainImage(400, 400))->assertRedirect();
+    $id = $user->progressPhotos()->sole()->id;
+
+    $this->actingAs($user)->get(route('weight.photos.image', ['photo' => $id, 'size' => 'full', 'v' => 123]))->assertOk();
+    $this->actingAs($user)->get(route('weight.photos.image', ['photo' => $id, 'size' => 'huge', 'v' => 123]))->assertNotFound();
+});
+
 it('removes new files when the save fails', function () {
     $user = photoUser();
     ProgressPhoto::creating(fn () => throw new RuntimeException('boom'));
@@ -310,7 +339,7 @@ it('never sends file paths to the page', function () {
 
     $res = $this->actingAs($user)->get(route('weight.photos.index'))
         ->assertInertia(fn (Assert $page) => $page->component('weight/Photos')
-            ->has('photos', 1, fn (Assert $p) => $p->hasAll(['id', 'takenOn', 'pose', 'width', 'height', 'weightKg', 'waistCm']))
+            ->has('photos', 1, fn (Assert $p) => $p->hasAll(['id', 'takenOn', 'pose', 'width', 'height', 'weightKg', 'waistCm', 'version']))
             ->where('hidePhotos', true));
 
     expect($res->getContent())->not->toContain('users/')->not->toContain('.enc');

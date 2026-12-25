@@ -104,6 +104,8 @@ export type ProgressPhoto = {
     /** Full-size pixels: reserve the tile's aspect ratio. */
     width: number;
     height: number;
+    /** Unix timestamp of the last change; a retake keeps the id, so it goes into the image URL. */
+    version: number;
     /** Nearest within 3 days, else null. */
     weightKg: number | null;
     waistCm: number | null;

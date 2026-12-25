@@ -849,7 +849,6 @@
     "Progress photos": "Gambar kemajuan",
     "A photo for the same day and pose replaces the old one.": "Gambar untuk hari dan aksi yang sama menggantikan yang lama.",
     "Tap to show": "Ketik untuk tunjuk",
-    "Show :pose photo, :date": "Tunjuk gambar :pose, :date",
     ":Pose photo, :date": "Gambar :Pose, :date",
     "Delete photo": "Padam gambar",
     "Delete the :pose photo from :date?": "Padam gambar :pose dari :date?",
@@ -860,5 +859,6 @@
     "This file type can't be used. Choose a photo.": "Jenis fail ini tidak boleh digunakan. Pilih gambar.",
     "This photo is too large. Try a smaller one.": "Gambar ini terlalu besar. Cuba yang lebih kecil.",
     "{1} :count photo|[2,*] :count photos": "{1} :count gambar|[2,*] :count gambar",
-    "Back (pose)": "Belakang"
+    "Back (pose)": "Belakang",
+    "Tap to show :pose photo, :date": "Ketik untuk tunjuk gambar :pose, :date"
 }
