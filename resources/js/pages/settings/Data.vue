@@ -40,9 +40,5 @@ defineOptions({
                 {{ $t('Download my data') }}
             </a>
         </Button>
-
-        <p class="text-sm text-muted-foreground">
-            {{ $t('You may be asked to confirm your password first.') }}
-        </p>
     </div>
 </template>

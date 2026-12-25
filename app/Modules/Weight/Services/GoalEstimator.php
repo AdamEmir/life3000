@@ -5,6 +5,7 @@ namespace App\Modules\Weight\Services;
 use App\Models\User;
 use App\Modules\Weight\Data\GoalEstimate;
 use App\Modules\Weight\Enums\GoalStatus;
+use Carbon\CarbonImmutable;
 
 /**
  * Estimates when the user reaches their goal weight from a least-squares fit of the last 28 days.
@@ -74,27 +75,32 @@ class GoalEstimator
         }
 
         $slope = $sxy / $sxx;
-        $fitted = $meanY + $slope * ($lastX - $meanX);
-
-        $perWeek = $slope * 7;
-        $weekly = round($perWeek, 2);
-        $tooFast = abs($perWeek) > 0.01 * (float) $last->weight_kg;
+        $weekly = round($slope * 7, 2);
 
         if (abs($slope) < self::STEADY_KG_PER_DAY) {
-            return new GoalEstimate(GoalStatus::Steady, $goal, null, $weekly, $tooFast);
+            return new GoalEstimate(GoalStatus::Steady, $goal, null, $weekly);
         }
 
-        $remaining = $goal - $fitted;
-        if (($slope > 0) !== ($remaining > 0)) {
-            return new GoalEstimate(GoalStatus::Away, $goal, null, $weekly, $tooFast);
+        // Direction comes from the latest actual weight, so one noisy fit never points backwards.
+        $toGo = $goal - (float) $last->weight_kg;
+        if (($slope > 0) !== ($toGo > 0)) {
+            return new GoalEstimate(GoalStatus::Away, $goal, null, $weekly);
         }
+
+        $tooFast = abs($slope * 7) > 0.01 * (float) $last->weight_kg;
+
+        // Distance comes from the fitted line projected to today, so a stale last entry never gives a past date.
+        // Rebuilt from the date alone so the user's timezone offset never leaves a fractional day.
+        $todayDate = CarbonImmutable::parse($today->toDateString());
+        $todayX = (float) $firstDate->diffInDays($todayDate);
+        $fittedToday = $meanY + $slope * ($todayX - $meanX);
 
         // Rounding first keeps float noise (49.0000001) from becoming 50 days.
-        $days = (int) ceil(round($remaining / $slope, 6));
+        $days = max(0, (int) ceil(round(($goal - $fittedToday) / $slope, 6)));
         if ($days > self::FAR_DAYS) {
             return new GoalEstimate(GoalStatus::Far, $goal, null, $weekly, $tooFast);
         }
 
-        return new GoalEstimate(GoalStatus::OnTrack, $goal, $lastDate->addDays($days)->toDateString(), $weekly, $tooFast);
+        return new GoalEstimate(GoalStatus::OnTrack, $goal, $todayDate->addDays($days)->toDateString(), $weekly, $tooFast);
     }
 }

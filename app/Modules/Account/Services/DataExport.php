@@ -25,7 +25,7 @@ class DataExport
     /**
      * Build the ZIP in a temp file and return its path; the caller deletes it after sending.
      *
-     * @throws RuntimeException when the ZIP cannot be created
+     * @throws RuntimeException when the ZIP cannot be created or written
      */
     public function build(User $user): string
     {
@@ -67,10 +67,14 @@ class DataExport
         ];
 
         foreach ($files as $name => $csv) {
-            $zip->addFromString($name, $csv);
+            if (! $zip->addFromString($name, $csv)) {
+                throw new RuntimeException("Could not add {$name} to the export.");
+            }
         }
 
-        $zip->close();
+        if (! $zip->close()) {
+            throw new RuntimeException('Could not write the export file.');
+        }
     }
 
     private function stamp(User $user, ?CarbonInterface $at): ?string

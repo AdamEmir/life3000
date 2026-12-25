@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
+import { usePage } from '@inertiajs/vue3';
 import { Target, TriangleAlert } from '@lucide/vue';
 import { computed } from 'vue';
 import { edit as editBody } from '@/actions/App/Modules/Profile/Http/Controllers/BodyProfileController';
+import TextLink from '@/components/TextLink.vue';
 import { formatDate, formatKg } from '@/lib/format';
 import type { GoalEstimate } from '@/types/weight';
 
@@ -28,16 +29,14 @@ const dateText = computed(() =>
 </script>
 
 <template>
-    <p v-if="estimate.status === 'no_goal'" class="text-sm">
-        <Link
-            v-if="showSetGoal"
-            :href="editBody()"
-            class="inline-flex min-h-11 items-center underline underline-offset-4"
-            >{{ $t('Set a goal weight') }}</Link
-        >
-    </p>
+    <TextLink
+        v-if="estimate.status === 'no_goal' && showSetGoal"
+        :href="editBody()"
+        class="inline-flex min-h-11 items-center rounded-sm text-sm focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+        >{{ $t('Set a goal weight') }}</TextLink
+    >
     <div
-        v-else
+        v-else-if="estimate.status !== 'no_goal'"
         class="flex min-w-0 flex-col gap-1 text-sm text-muted-foreground"
         data-goal-estimate
     >

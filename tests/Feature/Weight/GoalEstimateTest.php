@@ -123,3 +123,31 @@ it('passes the estimate to the weight page and Today', function () {
     $this->actingAs($user)->get('/weight')->assertInertia(fn ($page) => $page->where('goalEstimate.status', 'on_track'));
     $this->actingAs($user)->get('/dashboard')->assertInertia(fn ($page) => $page->where('goalEstimate.status', 'on_track'));
 });
+
+it('says today when the fitted line has already passed the goal', function () {
+    $dates = ['2025-12-08', '2025-12-12', '2025-12-16', '2025-12-20', '2025-12-24', '2025-12-28', '2026-01-01'];
+
+    $estimate = estimateFor(goalUser(75, [78.0, 77.4, 76.8, 76.2, 75.4, 75.0, 75.7], $dates));
+
+    expect($estimate->status)->toBe(GoalStatus::OnTrack)
+        ->and($estimate->date)->toBe('2026-01-01')
+        ->and($estimate->weeklyKg)->toBe(-0.82)
+        ->and($estimate->tooFast)->toBeTrue();
+});
+
+it('never gives a date in the past when the last entry is stale', function () {
+    $dates = ['2025-12-05', '2025-12-10', '2025-12-15', '2025-12-20'];
+
+    $estimate = estimateFor(goalUser(76, [78.0, 77.5, 77.0, 76.6], $dates));
+
+    expect($estimate->status)->toBe(GoalStatus::OnTrack)
+        ->and($estimate->date)->toBe('2026-01-01');
+});
+
+it('does not flag a fast pace when moving away from the goal', function () {
+    $estimate = estimateFor(goalUser(70, [80.0, 81.3, 82.6, 83.9]));
+
+    expect($estimate->status)->toBe(GoalStatus::Away)
+        ->and($estimate->weeklyKg)->toBe(1.3)
+        ->and($estimate->tooFast)->toBeFalse();
+});
