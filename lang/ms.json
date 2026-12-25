@@ -784,5 +784,11 @@
     "{1} :label over the last :days days: average :average :unit on :count logged day.|[2,*] :label over the last :days days: average :average :unit on :count logged days.": "{1} :label sepanjang :days hari lepas: purata :average :unit pada :count hari dicatat.|[2,*] :label sepanjang :days hari lepas: purata :average :unit pada :count hari dicatat.",
     "{1} :label over the last :days days: average :average :unit on :count logged day; target :value :unit.|[2,*] :label over the last :days days: average :average :unit on :count logged days; target :value :unit.": "{1} :label sepanjang :days hari lepas: purata :average :unit pada :count hari dicatat; sasaran :value :unit.|[2,*] :label sepanjang :days hari lepas: purata :average :unit pada :count hari dicatat; sasaran :value :unit.",
     "No food logged": "Tiada makanan dicatat",
-    "Add a glass": "Tambah segelas"
+    "Add a glass": "Tambah segelas",
+    "Measurements": "Ukuran badan",
+    "Measurements saved.": "Ukuran badan disimpan.",
+    "Measurements updated.": "Ukuran badan dikemas kini.",
+    "Measurements deleted.": "Ukuran badan dipadam.",
+    "Enter at least one measurement.": "Masukkan sekurang-kurangnya satu ukuran.",
+    "You already have measurements for that day.": "Anda sudah mempunyai ukuran untuk hari itu."
 }

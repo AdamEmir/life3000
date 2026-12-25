@@ -14,6 +14,7 @@ use App\Modules\Reminders\Models\SentReminder;
 use App\Modules\Vehicles\Models\ServiceType;
 use App\Modules\Vehicles\Models\Vehicle;
 use App\Modules\Water\Models\WaterLog;
+use App\Modules\Weight\Models\BodyMeasurement;
 use App\Modules\Weight\Models\WeightEntry;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
@@ -129,6 +130,16 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function weightEntries(): HasMany
     {
         return $this->hasMany(WeightEntry::class);
+    }
+
+    /**
+     * The user's body measurements (tape sites), one row per day.
+     *
+     * @return HasMany<BodyMeasurement, $this>
+     */
+    public function bodyMeasurements(): HasMany
+    {
+        return $this->hasMany(BodyMeasurement::class);
     }
 
     /**

@@ -784,5 +784,11 @@
     "{1} :label over the last :days days: average :average :unit on :count logged day.|[2,*] :label over the last :days days: average :average :unit on :count logged days.": "{1} :label over the last :days days: average :average :unit on :count logged day.|[2,*] :label over the last :days days: average :average :unit on :count logged days.",
     "{1} :label over the last :days days: average :average :unit on :count logged day; target :value :unit.|[2,*] :label over the last :days days: average :average :unit on :count logged days; target :value :unit.": "{1} :label over the last :days days: average :average :unit on :count logged day; target :value :unit.|[2,*] :label over the last :days days: average :average :unit on :count logged days; target :value :unit.",
     "No food logged": "No food logged",
-    "Add a glass": "Add a glass"
+    "Add a glass": "Add a glass",
+    "Measurements": "Measurements",
+    "Measurements saved.": "Measurements saved.",
+    "Measurements updated.": "Measurements updated.",
+    "Measurements deleted.": "Measurements deleted.",
+    "Enter at least one measurement.": "Enter at least one measurement.",
+    "You already have measurements for that day.": "You already have measurements for that day."
 }
