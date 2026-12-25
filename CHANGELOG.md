@@ -8,6 +8,14 @@ for how releases are made.
 
 ### Added
 
+- Quiet hours: Settings → Notifications has a "Quiet hours" card (default 22:00 to 07:00, in your own time zone, quarter
+  hours, at most 20 hours, or off). No reminder is sent inside them; one that falls due then goes out when they end.
+- Notification bell: a bell in the header counts your unread reminders ("9+" above nine) and opens the Notifications
+  page (`/inbox`), which lists every car service, road tax and weekly insight reminder from now on, newest first. It
+  works without push. Items are kept 90 days.
+- Road tax: each car has an optional "Road tax expires on" date (car form and a Road tax card with a status badge and
+  "Renewed"). A new "Road tax reminders" type sends a reminder 30 and 7 days before, on the day and once after the
+  date; the car CSV export gains `road_tax_expires_on`.
 - Goal date estimate: with a goal weight set, the Weight page and Today say when you should reach it at your current
   pace, from the last 28 days of weigh-ins. It stays quiet until there are enough entries.
 - Your data: Settings → Your data downloads everything you logged as a ZIP of nine CSV spreadsheets, after confirming
@@ -22,6 +30,11 @@ for how releases are made.
 
 ### Changed
 
+- Event reminders (car service, road tax, weekly insight) are no longer limited to 09:00 to 21:00: they follow your
+  quiet hours, 22:00 to 07:00 by default. Daily nudges keep their window, minus quiet hours.
+- Users without a push device now get event reminders in the bell. The first dispatcher run after the upgrade adds
+  one batch of whatever is already due (one summary per reminder type) to their bell; users with a device were
+  already sent those, so their bell starts empty.
 - All three AI jobs (estimates, weekly insight, chat) have a fixed 170 s job timeout, and the AI timeout setting is
   capped at 150 s.
 - Edit meal no longer shows the "What did you eat?" box: change the foods by hand or with Fix with AI.

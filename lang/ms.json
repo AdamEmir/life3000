@@ -727,5 +727,11 @@
     "Add your road tax expiry date to get reminders.": "Tambah tarikh tamat cukai jalan anda untuk mendapat peringatan.",
     "Renewed already? Update the date.": "Sudah diperbaharui? Kemas kini tarikhnya.",
     "Enter the date your road tax runs out. You can change it any time.": "Masukkan tarikh cukai jalan anda tamat. Anda boleh mengubahnya pada bila-bila masa.",
-    "We'll remind you 30 and 7 days before, on the day, and once after.": "Kami akan mengingatkan anda 30 dan 7 hari sebelum, pada hari itu, dan sekali selepas itu."
+    "We'll remind you 30 and 7 days before, on the day, and once after.": "Kami akan mengingatkan anda 30 dan 7 hari sebelum, pada hari itu, dan sekali selepas itu.",
+    "Road tax reminders": "Peringatan cukai jalan",
+    "30 and 7 days before your road tax expires, on the day, and once after it lapses.": "30 dan 7 hari sebelum cukai jalan anda tamat tempoh, pada hari itu, dan sekali selepas ia tamat tempoh.",
+    "Road tax needs attention": "Cukai jalan perlu perhatian",
+    ":count cars have road tax expiring soon or expired.": ":count kereta mempunyai cukai jalan yang hampir tamat tempoh atau telah tamat tempoh.",
+    ":vehicle: expires on :date": ":vehicle: tamat tempoh pada :date",
+    ":vehicle: expired on :date. Renew it and update the date.": ":vehicle: tamat tempoh pada :date. Perbaharui dan kemas kini tarikhnya."
 }

@@ -1,7 +1,8 @@
 # Reminders
 
-Web push reminders (M6): car service reminders and optional weigh-in and food-log nudges, sent to the devices a user
-turns notifications on for. Module: `app/Modules/Reminders`; page: `resources/js/pages/settings/Notifications.vue`
+Reminders (M6, upgraded): car service, road tax and weekly insight reminders land in an in-app list (the bell) and, with
+push on, on the user's devices; optional weigh-in and food-log nudges are push only. Quiet hours keep all of them quiet.
+Module: `app/Modules/Reminders`; page: `resources/js/pages/settings/Notifications.vue`
 (Settings → Notifications). Related: [Vehicles](vehicles.md) · [Weight](weight.md) · [Nutrition](nutrition.md).
 
 ## What users get
@@ -11,8 +12,20 @@ turns notifications on for. Module: `app/Modules/Reminders`; page: `resources/js
 - **Devices.** "Turn on for this device" asks the browser for permission and registers it. The page lists the account's
   devices (newest first) with a short name such as "Chrome · Android" and the date added; this browser's own device is
   marked "This device". Remove asks for confirmation (SweetAlert2). Up to 10 devices per account.
+- **Quiet hours** (default 22:00 to 07:00, own time zone). A "Quiet hours" card above "Reminders" in Settings →
+  Notifications sets the start and end (quarter hours) or turns them off. Nothing is sent inside them; an event that
+  falls due then goes out on the first run after they end. Start and end must differ and the span is at most 20 hours
+  (`quiet_max_minutes`). The test notification ignores quiet hours.
+- **Bell and Notifications page.** The header bell shows the unread count ("9+" above nine) and opens `/inbox`: every
+  event reminder sent from now on, newest first, "Today" and "Earlier" by the user's own day, 20 per page, kept 90
+  days. Opening the page marks everything read (items on that visit still show as new). Each item links to its page
+  (the car, Insights); a stored link that is not a same-site path is shown without a link. It works with no device.
+  Nudges and the test push never appear in it.
 - **Test notification.** "Send a test notification" pushes to all of the account's devices. Limited to 5 per 10
   minutes per user; beyond that the page shows a message under the button.
+- **Road tax reminders** (default on). One push and bell item 30 days before a car's road tax expires, 7 days before
+  (and "tomorrow"), on the day, and once after it lapses (up to 30 days). A date entered late sends only its current
+  stage; renewing (a new date) re-arms every stage. See [Vehicles](vehicles.md).
 - **Car service reminders** (default on). One push when a service becomes due soon (within 1,000 km or 30 days) and
   another if it becomes overdue. Logging the service re-arms the reminder for the next due date.
 - **Weekly insight** (default on). One push when this week's insight is ready ("Your weekly insight is ready"); it
@@ -21,7 +34,7 @@ turns notifications on for. Module: `app/Modules/Reminders`; page: `resources/js
 - **Weigh-in reminder** (default off, 07:00) and **Food log reminder** (default off, 20:00). A daily nudge at the time
   the user picks (on a quarter hour), sent only on days without a weight entry or any meal. Choices are saved with
   Save in the Reminders form.
-- **Tapping a notification** opens the right page: the car for a service, Weight, Food, or Settings → Notifications
+- **Tapping a notification** opens the right page: the car for a service or road tax, Weight, Food, or Settings → Notifications
   for the test. A summary push opens the car when all services belong to one car, else the car list.
 - **Logging out** turns notifications off for that browser, so the next person on a shared phone gets nothing meant
   for the previous account.
@@ -32,8 +45,11 @@ turns notifications on for. Module: `app/Modules/Reminders`; page: `resources/js
 
 ```
  schedule (every 15 min) → reminders:dispatch → ReminderDispatcher
-   for each user with a device: local time → enabled? window open? → source->due()
-   → transaction { claim rows in sent_reminders → queue ReminderNotification }
+   for each active user: local time → enabled? outside quiet hours? nudge window? → source->due()
+   → transaction { claim rows in sent_reminders
+                   → events: InboxNotification (bell row, written now)
+                   → user has a device and VAPID set: queue ReminderNotification }
+ bell: header badge → /inbox page
  queue worker → WebPushChannel → push service → sw.js → notification → tap → page
 ```
 
@@ -41,31 +57,47 @@ turns notifications on for. Module: `app/Modules/Reminders`; page: `resources/js
   (`/^[a-z][a-z0-9_]{1,39}$/`), a `kind()` (`Event` or `Nudge`), a translated label and description, its defaults
   (`defaultEnabled()`, `defaultTime()`), `due(User, localNow)` returning `Reminder` objects, and `summary()` for several
   at once. Sources live in the module that owns the data (`<Module>/Reminders/`); the engine imports none of them.
-- **Sources** (`config/reminders.php`): `ServiceDueReminders`, `WeighInNudge`, `MealLogNudge` and, from M7,
-  `WeeklyInsightReady` (an Event, type `weekly_insight`, subject `insight:{id}`, due key the week's Monday, only for
+- **Sources** (`config/reminders.php`): `ServiceDueReminders`, `RoadTaxReminders` (an Event, type `road_tax`, subject
+  `vehicle:{id}:road_tax`, due key `"{stage}|{expiry date}"`, stages `d30`, `d7`, `d0`, `expired`; several cars in one
+  run become one "Road tax needs attention" summary that opens the car list), `WeighInNudge`, `MealLogNudge` and, from
+  M7, `WeeklyInsightReady` (an Event, type `weekly_insight`, subject `insight:{id}`, due key the week's Monday, only for
   an insight that became ready within `insights.push_within_days` days; several fresh ones are announced as one).
 - **Registry.** `ReminderRegistry` builds the sources listed in `config/reminders.php` (`sources`, in Settings order)
   and checks them: each class must implement `ReminderSource`, every type key must be well formed and unique,
   otherwise it throws a `LogicException`.
 - **Preferences.** `reminder_preferences` holds one row per user and type (`enabled`, `local_time`). With no row the
   source's defaults apply, so a new type needs no migration. Events never store a time.
-- **Windows** (`ReminderWindow`, in the user's own time zone). Events go out between 09:00 (inclusive) and 21:00
-  (exclusive). A nudge goes out from its chosen time for 120 minutes, never past midnight. Reminders are keyed by the
+- **Quiet hours** (`ReminderWindow`, in the user's own time zone). `users.quiet_from` / `quiet_until` (both null =
+  off; start inclusive, end exclusive, across midnight when the end is earlier). Events go out at any time outside
+  them; nothing is queued, the dispatcher claims only when it sends, so a reminder due in quiet hours goes out on the
+  first run after. A nudge goes out from its chosen time for 120 minutes, never past midnight, minus quiet hours (a
+  nudge whose whole window is quiet is never sent; Settings notes it). Reminders are keyed by the
   user's local date, so a Kuala Lumpur 07:30 nudge goes out in the 23:30 UTC run of the previous UTC day.
 - **Send once.** A reminder is identified by (user, type, subject, due key). `ReminderLog::claim()` is one
   `INSERT … ON CONFLICT DO NOTHING` on the unique `sent_reminders_once` key, so two overlapping runs cannot both win.
   Claiming and queueing the notification share one database transaction (the database queue writes its job on the
   same connection with `after_commit` off), so a crash between them rolls both back and the next run sends it.
-- **Summary pushes.** When one run claims several reminders of one type, the source's `summary()` makes one push
-  ("Car services need attention"); each reminder is still claimed separately.
+- **Bell storage and send-once.** Events are also written to Laravel's `notifications` table by `InboxNotification`
+  (`notifyNow`, database channel only, type = the reminder type, data = subject, title, body, url). The bell row is
+  written inside the same transaction as the claim, so it appears once per due state and never without the claim. It
+  is delivered whether or not the user has a device or VAPID keys; push is queued only with both. Nudges get no bell
+  row. Disabled users (`disabled_at` set) are skipped entirely: no push, no bell row.
+- **Summaries.** When one run claims several reminders of one type, the source's `summary()` makes one notification
+  ("Car services need attention", "Road tax needs attention"), in the bell and as the push; each reminder is still
+  claimed separately.
 - **Re-arming.** The service due key is `"{status}|{dueOn}|{dueKm}"` (subject `vehicle:{id}:service:{typeId}`).
   Logging the service moves the due date and km, so the next due event has a new key. Due soon and overdue are
   separate events, so a cycle sends at most two pushes. A nudge's subject is its type and its due key is the local date.
 - **Failures.** Each user and each source runs in its own try/catch in the dispatcher: a failing source is reported
   and the others still send. A failed send is not retried (the worker runs `--tries=1`): the reminder stays claimed.
   A 404 / 410 from the push service deletes that device; other failures keep it and are logged without the endpoint.
-- **Pruning.** `sent_reminders` rows are pruned after `log_ttl_days` (365) by the daily `model:prune`, so an overdue
-  service left alone for a year is reminded again.
+- **Pruning.** `sent_reminders` rows are pruned after `log_ttl_days` (365) and bell items after `inbox_ttl_days` (90)
+  by the daily `model:prune`, so an overdue service left alone for a year is reminded again.
+- **Bell safety.** The page reads only `$user->notifications()`. A stored link is shown only when it is a same-site
+  path (single leading `/`, no `//`, `/\` or whitespace/control characters). Deleting a car removes its bell items
+  (subject `vehicle:{id}:…` or link `/vehicles/{id}`, never another car whose id starts the same).
+- **Badge freshness.** The unread count is a shared Inertia prop. Opening the inbox marks items read, so the prefetch
+  cache is flushed on landing there (`shouldFlushPrefetch`), or a cached page would bring the old badge back.
 - **Commands.** `php artisan reminders:dispatch` prints "Queued N reminder notifications." It exits 0 without VAPID
   keys (nothing is sent or claimed). It fails (non-zero, a `LogicException`) when `reminders.sources` is
   misconfigured, once per run rather than once per user.
@@ -103,13 +135,14 @@ class CheckupDueReminders implements ReminderSource
 // config/reminders.php
 'sources' => [
     ServiceDueReminders::class,
+    RoadTaxReminders::class,
     WeighInNudge::class,
     MealLogNudge::class,
     CheckupDueReminders::class,
 ],
 ```
 
-Settings, preferences, windows, send-once, summaries and the push itself need no change. Add the strings to
+Settings, preferences, quiet hours, the bell, send-once, summaries and the push itself need no change. Add the strings to
 `lang/en.json` and `lang/ms.json`.
 
 ## Configuration
@@ -124,27 +157,32 @@ Environment keys (names only; never commit values):
 
 `config/reminders.php`:
 
-| Key                    | Value                                                                               |
-| ---------------------- | ----------------------------------------------------------------------------------- |
-| `sources`              | `ServiceDueReminders`, `WeighInNudge`, `MealLogNudge` (Settings order)              |
-| `event_window`         | `09:00` to `21:00`, local time                                                      |
-| `nudge_window_minutes` | `120`                                                                               |
-| `ttl`                  | Seconds a push service keeps an undelivered push: event 86400, nudge 7200, test 600 |
-| `max_devices`          | `10`                                                                                |
-| `test_limit`           | 5 attempts per 600 seconds                                                          |
-| `log_ttl_days`         | `365`                                                                               |
-| `push_hosts`           | Allowed push service hosts (below)                                                  |
-| `icon`, `badge`        | `/icons/icon-192.png`, `/icons/badge-96.png`                                        |
+| Key                    | Value                                                                                                            |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `sources`              | `ServiceDueReminders`, `RoadTaxReminders`, `WeighInNudge`, `MealLogNudge`, `WeeklyInsightReady` (Settings order) |
+| `quiet_max_minutes`    | `1200`: longest quiet-hours span a user may set (20 hours)                                                       |
+| `nudge_window_minutes` | `120`                                                                                                            |
+| `ttl`                  | Seconds a push service keeps an undelivered push: event 86400, nudge 7200, test 600                              |
+| `max_devices`          | `10`                                                                                                             |
+| `test_limit`           | 5 attempts per 600 seconds                                                                                       |
+| `log_ttl_days`         | `365`                                                                                                            |
+| `inbox_ttl_days`       | `90`: days a bell item is kept                                                                                   |
+| `inbox_per_page`       | `20`: bell items per page                                                                                        |
+| `push_hosts`           | Allowed push service hosts (below)                                                                               |
+| `icon`, `badge`        | `/icons/icon-192.png`, `/icons/badge-96.png`                                                                     |
 
 ## Data
 
-| Table                  | Holds                                                                                                                                                                        |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `push_subscriptions`   | One row per device (the `laravel-notification-channels/webpush` table, morph to the user): endpoint (unique, up to the package's max length), keys, encoding, `device_label` |
-| `reminder_preferences` | `user_id`, `type`, `enabled`, `local_time` (nullable); unique `(user_id, type)`; cascades with the user                                                                      |
-| `sent_reminders`       | The send-once log: `user_id`, `type`, `subject`, `due_key`, `created_at`; unique `sent_reminders_once` on the four; cascades with the user                                   |
+| Table                             | Holds                                                                                                                                                                        |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `push_subscriptions`              | One row per device (the `laravel-notification-channels/webpush` table, morph to the user): endpoint (unique, up to the package's max length), keys, encoding, `device_label` |
+| `reminder_preferences`            | `user_id`, `type`, `enabled`, `local_time` (nullable); unique `(user_id, type)`; cascades with the user                                                                      |
+| `users.quiet_from`, `quiet_until` | Quiet hours, local wall-clock `time`; default 22:00 and 07:00; both null = off                                                                                               |
+| `notifications`                   | The bell (Laravel database notifications, `2026_12_29_000002`): uuid `id`, `type` (reminder type), `notifiable_*` (user, cascade), jsonb `data`, `read_at`, timestamps       |
+| `sent_reminders`                  | The send-once log: `user_id`, `type`, `subject`, `due_key`, `created_at`; unique `sent_reminders_once` on the four; cascades with the user                                   |
 
-Migrations `2026_12_26_000001` to `000005`: create `push_subscriptions`, lengthen its endpoint, add `device_label`,
+Migrations `2026_12_29_000001` (quiet hours on `users`; existing users get 22:00 to 07:00) and `000002`
+(`notifications`). Earlier, `2026_12_26_000001` to `000005`: create `push_subscriptions`, lengthen its endpoint, add `device_label`,
 create `reminder_preferences`, create `sent_reminders`. `push_subscriptions` has no foreign key (it is a morph table),
 so a listener on `User::deleted` removes a deleted account's devices.
 
@@ -171,11 +209,11 @@ so a listener on `User::deleted` removes a deleted account's devices.
 ## Decisions
 
 1. **Every 15 minutes, not daily.** Per-user local nudge times need a finer run; events still go out once per due
-   event, in the user's daytime window.
+   event, outside the user's quiet hours.
 2. **Dedupe key is (user, type, subject, due key)**, so a changed due state re-arms the reminder.
 3. **Several new reminders of one type in one run become one summary push**, each still claimed separately.
-4. **Preferences are rows by type**, with defaults from the source: service reminders on (they need a device, which
-   is opt-in), nudges off at 07:00 and 20:00.
+4. **Preferences are rows by type**, with defaults from the source: event reminders on (they always reach the bell),
+   nudges off at 07:00 and 20:00.
 5. **Nudges only when needed:** no weigh-in if a weight is logged for the local day; no food nudge if a meal is.
 6. **A failed send is not retried.** The reminder stays claimed; a 404 / 410 removes the device.
 7. **`sent_reminders` is pruned after 365 days.**
@@ -206,10 +244,11 @@ Without VAPID keys the page says push is not available and every push path is in
 - `tests/TestCase.php` calls `Http::preventStrayRequests()`, so a test that would reach a real push service fails. It
   also disables Inertia SSR in `setUp`: with stray requests prevented, an SSR call to the Vite dev server would count
   as stray.
-- Feature tests in `tests/Feature/Reminders/` (settings, devices, test notification, dispatcher, registry,
-  preferences, notification payload, push delivery and config); unit tests in `tests/Unit/Reminders/` (window,
-  reminder, device label). Each source has its own test next to its module's tests (`ServiceDueRemindersTest`,
-  `WeighInNudgeTest`, `MealLogNudgeTest`).
+- Feature tests in `tests/Feature/Reminders/` (settings, quiet hours, devices, test notification, dispatcher, bell
+  delivery and page, registry, preferences, notification payload, push delivery and config); unit tests in
+  `tests/Unit/Reminders/` (window, reminder, device label). Each source has its own test next to its module's tests
+  (`ServiceDueRemindersTest`, `RoadTaxRemindersTest`, `RoadTaxStageTest`, `WeighInNudgeTest`, `MealLogNudgeTest`).
+  Time-dependent tests freeze it with `travelTo`.
 
 ## Known limits
 
@@ -217,7 +256,13 @@ Without VAPID keys the page says push is not available and every push path is in
 - No `pushsubscriptionchange` handling: if a browser rotates its subscription the device is dropped on the next send
   and the user turns notifications on again.
 - A failed send is not retried.
-- Strings are English; the Bahasa Melayu translation is pending.
+- The bell shows only events sent after this release, and has no per-item read state or delete; a tapped push leaves
+  its bell item unread until the page is opened. It refreshes on the next page visit, not live.
+- Bell text is stored as sent, in the user's language at that moment.
+- First run after the upgrade: users without a device get one batch of already-due event reminders in the bell (one
+  summary per type); users with a device were sent those before, so their bell starts empty.
+- Quiet hours are wall-clock and follow the user's time zone; there are none per reminder type.
+- Strings are English and Bahasa Melayu.
 - Devices registered through a temporary share URL stop working when the URL changes; they are removed on their next
   failed send.
 
@@ -236,7 +281,7 @@ no `herd secure`, no phone test). Headless Chromium cannot make a real subscript
    → open Life3000 from the Home Screen → sign in → Turn on → Allow → the test arrives → tapping opens the app.
 5. **Nudge:** tick "Weigh-in reminder", set the next quarter hour, Save, don't log a weight → the push arrives at that
    time on both phones; tapping opens Weight; no second push that day.
-6. **Service:** a car with a service due within 30 days, between 09:00 and 21:00 → within 15 minutes "Service due
+6. **Service:** a car with a service due within 30 days, outside quiet hours → within 15 minutes "Service due
    soon: …" arrives once; log the service → no more for it.
 7. **Gone device:** remove Life3000's notification permission on one phone (or delete the Home Screen app), send a
    test → after a reload that device has left the list.
