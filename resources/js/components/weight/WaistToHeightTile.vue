@@ -9,6 +9,7 @@ import {
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import { edit as editBody } from '@/routes/profile/body';
+import { splitAroundLink } from '@/lib/sentenceParts';
 import { bandLabel } from '@/lib/measurements';
 import type { WaistHeightBand, WaistToHeight } from '@/types/weight';
 
@@ -33,9 +34,11 @@ const icons: Record<WaistHeightBand, typeof CircleCheck> = {
 
 // One translatable sentence with the link in the middle: split it around a marker.
 const heightParts = computed(() =>
-    trans('Add your height in :link to see your waist-to-height ratio.', {
-        link: '\u0000',
-    }).split('\u0000'),
+    splitAroundLink(
+        trans('Add your height in :link to see your waist-to-height ratio.', {
+            link: '\u0000',
+        }),
+    ),
 );
 
 const shown = computed(() =>
