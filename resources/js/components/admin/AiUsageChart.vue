@@ -10,8 +10,9 @@ import {
 } from 'chart.js';
 import type { ChartData, ChartOptions } from 'chart.js';
 import { trans } from 'laravel-vue-i18n';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import { Bar } from 'vue-chartjs';
+import { useThemeTick } from '@/composables/useThemeTick';
 import { formatDate } from '@/lib/format';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
@@ -23,19 +24,7 @@ const props = defineProps<{ days: AiDay[] }>();
 const page = usePage();
 const locale = computed(() => page.props.locale as string);
 
-// Bumped when the <html> class list changes (light/dark), so the colours are read again from the CSS variables.
-const themeTick = ref(0);
-let observer: MutationObserver | null = null;
-
-onMounted(() => {
-    observer = new MutationObserver(() => themeTick.value++);
-    observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class'],
-    });
-});
-
-onBeforeUnmount(() => observer?.disconnect());
+const themeTick = useThemeTick();
 
 function cssColor(name: string): string {
     return getComputedStyle(document.documentElement)

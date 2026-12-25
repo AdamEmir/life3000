@@ -13,7 +13,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
-import { POSE_LABELS } from '@/lib/progressPhotos';
+import { POSE_LABELS, POSES } from '@/lib/progressPhotos';
 import { prepareUpload, UploadError } from '@/lib/prepareUpload';
 import type { UploadReason } from '@/lib/prepareUpload';
 import type { PhotoPose } from '@/types/weight';
@@ -25,8 +25,6 @@ import type { PhotoPose } from '@/types/weight';
  */
 const props = defineProps<{ today: string }>();
 const open = defineModel<boolean>('open', { required: true });
-
-const poses = Object.keys(POSE_LABELS) as PhotoPose[];
 
 const takenOn = ref(props.today);
 const pose = ref<PhotoPose>('front');
@@ -166,7 +164,7 @@ function submit() {
                     </legend>
                     <div class="grid grid-cols-3 gap-2">
                         <label
-                            v-for="option in poses"
+                            v-for="option in POSES"
                             :key="option"
                             class="flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-lg border px-2 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background"
                         >

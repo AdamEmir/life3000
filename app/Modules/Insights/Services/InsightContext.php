@@ -153,7 +153,9 @@ class InsightContext
 
             if ($latest !== null) {
                 $sites[] = new SummarySite($site->value, $latest, $then === null ? null : round($latest - $then, 1));
-                $waist = $site === MeasurementSite::Waist ? $latest : $waist;
+                if ($site === MeasurementSite::Waist) {
+                    $waist = $latest;
+                }
             }
         }
 

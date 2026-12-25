@@ -12,7 +12,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSaveState } from '@/composables/useSaveState';
 import { focusFirstError } from '@/lib/focusFirstError';
-import { PRIMARY_SITES, SITES, siteField, siteLabel } from '@/lib/measurements';
+import {
+    PRIMARY_SITES,
+    SITES,
+    siteCm,
+    siteField,
+    siteLabel,
+} from '@/lib/measurements';
 import type { BodyMeasurement, MeasurementSite } from '@/types/weight';
 
 const props = defineProps<{
@@ -30,7 +36,7 @@ const moreSites = SITES.filter((site) => !PRIMARY_SITES.includes(site));
 const hiddenFields = [...moreSites.map(siteField), 'measured_on', 'note'];
 
 const entryValue = (site: MeasurementSite): string => {
-    const value = props.entry?.[`${site}Cm` as keyof BodyMeasurement];
+    const value = props.entry ? siteCm(props.entry, site) : null;
 
     return value == null ? '' : Number(value).toFixed(1);
 };

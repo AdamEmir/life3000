@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { Eye } from '@lucide/vue';
-import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 import { formatDate } from '@/lib/format';
-import { groupByMonth, imageUrl, POSE_LABELS } from '@/lib/progressPhotos';
-import type { PhotoPose, ProgressPhoto } from '@/types/weight';
+import {
+    groupByMonth,
+    imageUrl,
+    POSE_LABELS,
+    poseWord,
+} from '@/lib/progressPhotos';
+import type { ProgressPhoto } from '@/types/weight';
 
 /**
  * Progress photos grouped by month. With `hidden` on, a tile is a neutral "Tap to show" button until its id is in
@@ -27,7 +31,6 @@ const page = usePage();
 const locale = computed(() => page.props.locale as string);
 const groups = computed(() => groupByMonth(props.photos));
 
-const poseWord = (pose: PhotoPose) => trans(POSE_LABELS[pose]).toLowerCase();
 const dateText = (photo: ProgressPhoto) =>
     formatDate(photo.takenOn, locale.value);
 const isShown = (photo: ProgressPhoto) =>

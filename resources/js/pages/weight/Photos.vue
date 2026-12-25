@@ -177,27 +177,27 @@ onBeforeUnmount(() => {
             }}
         </p>
 
-        <PhotoCompare
-            v-if="photos.length > 0"
-            :photos="photos"
-            :hidden="hide"
-            :revealed="revealed"
-            @reveal="reveal.reveal"
-            @open="viewing = $event"
-        />
+        <template v-else>
+            <PhotoCompare
+                :photos="photos"
+                :hidden="hide"
+                :revealed="revealed"
+                @reveal="reveal.reveal"
+                @open="viewing = $event"
+            />
 
-        <ProgressPhotoGrid
-            v-if="photos.length > 0"
-            :photos="photos"
-            :hidden="hide"
-            :revealed="revealed"
-            @reveal="reveal.reveal"
-            @open="viewing = $event"
-        />
+            <ProgressPhotoGrid
+                :photos="photos"
+                :hidden="hide"
+                :revealed="revealed"
+                @reveal="reveal.reveal"
+                @open="viewing = $event"
+            />
 
-        <div v-if="photos.length > 0">
-            <DeleteAllPhotosDialog />
-        </div>
+            <div>
+                <DeleteAllPhotosDialog />
+            </div>
+        </template>
 
         <ProgressPhotoUpload v-model:open="adding" :today="today" />
         <ProgressPhotoViewer :photo="viewing" @close="viewing = null" />

@@ -11,6 +11,7 @@ use App\Modules\Weight\Http\Requests\UpdateBodyMeasurementRequest;
 use App\Modules\Weight\Services\MeasurementSummary;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,12 +56,7 @@ class BodyMeasurementController extends Controller
     public function store(StoreBodyMeasurementRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $sites = [];
-        foreach (MeasurementSite::cases() as $site) {
-            if (($data[$site->column()] ?? null) !== null) {
-                $sites[$site->column()] = $data[$site->column()];
-            }
-        }
+        $sites = array_filter(Arr::only($data, MeasurementSite::columns()), fn ($value) => $value !== null);
         $note = $data['note'] ?? null;
         $fill = $sites + ($note !== null && $note !== '' ? ['note' => $note] : []);
 
@@ -82,11 +78,8 @@ class BodyMeasurementController extends Controller
      */
     public function update(UpdateBodyMeasurementRequest $request, int $measurement): RedirectResponse
     {
-        $data = $request->validated();
-        foreach (MeasurementSite::cases() as $site) {
-            $data[$site->column()] ??= null;
-        }
-        $data['note'] ??= null;
+        // A site or note left out of the request is cleared.
+        $data = $request->validated() + array_fill_keys([...MeasurementSite::columns(), 'note'], null);
 
         $request->user()->bodyMeasurements()->findOrFail($measurement)->update($data);
 

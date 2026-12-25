@@ -12,10 +12,11 @@ import {
 } from 'chart.js';
 import type { ChartData, ChartOptions } from 'chart.js';
 import { trans } from 'laravel-vue-i18n';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import { Line } from 'vue-chartjs';
+import { useThemeTick } from '@/composables/useThemeTick';
 import { cssColor, withAlpha } from '@/lib/chartColors';
-import { spreadTicks } from '@/lib/chartTicks';
+import { dateFromDay, dayNumber, spreadTicks } from '@/lib/chartTicks';
 import { formatCm, formatDate } from '@/lib/format';
 import { cmChange, siteLabel } from '@/lib/measurements';
 import type { SiteSummary } from '@/types/weight';
@@ -69,28 +70,7 @@ const summaryText = computed(() =>
     }),
 );
 
-// Bumped when the <html> class list changes (light/dark), so the colours are read again from the CSS variables.
-const themeTick = ref(0);
-let observer: MutationObserver | null = null;
-
-onMounted(() => {
-    observer = new MutationObserver(() => themeTick.value++);
-    observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class'],
-    });
-});
-onBeforeUnmount(() => observer?.disconnect());
-
-function dayNumber(ymd: string): number {
-    const [year, month, day] = ymd.split('-').map(Number);
-
-    return Date.UTC(year, month - 1, day) / 86_400_000;
-}
-
-function dateFromDay(day: number): string {
-    return new Date(day * 86_400_000).toISOString().slice(0, 10);
-}
+const themeTick = useThemeTick();
 
 const chartData = computed<ChartData<'line'>>(() => {
     void themeTick.value;

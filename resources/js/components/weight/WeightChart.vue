@@ -22,8 +22,9 @@ import {
 } from 'vue';
 import { Line } from 'vue-chartjs';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useThemeTick } from '@/composables/useThemeTick';
 import { cssColor, withAlpha } from '@/lib/chartColors';
-import { spreadTicks } from '@/lib/chartTicks';
+import { dateFromDay, dayNumber, spreadTicks } from '@/lib/chartTicks';
 import { formatDate, formatKg } from '@/lib/format';
 import { easeOut, MOTION_MS, prefersReducedMotion } from '@/lib/motion';
 import type { WeightPoint } from '@/types/weight';
@@ -48,23 +49,9 @@ const props = defineProps<{
 const page = usePage();
 const locale = computed(() => page.props.locale as string);
 
-// Bumped whenever the <html> class list changes (light/dark/system), so the
-// computed chart colours are read again from the CSS variables.
-const themeTick = ref(0);
-let observer: MutationObserver | null = null;
+const themeTick = useThemeTick();
 
-onMounted(() => {
-    observer = new MutationObserver(() => themeTick.value++);
-    observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class'],
-    });
-});
-
-onBeforeUnmount(() => {
-    observer?.disconnect();
-    cancelAnimationFrame(reveal.frame);
-});
+onBeforeUnmount(() => cancelAnimationFrame(reveal.frame));
 
 // Reveal with a mask: the data lines are drawn through a clip rectangle that widens left -> right over ~500 ms
 // (axes and legend stay put). Replaces chart.js's own grow-from-the-axis animation. Reduced motion: drawn at once.
@@ -163,16 +150,6 @@ watch(
 
 // Room each x-axis date label needs: "30 Sep" / "30 Ogo" is about 40 px wide in the default 12 px font.
 const MIN_TICK_GAP_PX = 56;
-
-function dayNumber(ymd: string): number {
-    const [year, month, day] = ymd.split('-').map(Number);
-
-    return Date.UTC(year, month - 1, day) / 86_400_000;
-}
-
-function dateFromDay(day: number): string {
-    return new Date(day * 86_400_000).toISOString().slice(0, 10);
-}
 
 const summary = computed(() => {
     const first = props.series[0];

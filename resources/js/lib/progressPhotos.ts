@@ -1,3 +1,4 @@
+import { trans } from 'laravel-vue-i18n';
 import { show } from '@/actions/App/Modules/Weight/Http/Controllers/ProgressPhotoImageController';
 import type { PhotoPose, ProgressPhoto } from '@/types/weight';
 
@@ -33,6 +34,14 @@ export const POSE_LABELS: Record<PhotoPose, string> = {
     side: 'Side',
     back: 'Back (pose)',
 };
+
+/** Every pose, in the order the page offers them. */
+export const POSES: readonly PhotoPose[] = ['front', 'side', 'back'];
+
+/** A pose's translated label in lower case, for use inside a sentence ("front", "back"). */
+export function poseWord(pose: PhotoPose): string {
+    return trans(POSE_LABELS[pose]).toLowerCase();
+}
 
 /** The photos of one pose, oldest first (ties by id). */
 export function photosForPose(
@@ -80,7 +89,7 @@ export function resolveComparePair(
 
 /** The pose to compare first: the first (front, side, back) with two or more photos, else the first with any. */
 export function defaultPose(photos: ProgressPhoto[]): PhotoPose | null {
-    const poses = (['front', 'side', 'back'] as const).filter((pose) =>
+    const poses = POSES.filter((pose) =>
         photos.some((photo) => photo.pose === pose),
     );
 

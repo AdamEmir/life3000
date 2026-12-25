@@ -27,7 +27,7 @@ class StoreBodyMeasurementRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $this->normaliseDecimalComma($this->siteColumns());
+        $this->normaliseDecimalComma(MeasurementSite::columns());
     }
 
     /**
@@ -62,22 +62,12 @@ class StoreBodyMeasurementRequest extends FormRequest
                     return;
                 }
 
-                $filled = collect($this->siteColumns())->contains(fn (string $c) => $this->input($c) !== null && $this->input($c) !== '');
+                $filled = collect(MeasurementSite::columns())->contains(fn (string $c) => $this->input($c) !== null && $this->input($c) !== '');
 
                 if (! $filled) {
                     $validator->errors()->add('waist_cm', __('Enter at least one measurement.'));
                 }
             },
         ];
-    }
-
-    /**
-     * The six measurement columns.
-     *
-     * @return list<string>
-     */
-    protected function siteColumns(): array
-    {
-        return array_map(fn (MeasurementSite $s) => $s->column(), MeasurementSite::cases());
     }
 }

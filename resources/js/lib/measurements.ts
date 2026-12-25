@@ -1,5 +1,9 @@
 import { formatCm } from '@/lib/format';
-import type { MeasurementSite, WaistHeightBand } from '@/types/weight';
+import type {
+    BodyMeasurement,
+    MeasurementSite,
+    WaistHeightBand,
+} from '@/types/weight';
 
 /** Every site, in the order the page shows them. */
 export const SITES: readonly MeasurementSite[] = [
@@ -59,4 +63,12 @@ export function siteLabel(site: MeasurementSite): string {
 /** The field name a site is sent under (waist -> waist_cm). */
 export function siteField(site: MeasurementSite): string {
     return `${site}_cm`;
+}
+
+/** A site's value in cm on a measurement day, or null when it was not measured. */
+export function siteCm(
+    entry: BodyMeasurement,
+    site: MeasurementSite,
+): number | null {
+    return entry[`${site}Cm` as const];
 }

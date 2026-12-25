@@ -15,6 +15,16 @@ enum MeasurementSite: string
     case Thigh = 'thigh';
 
     /**
+     * Every site's body_measurements column, in display order.
+     *
+     * @return list<string>
+     */
+    public static function columns(): array
+    {
+        return array_map(fn (self $site) => $site->column(), self::cases());
+    }
+
+    /**
      * The body_measurements column holding this site (e.g. waist_cm).
      */
     public function column(): string

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { Eye } from '@lucide/vue';
-import { trans } from 'laravel-vue-i18n';
 import { computed, nextTick, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -18,6 +17,8 @@ import {
     imageUrl,
     photosForPose,
     POSE_LABELS,
+    POSES,
+    poseWord,
     resolveComparePair,
 } from '@/lib/progressPhotos';
 import type { PhotoPose, ProgressPhoto } from '@/types/weight';
@@ -36,8 +37,6 @@ const emit = defineEmits<{
     reveal: [id: number];
     open: [photo: ProgressPhoto];
 }>();
-
-const POSES: PhotoPose[] = ['front', 'side', 'back'];
 
 const page = usePage();
 const locale = computed(() => page.props.locale as string);
@@ -68,7 +67,6 @@ const pair = computed(() =>
         : null,
 );
 
-const poseWord = (p: PhotoPose) => trans(POSE_LABELS[p]).toLowerCase();
 const dateText = (photo: ProgressPhoto) =>
     formatDate(photo.takenOn, locale.value);
 const isShown = (photo: ProgressPhoto) =>

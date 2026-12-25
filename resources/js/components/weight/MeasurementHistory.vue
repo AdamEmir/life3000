@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/sheet';
 import { useConfirm } from '@/composables/useConfirm';
 import { formatCm, formatDate } from '@/lib/format';
-import { SITES, siteLabel } from '@/lib/measurements';
+import { SITES, siteCm, siteLabel } from '@/lib/measurements';
 import type { BodyMeasurement, Paginated } from '@/types/weight';
 
 defineProps<{
@@ -33,7 +33,7 @@ let lastEdited: number | null = null;
 /** "Waist 84.5 · Hip 98.0": the sites logged that day. */
 function sitesText(entry: BodyMeasurement): string {
     return SITES.flatMap((site) => {
-        const value = entry[`${site}Cm` as keyof BodyMeasurement];
+        const value = siteCm(entry, site);
 
         return value === null
             ? []

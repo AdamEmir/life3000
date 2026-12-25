@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { useConfirm } from '@/composables/useConfirm';
 import { formatDate } from '@/lib/format';
-import { imageUrl, POSE_LABELS } from '@/lib/progressPhotos';
+import { imageUrl, poseWord } from '@/lib/progressPhotos';
 import type { ProgressPhoto } from '@/types/weight';
 
 /**
@@ -45,9 +45,10 @@ const info = computed(() => {
         return null;
     }
 
-    const pose = trans(POSE_LABELS[props.photo.pose]).toLowerCase();
-
-    return { pose, date: formatDate(props.photo.takenOn, locale.value) };
+    return {
+        pose: poseWord(props.photo.pose),
+        date: formatDate(props.photo.takenOn, locale.value),
+    };
 });
 
 function returnFocus(event: Event) {
