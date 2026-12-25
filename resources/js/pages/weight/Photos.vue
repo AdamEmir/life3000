@@ -21,6 +21,7 @@ import ProgressPhotoGrid from '@/components/weight/ProgressPhotoGrid.vue';
 import ProgressPhotoUpload from '@/components/weight/ProgressPhotoUpload.vue';
 import ProgressPhotoViewer from '@/components/weight/ProgressPhotoViewer.vue';
 import { createPhotoReveal } from '@/lib/photoReveal';
+import { focusAfterDelete } from '@/lib/progressPhotos';
 import type { ProgressPhoto } from '@/types/weight';
 
 const props = defineProps<{
@@ -50,13 +51,35 @@ const reveal = createPhotoReveal((ids) => {
     }
 });
 
-// The last photo went (deleted from the viewer, or delete all): focus moves to "Add photo", not a removed element.
+// The tile that takes focus when the photo being deleted from the viewer is gone (null: "Add photo").
+let focusTileId: number | null = null;
+
+function removing(id: number) {
+    focusTileId = focusAfterDelete(props.photos, id);
+}
+
+// A photo went (deleted from the viewer, or delete all): focus moves to a tile that still exists, or to "Add photo"
+// when none is left, never to the removed opener.
 watch(
     () => props.photos.length,
     (count, before) => {
-        if (count === 0 && before > 0) {
-            void nextTick(() => addButton.value?.$el.focus());
+        if (count >= before) {
+            return;
         }
+
+        const tileId = count === 0 ? null : focusTileId;
+        focusTileId = null;
+
+        void nextTick(() => {
+            const tile =
+                tileId === null
+                    ? null
+                    : document.querySelector<HTMLElement>(
+                          `[data-photo-id="${tileId}"]`,
+                      );
+
+            (tile ?? addButton.value?.$el)?.focus();
+        });
     },
 );
 
@@ -200,6 +223,10 @@ onBeforeUnmount(() => {
         </template>
 
         <ProgressPhotoUpload v-model:open="adding" :today="today" />
-        <ProgressPhotoViewer :photo="viewing" @close="viewing = null" />
+        <ProgressPhotoViewer
+            :photo="viewing"
+            @close="viewing = null"
+            @removing="removing"
+        />
     </div>
 </template>

@@ -21,7 +21,7 @@ import type { ProgressPhoto } from '@/types/weight';
  * that opened it. "Delete photo" asks first, naming the pose and date.
  */
 const props = defineProps<{ photo: ProgressPhoto | null }>();
-const emit = defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: []; removing: [id: number] }>();
 
 const page = usePage();
 const locale = computed(() => page.props.locale as string);
@@ -75,6 +75,8 @@ async function remove() {
     });
 
     if (ok) {
+        // Before the request, so the page can pick the tile that takes focus while this one is still listed.
+        emit('removing', id);
         router.delete(ProgressPhotoController.destroy.url(id), {
             preserveScroll: true,
         });

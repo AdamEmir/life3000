@@ -84,6 +84,7 @@ function onTap(photo: ProgressPhoto) {
                 >
                     <button
                         type="button"
+                        :data-photo-id="photo.id"
                         class="relative block w-full overflow-hidden rounded-xl border bg-muted text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                         :style="{
                             aspectRatio: `${photo.width} / ${photo.height}`,

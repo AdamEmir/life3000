@@ -128,7 +128,7 @@ function revealBoth() {
                 <Label for="compare-pose">{{ $t('Pose') }}</Label>
                 <Select :model-value="pose" @update:model-value="setPose">
                     <SelectTrigger id="compare-pose" class="min-h-11 w-full">
-                        <SelectValue />
+                        <SelectValue>{{ $t(POSE_LABELS[pose]) }}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem v-for="p in poses" :key="p" :value="p">
@@ -149,7 +149,7 @@ function revealBoth() {
                             id="compare-before"
                             class="min-h-11 w-full"
                         >
-                            <SelectValue />
+                            <SelectValue>{{ dateText(pair[0]) }}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem
@@ -172,7 +172,7 @@ function revealBoth() {
                             id="compare-after"
                             class="min-h-11 w-full"
                         >
-                            <SelectValue />
+                            <SelectValue>{{ dateText(pair[1]) }}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem

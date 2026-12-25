@@ -18,6 +18,35 @@ export function groupByMonth(
         .map(([month, items]) => ({ month, photos: items }));
 }
 
+/**
+ * The photo whose tile should take keyboard focus once `deletedId` is gone: the next tile in the grid when it is in
+ * the same month, otherwise the first remaining tile; null when no photo is left (focus goes to "Add photo").
+ */
+export function focusAfterDelete(
+    photos: ProgressPhoto[],
+    deletedId: number,
+): number | null {
+    const tiles = groupByMonth(photos).flatMap((group) => group.photos);
+    const index = tiles.findIndex((p) => p.id === deletedId);
+    const rest = tiles.filter((p) => p.id !== deletedId);
+
+    if (rest.length === 0) {
+        return null;
+    }
+
+    const next = tiles[index + 1];
+
+    if (
+        index >= 0 &&
+        next &&
+        next.takenOn.slice(0, 7) === tiles[index].takenOn.slice(0, 7)
+    ) {
+        return next.id;
+    }
+
+    return rest[0].id;
+}
+
 /** The URL of a photo's image (`version` = ProgressPhoto.version), only ever built from the image route (never a storage path). */
 export function imageUrl(
     id: number,

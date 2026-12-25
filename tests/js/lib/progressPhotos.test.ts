@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     defaultComparePair,
     defaultPose,
+    focusAfterDelete,
     groupByMonth,
     imageUrl,
     photosForPose,
@@ -108,5 +109,28 @@ describe('compare helpers', () => {
             ]),
         ).toBe('back');
         expect(defaultPose([])).toBeNull();
+    });
+});
+
+describe('focusAfterDelete', () => {
+    const list = [
+        photo(1, '2026-12-20', 'front'),
+        photo(2, '2026-12-20', 'side'),
+        photo(3, '2026-11-02', 'front'),
+    ];
+
+    it('picks the next tile of the same month', () => {
+        expect(focusAfterDelete(list, 1)).toBe(2);
+    });
+
+    it('falls back to the first tile when the month has no next one', () => {
+        expect(focusAfterDelete(list, 2)).toBe(1);
+        expect(focusAfterDelete(list, 3)).toBe(1);
+    });
+
+    it('is null when nothing is left', () => {
+        expect(
+            focusAfterDelete([photo(1, '2026-12-20', 'front')], 1),
+        ).toBeNull();
     });
 });
