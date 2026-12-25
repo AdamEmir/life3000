@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { router, useForm, usePage } from '@inertiajs/vue3';
-import { ChevronDown, Trash2 } from '@lucide/vue';
+import { Trash2 } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, nextTick, ref } from 'vue';
 import SavedFoodController from '@/actions/App/Modules/Nutrition/Http/Controllers/SavedFoodController';
 import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
+import ExtraNutrientFields from '@/components/nutrition/ExtraNutrientFields.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -36,14 +37,6 @@ const FIELDS = [
     { key: 'fat_g', label: 'Fat (g)', inputmode: 'decimal' },
 ] as const;
 
-// Blank means "not known" for these, so they sit behind a toggle and an empty field shows a dash.
-const EXTRA_FIELDS = [
-    { key: 'sugar_g', label: 'Total sugar (g)', inputmode: 'decimal' },
-    { key: 'added_sugar_g', label: 'Added sugar (g)', inputmode: 'decimal' },
-    { key: 'fibre_g', label: 'Fibre (g)', inputmode: 'decimal' },
-    { key: 'sodium_mg', label: 'Sodium (mg)', inputmode: 'numeric' },
-] as const;
-
 const MAX_LENGTH: Record<string, number> = { name: 120, serving_unit: 20 };
 
 const blank = () => ({
@@ -68,10 +61,6 @@ const addForm = ref<HTMLElement | null>(null);
 // "More nutrients" is closed by default; it opens for a food that has some, or when one of them has an error.
 const addMore = ref(false);
 const editMore = ref(false);
-const hasExtraError = (form: { errors: Record<string, string | undefined> }) =>
-    EXTRA_FIELDS.some((field) => form.errors[field.key]);
-const showAddMore = computed(() => addMore.value || hasExtraError(adding));
-const showEditMore = computed(() => editMore.value || hasExtraError(editing));
 
 const known = (value: number | null) => (value === null ? '' : String(value));
 
@@ -214,61 +203,11 @@ async function remove(food: SavedFood) {
                                 :message="editing.errors[field.key]"
                             />
                         </div>
-                        <div class="col-span-2 sm:col-span-3">
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                class="h-11 px-3"
-                                :aria-expanded="showEditMore"
-                                :aria-controls="`saved-edit-${food.id}-more`"
-                                @click="editMore = !editMore"
-                            >
-                                <ChevronDown
-                                    aria-hidden="true"
-                                    :class="{ 'rotate-180': showEditMore }"
-                                />
-                                {{ $t('More nutrients') }}
-                            </Button>
-                        </div>
-                        <div
-                            v-show="showEditMore"
-                            :id="`saved-edit-${food.id}-more`"
-                            class="col-span-2 grid grid-cols-2 gap-2 sm:col-span-3 sm:grid-cols-4"
-                        >
-                            <div
-                                v-for="field in EXTRA_FIELDS"
-                                :key="field.key"
-                                class="grid content-start gap-1"
-                            >
-                                <Label
-                                    :for="`saved-edit-${food.id}-${field.key}`"
-                                    class="text-xs"
-                                    >{{ $t(field.label) }}</Label
-                                >
-                                <Input
-                                    :id="`saved-edit-${food.id}-${field.key}`"
-                                    v-model="editing[field.key]"
-                                    :inputmode="field.inputmode"
-                                    placeholder="—"
-                                    autocomplete="off"
-                                    class="h-11"
-                                    :aria-invalid="
-                                        editing.errors[field.key]
-                                            ? 'true'
-                                            : undefined
-                                    "
-                                    :aria-describedby="
-                                        editing.errors[field.key]
-                                            ? `saved-edit-${food.id}-${field.key}-error`
-                                            : undefined
-                                    "
-                                />
-                                <InputError
-                                    :id="`saved-edit-${food.id}-${field.key}-error`"
-                                    :message="editing.errors[field.key]"
-                                />
-                            </div>
-                        </div>
+                        <ExtraNutrientFields
+                            v-model:open="editMore"
+                            :id-prefix="`saved-edit-${food.id}`"
+                            :form="editing"
+                        />
                         <FormActions class="col-span-2 sm:col-span-3">
                             <Button
                                 type="button"
@@ -369,61 +308,11 @@ async function remove(food: SavedFood) {
                             :message="adding.errors[field.key]"
                         />
                     </div>
-                    <div class="col-span-2 sm:col-span-3">
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            class="h-11 px-3"
-                            :aria-expanded="showAddMore"
-                            aria-controls="saved-add-more"
-                            @click="addMore = !addMore"
-                        >
-                            <ChevronDown
-                                aria-hidden="true"
-                                :class="{ 'rotate-180': showAddMore }"
-                            />
-                            {{ $t('More nutrients') }}
-                        </Button>
-                    </div>
-                    <div
-                        v-show="showAddMore"
-                        id="saved-add-more"
-                        class="col-span-2 grid grid-cols-2 gap-2 sm:col-span-3 sm:grid-cols-4"
-                    >
-                        <div
-                            v-for="field in EXTRA_FIELDS"
-                            :key="field.key"
-                            class="grid content-start gap-1"
-                        >
-                            <Label
-                                :for="`saved-add-${field.key}`"
-                                class="text-xs"
-                                >{{ $t(field.label) }}</Label
-                            >
-                            <Input
-                                :id="`saved-add-${field.key}`"
-                                v-model="adding[field.key]"
-                                :inputmode="field.inputmode"
-                                placeholder="—"
-                                autocomplete="off"
-                                class="h-11"
-                                :aria-invalid="
-                                    adding.errors[field.key]
-                                        ? 'true'
-                                        : undefined
-                                "
-                                :aria-describedby="
-                                    adding.errors[field.key]
-                                        ? `saved-add-${field.key}-error`
-                                        : undefined
-                                "
-                            />
-                            <InputError
-                                :id="`saved-add-${field.key}-error`"
-                                :message="adding.errors[field.key]"
-                            />
-                        </div>
-                    </div>
+                    <ExtraNutrientFields
+                        v-model:open="addMore"
+                        id-prefix="saved-add"
+                        :form="adding"
+                    />
                     <FormActions class="col-span-2 sm:col-span-3">
                         <Button
                             type="submit"

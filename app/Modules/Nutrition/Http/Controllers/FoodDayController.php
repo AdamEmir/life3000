@@ -29,7 +29,9 @@ class FoodDayController extends Controller
      *
      * Props: date, today, previousDate, nextDate (null on today), meals (breakfast to snack), estimates (AI estimates
      * still running or failed after their sheet closed, for this day), day (totals, targets,
-     * remaining, kcal percent), water (WaterDay of the shown day: glasses against the goal), loggedDates (days of the shown day's Monday-to-Sunday week with a meal), nutrientLimits (added sugar, fibre and sodium limits for the user's targets), suggestedMealType for the user's current local time and savedFoods (all of the
+     * remaining, kcal percent), water (WaterDay of the shown day: glasses against the goal), loggedDates (days of
+     * the shown day's Monday-to-Sunday week with a meal), nutrientLimits (added sugar, fibre and sodium limits for
+     * the user's targets), suggestedMealType for the user's current local time and savedFoods (all of the
      * user's, by name) and aiAvailable (whether an AI provider is configured). usualMeals (up to 4 per meal type
      * from the last 30 days) and foodHistory (the 200 most recently used distinct foods) are deferred, in the
      * "history" group, so they load in one reload after the page paints.

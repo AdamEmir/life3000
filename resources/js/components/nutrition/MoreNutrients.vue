@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import { trans } from 'laravel-vue-i18n';
 import { ChevronDown, CircleAlert, CircleCheck } from '@lucide/vue';
 import { computed, ref, useId } from 'vue';
 import { formatNutrient, nutrientRows } from '@/lib/nutrition';

@@ -19,9 +19,12 @@ class WaterDiary
     public function forDay(User $user, CarbonImmutable $day): WaterDay
     {
         $date = $day->toDateString();
-        $glasses = $user->waterLogs()->whereDate('drunk_on', $date)->count();
-        $ml = (int) $user->waterLogs()->whereDate('drunk_on', $date)->sum('ml');
+        $totals = $user->waterLogs()
+            ->whereDate('drunk_on', $date)
+            ->toBase()
+            ->selectRaw('count(*) as glasses, coalesce(sum(ml), 0) as ml')
+            ->first();
 
-        return new WaterDay($date, $glasses, $ml, $this->goal->for($user));
+        return new WaterDay($date, (int) $totals->glasses, (int) $totals->ml, $this->goal->for($user));
     }
 }

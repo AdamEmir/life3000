@@ -13,7 +13,7 @@ class LoggingStreak
 {
     /**
      * Days in a row with a meal, ending today, or yesterday while today is still open. Zero after two empty days.
-     * One query: the distinct meal dates up to today, newest first, read lazily and stopped at the first gap.
+     * One query: the distinct meal dates up to today, newest first; the loop stops counting at the first gap.
      */
     public function current(User $user): int
     {

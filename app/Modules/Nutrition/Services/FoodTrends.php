@@ -32,7 +32,8 @@ class FoodTrends
         $days = [];
         for ($day = $from; $day->lessThanOrEqualTo($to); $day = $day->addDay()) {
             $date = $day->toDateString();
-            $days[] = new TrendDay($date, ($totals[$date] ?? null)?->kcal, ($totals[$date] ?? null)?->proteinG);
+            $eaten = $totals[$date] ?? null;
+            $days[] = new TrendDay($date, $eaten?->kcal, $eaten?->proteinG);
         }
 
         $logged = array_values($totals);

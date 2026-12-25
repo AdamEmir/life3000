@@ -35,6 +35,9 @@ const sentence = computed(() => {
     return reached.value ? `${count}. ${trans('Goal reached')}` : count;
 });
 
+const couldNotSave = () =>
+    trans('Could not save. Check your connection and try again.');
+
 // Not async: false. Inertia 3 makes optimistic visits async, so quick taps queue instead of cancelling each other.
 // The guard covers an Undo tapped after leaving the page, when the page has no water prop.
 const options = (delta: 1 | -1) => ({
@@ -46,15 +49,10 @@ const options = (delta: 1 | -1) => ({
         return water ? { water: waterAfter(water, delta) } : undefined;
     },
     onNetworkError: () => {
-        toast.error(
-            trans('Could not save. Check your connection and try again.'),
-        );
+        toast.error(couldNotSave());
     },
     onError: (errors: Record<string, string>) => {
-        toast.error(
-            errors.date ??
-                trans('Could not save. Check your connection and try again.'),
-        );
+        toast.error(errors.date ?? couldNotSave());
     },
 });
 

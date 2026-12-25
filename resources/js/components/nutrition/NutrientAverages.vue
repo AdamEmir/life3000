@@ -77,29 +77,26 @@ const amount = (unit: 'g' | 'mg', value: number) =>
                         class="size-4 shrink-0"
                     />{{ $t(row.status ?? '') }}
                 </p>
+                <p class="mt-1 text-sm text-muted-foreground">
+                    {{
+                        $t('Known on :known of :count logged days', {
+                            known: String(row.knownDays),
+                            count: String(loggedDays),
+                        })
+                    }}
+                </p>
+                <p
+                    v-if="row.key === 'sodium'"
+                    class="mt-1 text-sm text-muted-foreground"
+                >
+                    {{
+                        $t('Days over the sodium limit: :over of :count', {
+                            over: String(averages.sodiumDaysOver),
+                            count: String(averages.sodiumDays),
+                        })
+                    }}
+                </p>
             </template>
-            <p
-                v-if="row.value !== null"
-                class="mt-1 text-sm text-muted-foreground"
-            >
-                {{
-                    $t('Known on :known of :count logged days', {
-                        known: String(row.knownDays),
-                        count: String(loggedDays),
-                    })
-                }}
-            </p>
-            <p
-                v-if="row.key === 'sodium' && row.value !== null"
-                class="mt-1 text-sm text-muted-foreground"
-            >
-                {{
-                    $t('Days over the sodium limit: :over of :count', {
-                        over: String(averages.sodiumDaysOver),
-                        count: String(averages.sodiumDays),
-                    })
-                }}
-            </p>
         </li>
     </ul>
 </template>

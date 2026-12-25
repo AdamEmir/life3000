@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 import { index as foodIndex } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodDayController';
 import { index } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodTrendsController';
@@ -43,6 +44,13 @@ const proteinPoints = computed(() =>
 );
 
 const showCharts = computed(() => props.trends.loggedDays >= MIN_CHART_DAYS);
+
+// Fewer logged days than a chart needs: the average so far in words.
+const statLine = (value: string, unit: string) =>
+    trans(
+        'Log food on a few more days to see a chart. So far: :value :unit a day on average over :count days.',
+        { value, unit, count: String(props.trends.loggedDays) },
+    );
 </script>
 
 <template>
@@ -103,16 +111,9 @@ const showCharts = computed(() => props.trends.loggedDays >= MIN_CHART_DAYS);
                     />
                     <p v-else class="text-muted-foreground">
                         {{
-                            $t(
-                                'Log food on a few more days to see a chart. So far: :value :unit a day on average over :count days.',
-                                {
-                                    value: formatKcal(
-                                        trends.averages.kcal ?? 0,
-                                        locale,
-                                    ),
-                                    unit: 'kcal',
-                                    count: String(trends.loggedDays),
-                                },
+                            statLine(
+                                formatKcal(trends.averages.kcal ?? 0, locale),
+                                'kcal',
                             )
                         }}
                     </p>
@@ -134,16 +135,12 @@ const showCharts = computed(() => props.trends.loggedDays >= MIN_CHART_DAYS);
                     />
                     <p v-else class="text-muted-foreground">
                         {{
-                            $t(
-                                'Log food on a few more days to see a chart. So far: :value :unit a day on average over :count days.',
-                                {
-                                    value: formatGrams(
-                                        trends.averages.proteinG ?? 0,
-                                        locale,
-                                    ),
-                                    unit: 'g',
-                                    count: String(trends.loggedDays),
-                                },
+                            statLine(
+                                formatGrams(
+                                    trends.averages.proteinG ?? 0,
+                                    locale,
+                                ),
+                                'g',
                             )
                         }}
                     </p>
