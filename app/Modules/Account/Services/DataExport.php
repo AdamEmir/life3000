@@ -174,9 +174,10 @@ class DataExport
     {
         $rows = $this->orderedCars($user)->map(fn ($v) => [
             $v->id, $v->name, $v->make, $v->model, $v->year, $v->plate,
+            $v->road_tax_expires_on?->toDateString(),
         ]);
 
-        return CsvWriter::write(['id', 'name', 'make', 'model', 'year', 'plate'], $rows);
+        return CsvWriter::write(['id', 'name', 'make', 'model', 'year', 'plate', 'road_tax_expires_on'], $rows);
     }
 
     private function odometer(User $user): string

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Vehicles\Http\Requests;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -42,6 +43,23 @@ class UpdateVehicleRequest extends FormRequest
             'model' => ['nullable', 'string', 'max:40'],
             'year' => ['nullable', 'integer', 'between:1950,'.($this->user()->today()->year + 1)],
             'plate' => ['nullable', 'string', 'max:15'],
+            'road_tax_expires_on' => ['nullable', ...self::roadTaxDateRules($this->user())],
+        ];
+    }
+
+    /**
+     * A road tax date is Y-m-d within two years either side of the user's today.
+     *
+     * @return list<string>
+     */
+    public static function roadTaxDateRules(User $user): array
+    {
+        $today = $user->today();
+
+        return [
+            'date_format:Y-m-d',
+            'after_or_equal:'.$today->subYears(2)->toDateString(),
+            'before_or_equal:'.$today->addYears(2)->toDateString(),
         ];
     }
 }

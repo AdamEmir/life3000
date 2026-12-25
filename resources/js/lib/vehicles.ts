@@ -1,6 +1,6 @@
 import { trans, transChoice } from 'laravel-vue-i18n';
 import { formatDate, formatKm } from '@/lib/format';
-import type { UpcomingService } from '@/types/vehicles';
+import type { RoadTax, UpcomingService } from '@/types/vehicles';
 
 /**
  * One line saying when a service is due, in the user's language:
@@ -92,4 +92,39 @@ export function intervalText(service: UpcomingService, locale: string): string {
               months,
           )
         : '';
+}
+
+/** The renewal date suggested after a road tax renewal: the same day next year (29 Feb becomes 28 Feb). */
+export function renewalDate(ymd: string): string {
+    const [year, month, day] = ymd.split('-').map(Number);
+    const leapDay = month === 2 && day === 29;
+
+    return [
+        String(year + 1).padStart(4, '0'),
+        String(month).padStart(2, '0'),
+        String(leapDay ? 28 : day).padStart(2, '0'),
+    ].join('-');
+}
+
+/** The road tax badge text, never colour alone: "Road tax expires in 12 days", "Road tax expired", and so on. */
+export function roadTaxText(roadTax: RoadTax): string {
+    if (roadTax.status === 'expired') {
+        return trans('Road tax expired');
+    }
+
+    if (roadTax.status === 'expiring_soon' && roadTax.daysLeft !== null) {
+        if (roadTax.daysLeft === 0) {
+            return trans('Road tax expires today');
+        }
+
+        if (roadTax.daysLeft === 1) {
+            return trans('Road tax expires tomorrow');
+        }
+
+        return trans('Road tax expires in :days days', {
+            days: String(roadTax.daysLeft),
+        });
+    }
+
+    return trans('Road tax valid');
 }

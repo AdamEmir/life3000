@@ -24,6 +24,18 @@ export type UpcomingService = {
     dueBy: 'km' | 'date' | null;
 };
 
+/** Where a car's road tax stands (App\Modules\Vehicles\Enums\RoadTaxStatus). */
+export type RoadTaxStatus = 'not_set' | 'valid' | 'expiring_soon' | 'expired';
+
+/** As serialised by App\Modules\Vehicles\Data\RoadTaxData. */
+export type RoadTax = {
+    /** Y-m-d. */
+    expiresOn: string | null;
+    status: RoadTaxStatus;
+    /** Whole days from the user's today; negative when expired. */
+    daysLeft: number | null;
+};
+
 /** As serialised by App\Modules\Vehicles\Data\VehicleData. */
 export type Vehicle = {
     id: number;
@@ -36,6 +48,7 @@ export type Vehicle = {
     kmPerDay: number | null;
     status: ServiceStatus;
     next: UpcomingService | null;
+    roadTax: RoadTax;
 };
 
 /** As serialised by App\Modules\Vehicles\Data\OdometerReadingData. */

@@ -712,5 +712,20 @@
     "Quiet hours can be at most 20 hours, so reminders still have time to reach you.": "Quiet hours can be at most 20 hours, so reminders still have time to reach you.",
     "Choose a start time.": "Choose a start time.",
     "Choose an end time.": "Choose an end time.",
-    "Choose a valid time.": "Choose a valid time."
+    "Choose a valid time.": "Choose a valid time.",
+    "Road tax": "Road tax",
+    "Road tax valid": "Road tax valid",
+    "Road tax expires in :days days": "Road tax expires in :days days",
+    "Road tax expires tomorrow": "Road tax expires tomorrow",
+    "Road tax expires today": "Road tax expires today",
+    "Road tax expired": "Road tax expired",
+    "Road tax expires on": "Road tax expires on",
+    "Road tax date": "Road tax date",
+    "Road tax date saved.": "Road tax date saved.",
+    "Renewed": "Renewed",
+    "Add date": "Add date",
+    "Add your road tax expiry date to get reminders.": "Add your road tax expiry date to get reminders.",
+    "Renewed already? Update the date.": "Renewed already? Update the date.",
+    "Enter the date your road tax runs out. You can change it any time.": "Enter the date your road tax runs out. You can change it any time.",
+    "We'll remind you 30 and 7 days before, on the day, and once after.": "We'll remind you 30 and 7 days before, on the day, and once after."
 }

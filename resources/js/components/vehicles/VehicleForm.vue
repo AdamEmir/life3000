@@ -23,12 +23,13 @@ const form = useForm({
     model: props.vehicle?.model ?? '',
     year: props.vehicle?.year ? String(props.vehicle.year) : '',
     plate: props.vehicle?.plate ?? '',
+    road_tax_expires_on: props.vehicle?.roadTax.expiresOn ?? '',
 });
 
 const showMore = ref(Boolean(props.vehicle));
 const save = useSaveState();
 const root = ref<HTMLElement | null>(null);
-const moreFields = ['make', 'model', 'year', 'plate'];
+const moreFields = ['make', 'model', 'year', 'plate', 'road_tax_expires_on'];
 
 function submit() {
     const options = {
@@ -192,6 +193,39 @@ function submit() {
                 <InputError
                     :id="`${idPrefix}-plate-error`"
                     :message="form.errors.plate"
+                />
+            </div>
+            <div class="grid gap-2 sm:col-span-2">
+                <Label :for="`${idPrefix}-road-tax`">{{
+                    $t('Road tax expires on')
+                }}</Label>
+                <Input
+                    :id="`${idPrefix}-road-tax`"
+                    v-model="form.road_tax_expires_on"
+                    type="date"
+                    class="h-11"
+                    :aria-invalid="
+                        form.errors.road_tax_expires_on ? 'true' : undefined
+                    "
+                    :aria-describedby="
+                        form.errors.road_tax_expires_on
+                            ? `${idPrefix}-road-tax-error ${idPrefix}-road-tax-help`
+                            : `${idPrefix}-road-tax-help`
+                    "
+                />
+                <p
+                    :id="`${idPrefix}-road-tax-help`"
+                    class="text-sm text-muted-foreground"
+                >
+                    {{
+                        $t(
+                            "We'll remind you 30 and 7 days before, on the day, and once after.",
+                        )
+                    }}
+                </p>
+                <InputError
+                    :id="`${idPrefix}-road-tax-error`"
+                    :message="form.errors.road_tax_expires_on"
                 />
             </div>
         </div>

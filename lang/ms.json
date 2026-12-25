@@ -712,5 +712,20 @@
     "Quiet hours can be at most 20 hours, so reminders still have time to reach you.": "Waktu senyap paling lama 20 jam, supaya peringatan masih sempat sampai kepada anda.",
     "Choose a start time.": "Pilih masa mula.",
     "Choose an end time.": "Pilih masa tamat.",
-    "Choose a valid time.": "Pilih masa yang sah."
+    "Choose a valid time.": "Pilih masa yang sah.",
+    "Road tax": "Cukai jalan",
+    "Road tax valid": "Cukai jalan sah",
+    "Road tax expires in :days days": "Cukai jalan tamat dalam :days hari",
+    "Road tax expires tomorrow": "Cukai jalan tamat esok",
+    "Road tax expires today": "Cukai jalan tamat hari ini",
+    "Road tax expired": "Cukai jalan telah tamat",
+    "Road tax expires on": "Cukai jalan tamat pada",
+    "Road tax date": "Tarikh cukai jalan",
+    "Road tax date saved.": "Tarikh cukai jalan disimpan.",
+    "Renewed": "Telah diperbaharui",
+    "Add date": "Tambah tarikh",
+    "Add your road tax expiry date to get reminders.": "Tambah tarikh tamat cukai jalan anda untuk mendapat peringatan.",
+    "Renewed already? Update the date.": "Sudah diperbaharui? Kemas kini tarikhnya.",
+    "Enter the date your road tax runs out. You can change it any time.": "Masukkan tarikh cukai jalan anda tamat. Anda boleh mengubahnya pada bila-bila masa.",
+    "We'll remind you 30 and 7 days before, on the day, and once after.": "Kami akan mengingatkan anda 30 dan 7 hari sebelum, pada hari itu, dan sekali selepas itu."
 }

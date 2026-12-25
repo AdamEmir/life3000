@@ -2,6 +2,7 @@
 
 use App\Modules\Vehicles\Http\Controllers\OdometerReadingController;
 use App\Modules\Vehicles\Http\Controllers\ReceiptScanController;
+use App\Modules\Vehicles\Http\Controllers\RoadTaxController;
 use App\Modules\Vehicles\Http\Controllers\ServiceReceiptController;
 use App\Modules\Vehicles\Http\Controllers\ServiceRecordController;
 use App\Modules\Vehicles\Http\Controllers\ServiceTypeController;
@@ -16,6 +17,8 @@ Route::middleware(['web', 'auth', 'verified'])->group(function () {
         Route::get('{vehicle}', [VehicleController::class, 'show'])->name('show')->whereNumber('vehicle');
         Route::put('{vehicle}', [VehicleController::class, 'update'])->name('update')->whereNumber('vehicle');
         Route::delete('{vehicle}', [VehicleController::class, 'destroy'])->name('destroy')->whereNumber('vehicle');
+
+        Route::put('{vehicle}/road-tax', [RoadTaxController::class, 'update'])->name('road-tax.update')->whereNumber('vehicle');
 
         Route::post('{vehicle}/odometer', [OdometerReadingController::class, 'store'])->name('odometer.store')->whereNumber('vehicle');
         Route::delete('{vehicle}/odometer/{reading}', [OdometerReadingController::class, 'destroy'])->name('odometer.destroy')
