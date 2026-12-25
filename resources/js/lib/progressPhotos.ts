@@ -33,3 +33,42 @@ export const POSE_LABELS: Record<PhotoPose, string> = {
     side: 'Side',
     back: 'Back (pose)',
 };
+
+/** The photos of one pose, oldest first (ties by id). */
+export function photosForPose(
+    photos: ProgressPhoto[],
+    pose: PhotoPose,
+): ProgressPhoto[] {
+    return photos
+        .filter((photo) => photo.pose === pose)
+        .sort((a, b) => a.takenOn.localeCompare(b.takenOn) || a.id - b.id);
+}
+
+/** The oldest and newest photo of a pose, or null with fewer than two. */
+export function defaultComparePair(
+    photos: ProgressPhoto[],
+    pose: PhotoPose,
+): [ProgressPhoto, ProgressPhoto] | null {
+    const list = photosForPose(photos, pose);
+
+    return list.length < 2 ? null : [list[0], list[list.length - 1]];
+}
+
+/**
+ * The pair to show for a pose: the chosen `beforeId` / `afterId` while both still exist in that pose and differ,
+ * otherwise (nothing chosen, or a photo was deleted or retaken into another pose) the default pair.
+ */
+export function resolveComparePair(
+    photos: ProgressPhoto[],
+    pose: PhotoPose,
+    beforeId: number | null,
+    afterId: number | null,
+): [ProgressPhoto, ProgressPhoto] | null {
+    const list = photosForPose(photos, pose);
+    const before = list.find((photo) => photo.id === beforeId);
+    const after = list.find((photo) => photo.id === afterId);
+
+    return before && after && before.id !== after.id
+        ? [before, after]
+        : defaultComparePair(photos, pose);
+}

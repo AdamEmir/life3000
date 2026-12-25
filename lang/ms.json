@@ -860,5 +860,13 @@
     "This photo is too large. Try a smaller one.": "Gambar ini terlalu besar. Cuba yang lebih kecil.",
     "{1} :count photo|[2,*] :count photos": "{1} :count gambar|[2,*] :count gambar",
     "Back (pose)": "Belakang",
-    "Tap to show :pose photo, :date": "Ketik untuk tunjuk gambar :pose, :date"
+    "Tap to show :pose photo, :date": "Ketik untuk tunjuk gambar :pose, :date",
+    "Compare": "Banding",
+    "Before": "Sebelum",
+    "After": "Selepas",
+    "Tap to show both": "Ketik untuk tunjuk kedua-duanya",
+    "No weight within 3 days": "Tiada berat dalam 3 hari",
+    "Waist :cm cm": "Pinggang :cm cm",
+    "Add another :pose photo on a later day to compare.": "Tambah satu lagi gambar :pose pada hari lain untuk dibandingkan.",
+    ":weight kg": ":weight kg"
 }

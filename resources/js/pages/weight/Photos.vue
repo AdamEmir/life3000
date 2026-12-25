@@ -16,6 +16,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import BodyTabs from '@/components/weight/BodyTabs.vue';
 import DeleteAllPhotosDialog from '@/components/weight/DeleteAllPhotosDialog.vue';
+import PhotoCompare from '@/components/weight/PhotoCompare.vue';
 import ProgressPhotoGrid from '@/components/weight/ProgressPhotoGrid.vue';
 import ProgressPhotoUpload from '@/components/weight/ProgressPhotoUpload.vue';
 import ProgressPhotoViewer from '@/components/weight/ProgressPhotoViewer.vue';
@@ -176,8 +177,17 @@ onBeforeUnmount(() => {
             }}
         </p>
 
+        <PhotoCompare
+            v-if="photos.length > 0"
+            :photos="photos"
+            :hidden="hide"
+            :revealed="revealed"
+            @reveal="reveal.reveal"
+            @open="viewing = $event"
+        />
+
         <ProgressPhotoGrid
-            v-else
+            v-if="photos.length > 0"
             :photos="photos"
             :hidden="hide"
             :revealed="revealed"
