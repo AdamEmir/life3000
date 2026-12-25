@@ -8,6 +8,16 @@ for how releases are made.
 
 ### Added
 
+- Body measurements: Body → Measurements logs waist, hip, chest, arm, neck and thigh in cm (one row a day; a second
+  save on the same day merges), with a chart per site, a history you can edit or delete and a "How to measure" guide.
+- Waist-to-height ratio: the latest waist divided by your height, with a neutral band label and a note that it is a
+  screening marker, not a diagnosis.
+- Progress photos: Body → Photos stores front, side and back photos privately (re-encoded without location data,
+  encrypted with `APP_KEY`, never sent to AI or included in the export). They stay hidden until tapped and hide again
+  after a minute of inactivity or when you leave the page. A retake for the same day and pose replaces the photo.
+  Deleting the account removes the photos. Keep `APP_KEY` backed up (and a rotated key in `APP_PREVIOUS_KEYS`).
+- Compare: put two photos of the same pose side by side (the older one is "Before") with the weight and waist from
+  those days.
 - Water: log water by the glass (250 ml, up to 40 a day) on Today and the Food page, with Undo (a 6-second toast)
   instead of a confirm. The daily goal is 35 ml per kg of your latest weight (1.5 to 4 L, in whole glasses; 2 L without a
   weight) or your own in Body & targets; water is in the data export (`water.csv`).
@@ -43,6 +53,10 @@ for how releases are made.
 
 ### Changed
 
+- The nav item "Weight" is now "Body" (Weight, Measurements and Photos tabs); it still opens `/weight`.
+- Measurements are in the data export (`body-measurements.csv`, eleven spreadsheets in all) and in the weekly insight
+  (numbers and the waist-to-height ratio only).
+- The CI workflow installs the `gd` and `exif` PHP extensions that photo handling needs.
 - Today: the Food card lists your first two meals and "+ N more", with the water row under it. The data export is
   ten spreadsheets: `water.csv` is new, and `my-foods.csv` and `body-profile.csv` gain the new nutrient and water
   goal columns.

@@ -95,7 +95,10 @@ describe('compare helpers', () => {
     it('picks the first pose with two photos, else the first with any', () => {
         expect(defaultPose(photos)).toBe('front');
         expect(
-            defaultPose([photo(1, '2026-12-03', 'side'), photo(2, '2026-12-03', 'back')]),
+            defaultPose([
+                photo(1, '2026-12-03', 'side'),
+                photo(2, '2026-12-03', 'back'),
+            ]),
         ).toBe('side');
         expect(
             defaultPose([

@@ -13,6 +13,7 @@ privacy decides every detail of that part.
 ## Adam's decisions (2026-12-25, binding)
 
 > ## Body (body-batch-draft.md)
+>
 > - Weight page gets tabs (Weight / Measurements / Photos); nav item renamed "Body".
 > - Waist, hip, chest, arm up front; neck and thigh behind "More sites"; waist-to-height ratio marker.
 > - Photos blurred until tapped (default on, can turn off); never to AI; never cached.
@@ -34,16 +35,17 @@ privacy decides every detail of that part.
 
 - One row per user per day (`body_measurements`), like weight. Six sites in cm, one decimal, decimal comma accepted:
 
-  | Site  | Range (cm) | Shown          |
-  |-------|------------|----------------|
-  | Waist | 40–200     | always         |
-  | Hip   | 50–200     | always         |
-  | Chest | 50–200     | always         |
-  | Arm   | 15–70      | always         |
-  | Neck  | 20–70      | "More sites"   |
-  | Thigh | 25–100     | "More sites"   |
+    | Site  | Range (cm) | Shown        |
+    | ----- | ---------- | ------------ |
+    | Waist | 40–200     | always       |
+    | Hip   | 50–200     | always       |
+    | Chest | 50–200     | always       |
+    | Arm   | 15–70      | always       |
+    | Neck  | 20–70      | "More sites" |
+    | Thigh | 25–100     | "More sites" |
 
-  "More sites" also holds the date (today by default, never in the future) and a note (max 255).
+    "More sites" also holds the date (today by default, never in the future) and a note (max 255).
+
 - At least one site per save: "Enter at least one measurement." (on the waist field).
 - **Same-day save merges**: only the sites sent overwrite; blank sites keep that day's earlier value (waist in the
   morning, hip later). Clearing a value is done in the edit sheet, which saves the row as shown.
@@ -54,25 +56,26 @@ privacy decides every detail of that part.
 - **Waist-to-height ratio** = latest waist ÷ body profile `height_cm`, shown with 2 decimals. The band is read from
   the shown (rounded) value, so 0.50 is never labelled "Healthy range". Bands (NICE 2022 guideline wording):
 
-  | Ratio       | Label                  |
-  |-------------|------------------------|
-  | under 0.40  | Below the usual range  |
-  | 0.40–0.49   | Healthy range          |
-  | 0.50–0.59   | Increased risk         |
-  | 0.60 and up | High risk              |
+    | Ratio       | Label                 |
+    | ----------- | --------------------- |
+    | under 0.40  | Below the usual range |
+    | 0.40–0.49   | Healthy range         |
+    | 0.50–0.59   | Increased risk        |
+    | 0.60 and up | High risk             |
 
-  Under it: "A screening marker, not a diagnosis. Aim to keep your waist under half your height." No height:
-  "Add your height in Body & targets to see your waist-to-height ratio." (link to `profile.body.edit`). No waist yet:
-  "Log your waist to see your waist-to-height ratio." Asian waist cut-offs (90/80 cm) are not shown.
+    Under it: "A screening marker, not a diagnosis. Aim to keep your waist under half your height." No height:
+    "Add your height in Body & targets to see your waist-to-height ratio." (link to `profile.body.edit`). No waist yet:
+    "Log your waist to see your waist-to-height ratio." Asian waist cut-offs (90/80 cm) are not shown.
+
 - **How to measure** (a disclosure under the form):
-  - General: same time of day, before eating, standing relaxed, tape snug but not pressing the skin, same side
-    each time.
-  - Waist: halfway between your lowest rib and the top of your hip bone, after a normal breath out.
-  - Hip: around the widest part of your buttocks, feet together.
-  - Chest: around the fullest part, under the armpits, arms relaxed.
-  - Arm: upper arm, halfway between shoulder and elbow, arm hanging relaxed.
-  - Neck: just below the Adam's apple, tape level.
-  - Thigh: around the widest part of one thigh, always the same side.
+    - General: same time of day, before eating, standing relaxed, tape snug but not pressing the skin, same side
+      each time.
+    - Waist: halfway between your lowest rib and the top of your hip bone, after a normal breath out.
+    - Hip: around the widest part of your buttocks, feet together.
+    - Chest: around the fullest part, under the armpits, arms relaxed.
+    - Arm: upper arm, halfway between shoulder and elbow, arm hanging relaxed.
+    - Neck: just below the Adam's apple, tape level.
+    - Thigh: around the widest part of one thigh, always the same side.
 - History (30 a page): date and the sites logged, edit in a Sheet, delete with a SweetAlert2 confirm ("Delete the
   measurements from 3 Dec 2026?", "Delete" / "Keep").
 - Empty state: "No measurements yet. Add your waist to see progress the scale can't show."
@@ -115,19 +118,19 @@ privacy decides every detail of that part.
 
 ## Privacy of progress photos (top concern)
 
-| Threat                             | Rule                                                                                         |
-|------------------------------------|----------------------------------------------------------------------------------------------|
-| Someone else's photo URL           | Served only by `GET /weight/photos/{id}/image?size=thumb\|full` behind `auth` + `verified`; looked up with `$user->progressPhotos()->findOrFail()`, so another user's id (or a missing one) is a 404, never 403. No public disk, no `Storage::url`, no signed or temporary URLs, no download button. |
-| Paths leaking                      | Props carry `id, takenOn, pose, width, height, weightKg, waistCm` only; `path` and `thumb_path` are `$hidden` on the model. File names are UUIDs (no date, no pose). |
-| Caching (browser, SW, proxies)     | Image responses: `Cache-Control: private, no-store, max-age=0`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'`, `Cross-Origin-Resource-Policy: same-origin`, `Content-Disposition: inline`. The service worker keeps caching only `/build/assets/` and `/icons/`; a comment and a test stop `/weight/photos` ever joining. |
-| EXIF / GPS                         | Stripped twice: the browser re-encodes (`prepareUpload` purpose `progress`: long side 1,600 px, quality 0.85), and the server decodes and re-encodes every upload with GD (turned upright from the EXIF orientation first; long side 1,600 px, quality 85, plus a 400 px thumbnail at 80). A direct POST with GPS EXIF stores none. |
-| Fake or hostile files              | `mimetypes:image/jpeg,image/png,image/webp`, max 5 MB, each side 300–4,096 px (read from the header before decoding, so a decompression bomb is refused, not decoded); a file GD cannot decode → 422 "This photo could not be read. Try another one." |
-| Backups and disk copies            | Files are encrypted at rest with Laravel's encrypter (`Crypt::encryptString` on the JPEG bytes) and decrypted when served; backups hold ciphertext only. `APP_PREVIOUS_KEYS` keeps old photos readable after a key rotation; losing `APP_KEY` loses the photos (keep it in the password manager). |
-| Storage location                   | Always the private `local` disk (`storage/app/private`), folder `users/{id}/progress/`, independent of `LLM_PHOTO_DISK`. |
-| AI                                 | Never. No LLM task, no `PhotoStore::dataUrl`, not in `InsightContext` or chat. An arch test forbids `ProgressPhoto` and `ProgressPhotoStore` in the Llm, Insights, Admin and Account modules. Admin shows no photo counts. |
-| Shoulder surfing / shared phone    | Hide until tapped (default on); re-hide on page hide and idle; the app-switcher snapshot caveat is told in the helper text. |
-| Deletion                           | One photo: the model's `deleted` hook removes both files. All photos: password-confirmed. Account delete: rows go by FK cascade and a `User::deleted` hook removes `users/{id}/progress/`. A failed save removes the files it just wrote. |
-| Export                             | Measurements yes, photos no. |
+| Threat                          | Rule                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Someone else's photo URL        | Served only by `GET /weight/photos/{id}/image?size=thumb\|full` behind `auth` + `verified`; looked up with `$user->progressPhotos()->findOrFail()`, so another user's id (or a missing one) is a 404, never 403. No public disk, no `Storage::url`, no signed or temporary URLs, no download button.                                                         |
+| Paths leaking                   | Props carry `id, takenOn, pose, width, height, weightKg, waistCm` only; `path` and `thumb_path` are `$hidden` on the model. File names are UUIDs (no date, no pose).                                                                                                                                                                                         |
+| Caching (browser, SW, proxies)  | Image responses: `Cache-Control: private, no-store, max-age=0`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'`, `Cross-Origin-Resource-Policy: same-origin`, `Content-Disposition: inline`. The service worker keeps caching only `/build/assets/` and `/icons/`; a comment and a test stop `/weight/photos` ever joining. |
+| EXIF / GPS                      | Stripped twice: the browser re-encodes (`prepareUpload` purpose `progress`: long side 1,600 px, quality 0.85), and the server decodes and re-encodes every upload with GD (turned upright from the EXIF orientation first; long side 1,600 px, quality 85, plus a 400 px thumbnail at 80). A direct POST with GPS EXIF stores none.                          |
+| Fake or hostile files           | `mimetypes:image/jpeg,image/png,image/webp`, max 5 MB, each side 300–4,096 px (read from the header before decoding, so a decompression bomb is refused, not decoded); a file GD cannot decode → 422 "This photo could not be read. Try another one."                                                                                                        |
+| Backups and disk copies         | Files are encrypted at rest with Laravel's encrypter (`Crypt::encryptString` on the JPEG bytes) and decrypted when served; backups hold ciphertext only. `APP_PREVIOUS_KEYS` keeps old photos readable after a key rotation; losing `APP_KEY` loses the photos (keep it in the password manager).                                                            |
+| Storage location                | Always the private `local` disk (`storage/app/private`), folder `users/{id}/progress/`, independent of `LLM_PHOTO_DISK`.                                                                                                                                                                                                                                     |
+| AI                              | Never. No LLM task, no `PhotoStore::dataUrl`, not in `InsightContext` or chat. An arch test forbids `ProgressPhoto` and `ProgressPhotoStore` in the Llm, Insights, Admin and Account modules. Admin shows no photo counts.                                                                                                                                   |
+| Shoulder surfing / shared phone | Hide until tapped (default on); re-hide on page hide and idle; the app-switcher snapshot caveat is told in the helper text.                                                                                                                                                                                                                                  |
+| Deletion                        | One photo: the model's `deleted` hook removes both files. All photos: password-confirmed. Account delete: rows go by FK cascade and a `User::deleted` hook removes `users/{id}/progress/`. A failed save removes the files it just wrote.                                                                                                                    |
+| Export                          | Measurements yes, photos no.                                                                                                                                                                                                                                                                                                                                 |
 
 ## Non-goals
 

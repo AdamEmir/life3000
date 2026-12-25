@@ -74,8 +74,14 @@ Related: [Reminders](reminders.md) · [Nutrition](nutrition.md) · [Weight](weig
 ## What the model sees
 
 - **Weekly summary** (`InsightContext::forWeek`): the targets, each day of the week with kcal and macros against the
-  target and whether food was logged, the previous 4 weeks' averages, weight entries and changes, and each car's
-  next due service.
+  target and whether food was logged, the previous 4 weeks' averages, weight entries and changes, body measurements,
+  and each car's next due service.
+- **Measurements** (`measurements`): for each site with a value in the 35 days up to the week's end (`to - 34 ... to`,
+  read in one query), `latest_cm` (newest value) and `change_over_4_weeks_cm` (latest minus the newest value dated on
+  or before `to - 28 days`, 1 decimal, `null` without one); plus `waist_to_height` (latest waist / profile height,
+  2 decimals, `null` without either). Numbers only: no notes, no risk-band words and never photos. The prompt files
+  measurements under the weight area and says to describe them only as numbers and trends, never as a diagnosis.
+  They do not count as a logged day for the 3-day minimum, and the chat summary does not include them.
 - **Chat summary** (`InsightContext::forChat`): the last 30 days of food totals, weekly average weights over 12
   weeks, and the cars.
 - **Never** meal or food names, notes, photos or raw rows; car names are cut short.

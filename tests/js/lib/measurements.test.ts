@@ -21,7 +21,14 @@ describe('cmChange', () => {
 
 describe('sites', () => {
     it('lists the sites in table order', () => {
-        expect(SITES).toEqual(['waist', 'hip', 'chest', 'arm', 'neck', 'thigh']);
+        expect(SITES).toEqual([
+            'waist',
+            'hip',
+            'chest',
+            'arm',
+            'neck',
+            'thigh',
+        ]);
         expect(PRIMARY_SITES).toEqual(['waist', 'hip', 'chest', 'arm']);
     });
 });

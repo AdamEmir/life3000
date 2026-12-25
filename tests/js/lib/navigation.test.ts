@@ -16,6 +16,8 @@ describe('isSectionActive', () => {
 
     it('ignores query strings and uses the first segment of the href', () => {
         expect(isSectionActive('/weight?range=1y', '/weight?x=1')).toBe(true);
-        expect(isSectionActive('/settings/password', '/settings/profile')).toBe(true);
+        expect(isSectionActive('/settings/password', '/settings/profile')).toBe(
+            true,
+        );
     });
 });
