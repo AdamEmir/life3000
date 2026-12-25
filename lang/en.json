@@ -757,5 +757,9 @@
     ":count of :goal glasses": ":count of :goal glasses",
     "You can log up to :count glasses a day.": "You can log up to :count glasses a day.",
     "Daily water (ml)": "Daily water (ml)",
-    "Leave blank to use 35 ml per kg of your latest weight.": "Leave blank to use 35 ml per kg of your latest weight."
+    "Leave blank to use 35 ml per kg of your latest weight.": "Leave blank to use 35 ml per kg of your latest weight.",
+    "Water reminder": "Water reminder",
+    "An afternoon nudge to drink water, only when you're under half your daily goal.": "An afternoon nudge to drink water, only when you're under half your daily goal.",
+    "Time for some water": "Time for some water",
+    "You're behind on water today — have a glass.": "You're behind on water today — have a glass."
 }

@@ -4,6 +4,7 @@ use App\Modules\Insights\Reminders\WeeklyInsightReady;
 use App\Modules\Nutrition\Reminders\MealLogNudge;
 use App\Modules\Vehicles\Reminders\RoadTaxReminders;
 use App\Modules\Vehicles\Reminders\ServiceDueReminders;
+use App\Modules\Water\Reminders\WaterNudge;
 use App\Modules\Weight\Reminders\WeighInNudge;
 
 return [
@@ -16,6 +17,7 @@ return [
         RoadTaxReminders::class,
         WeighInNudge::class,
         MealLogNudge::class,
+        WaterNudge::class,
         WeeklyInsightReady::class,
     ],
 

@@ -12,7 +12,7 @@ beforeEach(function () {
 
 it('shows the notification settings', function () {
     $device = pushDevice($this->user);
-    $defaults = [['service_due', 'event', true, null], ['road_tax', 'event', true, null], ['weigh_in', 'nudge', false, '07:00'], ['meal_log', 'nudge', false, '20:00'], ['weekly_insight', 'event', true, null]];
+    $defaults = [['service_due', 'event', true, null], ['road_tax', 'event', true, null], ['weigh_in', 'nudge', false, '07:00'], ['meal_log', 'nudge', false, '20:00'], ['water', 'nudge', false, '15:00'], ['weekly_insight', 'event', true, null]];
     $expected = collect(app(ReminderRegistry::class)->all())->values()->map(fn ($source, $i) => [
         'type' => $defaults[$i][0],
         'label' => $source->label(),

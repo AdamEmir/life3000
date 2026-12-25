@@ -757,5 +757,9 @@
     ":count of :goal glasses": ":count daripada :goal gelas",
     "You can log up to :count glasses a day.": "Anda boleh catat sehingga :count gelas sehari.",
     "Daily water (ml)": "Air harian (ml)",
-    "Leave blank to use 35 ml per kg of your latest weight.": "Biarkan kosong untuk guna 35 ml setiap kg berat terkini anda."
+    "Leave blank to use 35 ml per kg of your latest weight.": "Biarkan kosong untuk guna 35 ml setiap kg berat terkini anda.",
+    "Water reminder": "Peringatan minum air",
+    "An afternoon nudge to drink water, only when you're under half your daily goal.": "Peringatan petang untuk minum air, hanya apabila anda kurang separuh daripada sasaran harian.",
+    "Time for some water": "Masa untuk minum air",
+    "You're behind on water today — have a glass.": "Anda ketinggalan minum air hari ini — minumlah segelas."
 }
