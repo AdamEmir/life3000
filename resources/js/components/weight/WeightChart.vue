@@ -22,6 +22,7 @@ import {
 } from 'vue';
 import { Line } from 'vue-chartjs';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cssColor, withAlpha } from '@/lib/chartColors';
 import { spreadTicks } from '@/lib/chartTicks';
 import { formatDate, formatKg } from '@/lib/format';
 import { easeOut, MOTION_MS, prefersReducedMotion } from '@/lib/motion';
@@ -162,23 +163,6 @@ watch(
 
 // Room each x-axis date label needs: "30 Sep" / "30 Ogo" is about 40 px wide in the default 12 px font.
 const MIN_TICK_GAP_PX = 56;
-
-function cssColor(name: string): string {
-    return getComputedStyle(document.documentElement)
-        .getPropertyValue(name)
-        .trim();
-}
-
-/** A #rrggbb colour at the given opacity (#rrggbbaa); any other colour is returned as it is. */
-function withAlpha(color: string, alpha: number): string {
-    if (!/^#[0-9a-f]{6}$/i.test(color)) {
-        return color;
-    }
-
-    return `${color}${Math.round(alpha * 255)
-        .toString(16)
-        .padStart(2, '0')}`;
-}
 
 function dayNumber(ymd: string): number {
     const [year, month, day] = ymd.split('-').map(Number);

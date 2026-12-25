@@ -170,6 +170,10 @@ describe('foodFromSaved', () => {
         proteinG: 12.34,
         carbsG: 80.05,
         fatG: 30,
+        sugarG: null,
+        addedSugarG: null,
+        fibreG: null,
+        sodiumMg: null,
     };
 
     it('scales a saved food to the servings, rounding each number', () => {
@@ -181,6 +185,10 @@ describe('foodFromSaved', () => {
             protein_g: '24.7',
             carbs_g: '160.1',
             fat_g: '60',
+            sugar_g: '',
+            added_sugar_g: '',
+            fibre_g: '',
+            sodium_mg: '',
             origin: 'yours',
         });
     });
@@ -194,8 +202,31 @@ describe('foodFromSaved', () => {
             protein_g: '0',
             carbs_g: '0',
             fat_g: '0',
+            sugar_g: '',
+            added_sugar_g: '',
+            fibre_g: '',
+            sodium_mg: '',
             origin: 'yours',
         });
+    });
+
+    it('foodFromSaved scales the extra nutrients', () => {
+        const food = foodFromSaved(
+            {
+                ...rice,
+                kcal: 200,
+                sugarG: 4.2,
+                addedSugarG: null,
+                fibreG: 1.5,
+                sodiumMg: 333,
+            },
+            1.5,
+        );
+
+        expect(food.sugar_g).toBe('6.3');
+        expect(food.added_sugar_g).toBe('');
+        expect(food.fibre_g).toBe('2.3');
+        expect(food.sodium_mg).toBe('500');
     });
 
     it('keeps two decimals of a fractional serving quantity', () => {
@@ -260,7 +291,26 @@ describe('foodFromPast', () => {
         proteinG: 4.26,
         carbsG: 38,
         fatG: 7,
+        sugarG: null,
+        addedSugarG: null,
+        fibreG: null,
+        sodiumMg: null,
     };
+
+    it('foodFromPast copies the extra nutrients', () => {
+        const food = foodFromPast({
+            ...past,
+            sugarG: 12,
+            addedSugarG: 8.5,
+            fibreG: null,
+            sodiumMg: 640,
+        });
+
+        expect(food.sugar_g).toBe('12');
+        expect(food.added_sugar_g).toBe('8.5');
+        expect(food.fibre_g).toBe('');
+        expect(food.sodium_mg).toBe('640');
+    });
 
     it('turns the numbers into strings and marks the row as yours', () => {
         expect(foodFromPast(past)).toEqual({
@@ -271,6 +321,10 @@ describe('foodFromPast', () => {
             protein_g: '4.3',
             carbs_g: '38',
             fat_g: '7',
+            sugar_g: '',
+            added_sugar_g: '',
+            fibre_g: '',
+            sodium_mg: '',
             origin: 'yours',
         });
         expect(foodFromPast({ ...past, unit: null }).unit).toBe('');

@@ -11,12 +11,13 @@ use App\Modules\Vehicles\Models\OdometerReading;
 use App\Modules\Vehicles\Models\ServiceRecord;
 use App\Modules\Vehicles\Models\ServiceType;
 use App\Modules\Vehicles\Models\Vehicle;
+use App\Modules\Water\Models\WaterLog;
 use App\Modules\Weight\Models\WeightEntry;
 use Illuminate\Support\Facades\DB;
 
 const EXPORT_FILES = [
     'meals.csv', 'my-foods.csv', 'weight.csv', 'body-profile.csv', 'cars.csv',
-    'odometer.csv', 'services.csv', 'service-schedules.csv', 'reminders.csv',
+    'odometer.csv', 'services.csv', 'service-schedules.csv', 'reminders.csv', 'water.csv',
 ];
 
 beforeEach(function () {
@@ -232,6 +233,15 @@ it('does not leak another user\'s cars, weight, foods or services', function () 
         ->not->toContain('Other note')->not->toContain('Other food');
 });
 
+it('exports the extra nutrients of my foods', function () {
+    $user = User::factory()->create();
+    SavedFood::factory()->for($user)->create(['name' => 'Teh tarik', 'sodium_mg' => 1200]);
+
+    $csv = exportFiles($user)['my-foods.csv'];
+
+    expect($csv)->toContain('fat_g,sugar_g,added_sugar_g,fibre_g,sodium_mg,created_at')->toContain('1200');
+});
+
 it('is never stored by a cache', function () {
     $user = User::factory()->create();
 
@@ -255,4 +265,19 @@ it('exports the road tax date', function () {
 
     expect($rows[0])->toBe(['id', 'name', 'make', 'model', 'year', 'plate', 'road_tax_expires_on'])
         ->and($rows[1][6])->toBe('2027-03-14');
+});
+
+it('exports water', function () {
+    $user = User::factory()->create();
+    Profile::factory()->for($user)->create(['water_goal_ml' => 3000]);
+    WaterLog::factory()->for($user)->count(2)->create(['drunk_on' => '2026-01-01']);
+    WaterLog::factory()->count(3)->create();
+
+    $files = exportFiles($user);
+    $lines = array_values(array_filter(explode("\n", trim($files['water.csv']))));
+
+    expect($lines)->toHaveCount(3)
+        ->and($lines[0])->toContain('drunk_on')
+        ->and($lines[1])->toContain('250')
+        ->and(strtok($files['body-profile.csv'], "\n"))->toContain('water_goal_ml');
 });

@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Nutrition\Http\Controllers\FoodDayController;
+use App\Modules\Nutrition\Http\Controllers\FoodTrendsController;
 use App\Modules\Nutrition\Http\Controllers\MealController;
 use App\Modules\Nutrition\Http\Controllers\MealEstimateController;
 use App\Modules\Nutrition\Http\Controllers\MealPhotoController;
@@ -9,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth', 'verified'])->prefix('food')->name('food.')->group(function () {
     Route::get('/', [FoodDayController::class, 'index'])->name('index');
+    Route::get('trends', [FoodTrendsController::class, 'index'])->name('trends');
 
     Route::post('meals', [MealController::class, 'store'])->name('meals.store');
     Route::put('meals/{meal}', [MealController::class, 'update'])->name('meals.update')->whereNumber('meal');

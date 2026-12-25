@@ -1,7 +1,7 @@
 # Reminders
 
 Reminders (M6, upgraded): car service, road tax and weekly insight reminders land in an in-app list (the bell) and, with
-push on, on the user's devices; optional weigh-in and food-log nudges are push only. Quiet hours keep all of them quiet.
+push on, on the user's devices; optional weigh-in, food-log and water nudges are push only. Quiet hours keep all of them quiet.
 Module: `app/Modules/Reminders`; page: `resources/js/pages/settings/Notifications.vue`
 (Settings → Notifications). Related: [Vehicles](vehicles.md) · [Weight](weight.md) · [Nutrition](nutrition.md).
 
@@ -34,6 +34,8 @@ Module: `app/Modules/Reminders`; page: `resources/js/pages/settings/Notification
 - **Weigh-in reminder** (default off, 07:00) and **Food log reminder** (default off, 20:00). A daily nudge at the time
   the user picks (on a quarter hour), sent only on days without a weight entry or any meal. Choices are saved with
   Save in the Reminders form.
+- **Water reminder** (default off, 15:00). A daily nudge sent only when the day's water is under half the daily goal. Push
+  only (never in the bell) and, like the other nudges, one set inside quiet hours is never sent (Settings shows a note). It opens Today. See [Water](water.md).
 - **Tapping a notification** opens the right page: the car for a service or road tax, Weight, Food, or Settings → Notifications
   for the test. A summary push opens the car when all services belong to one car, else the car list.
 - **Logging out** turns notifications off for that browser, so the next person on a shared phone gets nothing meant

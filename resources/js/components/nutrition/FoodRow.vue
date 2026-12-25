@@ -273,6 +273,10 @@ function saveToMyFoods() {
             protein_g: food.value.protein_g,
             carbs_g: food.value.carbs_g,
             fat_g: food.value.fat_g,
+            sugar_g: food.value.sugar_g ?? '',
+            added_sugar_g: food.value.added_sugar_g ?? '',
+            fibre_g: food.value.fibre_g ?? '',
+            sodium_mg: food.value.sodium_mg ?? '',
         },
         {
             preserveScroll: true,
@@ -289,6 +293,10 @@ function saveToMyFoods() {
                     protein_g: errors.protein_g,
                     carbs_g: errors.carbs_g,
                     fat_g: errors.fat_g,
+                    sugar_g: errors.sugar_g,
+                    added_sugar_g: errors.added_sugar_g,
+                    fibre_g: errors.fibre_g,
+                    sodium_mg: errors.sodium_mg,
                 };
                 // A folded row opens on its error first (the watcher); the helper waits for that render.
                 void focusFirstError(rowRoot.value);

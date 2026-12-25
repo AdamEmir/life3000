@@ -65,3 +65,17 @@ it('refuses nutrients out of range', function (string $field, string $value) {
     'sodium over 50000 mg' => ['sodium_mg', '50001'],
     'sodium with decimals' => ['sodium_mg', '1.5'],
 ]);
+
+it('names the nutrient fields in meal error messages', function (string $field, string $value, string $name) {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('food.meals.store'), nutrientsPayload([$field => $value]))
+        ->assertSessionHasErrors("foods.0.$field");
+
+    expect(session('errors')->first("foods.0.$field"))->toContain($name)->not->toContain("foods.0.$field");
+})->with([
+    ['sugar_g', '2000', 'total sugar'],
+    ['added_sugar_g', '2000', 'added sugar'],
+    ['fibre_g', '2000', 'fibre'],
+    ['sodium_mg', '60000', 'sodium'],
+]);

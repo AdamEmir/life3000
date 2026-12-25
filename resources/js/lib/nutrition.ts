@@ -63,6 +63,11 @@ export function round(value: number, places: number): number {
     return Math.round(value * factor) / factor;
 }
 
+/** A nutrient that may be unknown, times `servings`; null stays null. */
+function scaled(value: number | null, servings: number): number | null {
+    return value === null ? null : servings * value;
+}
+
 /**
  * A food row from a saved food: `servings` servings of it. Quantity is servings × the serving size (2 dp), kcal is
  * rounded to a whole number and grams to 1 dp; name and unit are copied.
@@ -76,6 +81,13 @@ export function foodFromSaved(food: SavedFood, servings: number): FoodDraft {
         protein_g: String(round(servings * food.proteinG, 1)),
         carbs_g: String(round(servings * food.carbsG, 1)),
         fat_g: String(round(servings * food.fatG, 1)),
+        sugar_g: knownGrams(scaled(food.sugarG, servings)),
+        added_sugar_g: knownGrams(scaled(food.addedSugarG, servings)),
+        fibre_g: knownGrams(scaled(food.fibreG, servings)),
+        sodium_mg:
+            food.sodiumMg === null
+                ? ''
+                : String(Math.round(servings * food.sodiumMg)),
         origin: 'yours',
     };
 }
@@ -90,6 +102,11 @@ export function foodFromPast(food: PastFood): FoodDraft {
         protein_g: String(round(food.proteinG, 1)),
         carbs_g: String(round(food.carbsG, 1)),
         fat_g: String(round(food.fatG, 1)),
+        sugar_g: knownGrams(food.sugarG),
+        added_sugar_g: knownGrams(food.addedSugarG),
+        fibre_g: knownGrams(food.fibreG),
+        sodium_mg:
+            food.sodiumMg === null ? '' : String(Math.round(food.sodiumMg)),
         origin: 'yours',
     };
 }
@@ -191,4 +208,111 @@ export function formatGrams(grams: number, locale: string): string {
     return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
         grams,
     );
+}
+
+/** One limit-or-goal row of the extra nutrients (added sugar, fibre, sodium); shared by the Food page and Trends. */
+export type NutrientRow = {
+    key: 'added-sugar' | 'fibre' | 'sodium';
+    /** Translation key of the label. */
+    label: string;
+    /** Null when unknown: never shown as 0. */
+    value: number | null;
+    unit: 'g' | 'mg';
+    target: number;
+    /** Over a limit, or under a goal: the bad side. */
+    bad: boolean;
+    /** Translation key of the status; null when the value is unknown. */
+    status: string | null;
+    /** Bar fill, 0 to 100. */
+    width: number;
+    /** Only a limit turns its bar red when full; a full fibre bar is the good one. */
+    barBad: boolean;
+};
+
+/** What a nutrient row says when it has no amount: no food at all, or foods without that nutrient. */
+export function missingNutrientLabel(foodCount: number): string {
+    return foodCount === 0
+        ? 'No food logged'
+        : "Not known for this day's foods";
+}
+
+/**
+ * The added sugar, fibre and sodium rows for some amounts against the limits. Exactly at a limit is not over it,
+ * and exactly at the fibre goal meets it.
+ */
+export function nutrientRows(
+    values: {
+        addedSugarG: number | null;
+        fibreG: number | null;
+        sodiumMg: number | null;
+    },
+    limits: { addedSugarMaxG: number; fibreMinG: number; sodiumMaxMg: number },
+): NutrientRow[] {
+    const row = (
+        key: NutrientRow['key'],
+        label: string,
+        value: number | null,
+        unit: 'g' | 'mg',
+        target: number,
+        kind: 'limit' | 'goal',
+    ): NutrientRow => {
+        const bad =
+            value !== null &&
+            (kind === 'limit' ? value > target : value < target);
+
+        return {
+            key,
+            label,
+            value,
+            unit,
+            target,
+            bad,
+            status:
+                value === null
+                    ? null
+                    : kind === 'limit'
+                      ? bad
+                          ? 'Over the limit'
+                          : 'Under the limit'
+                      : bad
+                        ? 'Below the goal'
+                        : 'Goal met',
+            width:
+                value === null || target <= 0
+                    ? 0
+                    : Math.min(100, (value / target) * 100),
+            barBad: bad && kind === 'limit',
+        };
+    };
+
+    return [
+        row(
+            'added-sugar',
+            'Added sugar',
+            values.addedSugarG,
+            'g',
+            limits.addedSugarMaxG,
+            'limit',
+        ),
+        row('fibre', 'Fibre', values.fibreG, 'g', limits.fibreMinG, 'goal'),
+        row(
+            'sodium',
+            'Sodium',
+            values.sodiumMg,
+            'mg',
+            limits.sodiumMaxMg,
+            'limit',
+        ),
+    ];
+}
+
+/** A row's amount in the user's locale: mg as whole numbers, grams with at most one decimal. */
+export function formatNutrient(
+    unit: 'g' | 'mg',
+    value: number,
+    locale: string,
+): string {
+    return unit === 'mg'
+        ? formatKcal(value, locale)
+        : formatGrams(value, locale);
 }

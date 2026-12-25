@@ -13,6 +13,21 @@ export type NutritionTotals = {
     proteinG: number;
     carbsG: number;
     fatG: number;
+    /** Sugar, added sugar and fibre in grams and sodium in mg; null when no food of the day knows it. */
+    sugarG: number | null;
+    addedSugarG: number | null;
+    fibreG: number | null;
+    sodiumMg: number | null;
+    /** Foods added up, and how many of them know at least one of the four extras above. */
+    foodCount: number;
+    extrasKnown: number;
+};
+
+/** As serialised by App\Modules\Nutrition\Data\NutrientLimitsData. */
+export type NutrientLimits = {
+    addedSugarMaxG: number;
+    fibreMinG: number;
+    sodiumMaxMg: number;
 };
 
 /** As serialised by App\Modules\Profile\Data\DailyTargets (whole numbers). */
@@ -97,6 +112,11 @@ export type SavedFood = {
     proteinG: number;
     carbsG: number;
     fatG: number;
+    /** Sugar, added sugar and fibre in grams and sodium in mg; null when not known. */
+    sugarG: number | null;
+    addedSugarG: number | null;
+    fibreG: number | null;
+    sodiumMg: number | null;
 };
 
 /** One food row of the meal form, as posted in foods[N] (snake_case, strings as typed). */
@@ -130,6 +150,11 @@ export type PastFood = {
     proteinG: number;
     carbsG: number;
     fatG: number;
+    /** Sugar, added sugar and fibre in grams and sodium in mg; null when not known. */
+    sugarG: number | null;
+    addedSugarG: number | null;
+    fibreG: number | null;
+    sodiumMg: number | null;
 };
 
 /** A distinct food from the history, as last logged, with how often it was logged. */
@@ -144,3 +169,40 @@ export type UsualMeals = Record<MealType, UsualMeal[]>;
 export type Suggestion =
     | { kind: 'saved'; food: SavedFood }
     | { kind: 'past'; food: PastFood };
+
+/** As serialised by App\Modules\Nutrition\Data\TrendDay; a day without food has null values. */
+export type TrendDay = {
+    date: string;
+    kcal: number | null;
+    proteinG: number | null;
+};
+
+/** One chart point: a day and its value, null for a day without food. */
+export type TrendPoint = { date: string; value: number | null };
+
+/** As serialised by App\Modules\Nutrition\Data\TrendAverages (per logged day; extras over the days that know them). */
+export type TrendAverages = {
+    kcal: number | null;
+    proteinG: number | null;
+    addedSugarG: number | null;
+    addedSugarDays: number;
+    fibreG: number | null;
+    fibreDays: number;
+    sodiumMg: number | null;
+    sodiumDays: number;
+    sodiumDaysOver: number;
+};
+
+export type FoodTrendRange = '7d' | '30d' | '90d';
+
+/** As serialised by App\Modules\Nutrition\Data\FoodTrendsData. */
+export type FoodTrends = {
+    range: FoodTrendRange;
+    from: string;
+    to: string;
+    days: TrendDay[];
+    loggedDays: number;
+    targets: DailyTargets | null;
+    limits: NutrientLimits;
+    averages: TrendAverages;
+};

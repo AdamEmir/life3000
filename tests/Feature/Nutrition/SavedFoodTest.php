@@ -26,7 +26,33 @@ it('saves a food for quick logging', function () {
         ->where('savedFoods.0', [
             'id' => $food->id, 'name' => 'Teh tarik', 'servingQuantity' => 1, 'servingUnit' => 'cup',
             'kcal' => 120, 'proteinG' => 3, 'carbsG' => 20.5, 'fatG' => 0,
+            'sugarG' => null, 'addedSugarG' => null, 'fibreG' => null, 'sodiumMg' => null,
         ]));
+});
+
+it('saves the extra nutrients', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('food.saved.store'), [
+        'name' => 'Teh tarik', 'serving_quantity' => '1', 'kcal' => '120',
+        'sugar_g' => '4,5', 'added_sugar_g' => '', 'fibre_g' => '1.5', 'sodium_mg' => '1,200',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $food = $user->savedFoods()->sole();
+    expect($food->sugar_g)->toBe('4.5')->and($food->added_sugar_g)->toBeNull()
+        ->and($food->fibre_g)->toBe('1.5')->and($food->sodium_mg)->toBe(1200);
+
+    $this->actingAs($user)->get(route('food.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('savedFoods.0.sodiumMg', 1200)
+        ->where('savedFoods.0.addedSugarG', null));
+});
+
+it('refuses out-of-range extras', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('food.saved.store'), [
+        'name' => 'Teh tarik', 'serving_quantity' => '1', 'kcal' => '120', 'sodium_mg' => '50001', 'fibre_g' => '-1',
+    ])->assertSessionHasErrors(['sodium_mg', 'fibre_g']);
 });
 
 it('lists saved foods by name', function () {

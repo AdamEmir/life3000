@@ -20,6 +20,7 @@ final readonly class ProfileData
      * @param  int  $targetProteinG  Daily protein in grams
      * @param  int  $targetCarbsG  Daily carbohydrate in grams
      * @param  int  $targetFatG  Daily fat in grams
+     * @param  int|null  $waterGoalMl  Own daily water goal in ml, if set
      */
     public function __construct(
         public int $heightCm,
@@ -32,6 +33,7 @@ final readonly class ProfileData
         public int $targetProteinG,
         public int $targetCarbsG,
         public int $targetFatG,
+        public ?int $waterGoalMl,
     ) {}
 
     /**
@@ -50,6 +52,7 @@ final readonly class ProfileData
             $profile->target_protein_g,
             $profile->target_carbs_g,
             $profile->target_fat_g,
+            $profile->water_goal_ml,
         );
     }
 }

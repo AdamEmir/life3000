@@ -22,8 +22,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $protein_g decimal(5,1) in grams
  * @property string $carbs_g decimal(5,1) in grams
  * @property string $fat_g decimal(5,1) in grams
+ * @property string|null $sugar_g decimal(5,1) in grams; null when not known
+ * @property string|null $added_sugar_g decimal(5,1) in grams; null when not known
+ * @property string|null $fibre_g decimal(5,1) in grams; null when not known
+ * @property int|null $sodium_mg in milligrams; null when not known
  */
-#[Fillable(['name', 'serving_quantity', 'serving_unit', 'kcal', 'protein_g', 'carbs_g', 'fat_g'])]
+#[Fillable(['name', 'serving_quantity', 'serving_unit', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'sugar_g', 'added_sugar_g', 'fibre_g', 'sodium_mg'])]
 #[UseFactory(SavedFoodFactory::class)]
 class SavedFood extends Model
 {
@@ -46,6 +50,10 @@ class SavedFood extends Model
             'protein_g' => 'decimal:1',
             'carbs_g' => 'decimal:1',
             'fat_g' => 'decimal:1',
+            'sugar_g' => 'decimal:1',
+            'added_sugar_g' => 'decimal:1',
+            'fibre_g' => 'decimal:1',
+            'sodium_mg' => 'integer',
         ];
     }
 

@@ -6,6 +6,7 @@ import { computed, nextTick, ref } from 'vue';
 import SavedFoodController from '@/actions/App/Modules/Nutrition/Http/Controllers/SavedFoodController';
 import FormActions from '@/components/FormActions.vue';
 import InputError from '@/components/InputError.vue';
+import ExtraNutrientFields from '@/components/nutrition/ExtraNutrientFields.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -46,12 +47,22 @@ const blank = () => ({
     protein_g: '',
     carbs_g: '',
     fat_g: '',
+    sugar_g: '',
+    added_sugar_g: '',
+    fibre_g: '',
+    sodium_mg: '',
 });
 
 const adding = useForm(blank());
 const editing = useForm(blank());
 const editingId = ref<number | null>(null);
 const addForm = ref<HTMLElement | null>(null);
+
+// "More nutrients" is closed by default; it opens for a food that has some, or when one of them has an error.
+const addMore = ref(false);
+const editMore = ref(false);
+
+const known = (value: number | null) => (value === null ? '' : String(value));
 
 function serving(food: SavedFood): string {
     const size = [
@@ -73,9 +84,19 @@ async function startEdit(food: SavedFood) {
         protein_g: String(food.proteinG),
         carbs_g: String(food.carbsG),
         fat_g: String(food.fatG),
+        sugar_g: known(food.sugarG),
+        added_sugar_g: known(food.addedSugarG),
+        fibre_g: known(food.fibreG),
+        sodium_mg: known(food.sodiumMg),
     });
     editing.reset();
     editing.clearErrors();
+    editMore.value = [
+        food.sugarG,
+        food.addedSugarG,
+        food.fibreG,
+        food.sodiumMg,
+    ].some((value) => value !== null);
     editingId.value = food.id;
     await nextTick();
     document.getElementById(`saved-edit-${food.id}-name`)?.focus();
@@ -99,7 +120,10 @@ function saveEdit() {
 function add() {
     adding.submit(SavedFoodController.store(), {
         preserveScroll: true,
-        onSuccess: () => adding.reset(),
+        onSuccess: () => {
+            adding.reset();
+            addMore.value = false;
+        },
         onError: () => void focusFirstError(addForm.value),
     });
 }
@@ -179,6 +203,11 @@ async function remove(food: SavedFood) {
                                 :message="editing.errors[field.key]"
                             />
                         </div>
+                        <ExtraNutrientFields
+                            v-model:open="editMore"
+                            :id-prefix="`saved-edit-${food.id}`"
+                            :form="editing"
+                        />
                         <FormActions class="col-span-2 sm:col-span-3">
                             <Button
                                 type="button"
@@ -279,6 +308,11 @@ async function remove(food: SavedFood) {
                             :message="adding.errors[field.key]"
                         />
                     </div>
+                    <ExtraNutrientFields
+                        v-model:open="addMore"
+                        id-prefix="saved-add"
+                        :form="adding"
+                    />
                     <FormActions class="col-span-2 sm:col-span-3">
                         <Button
                             type="submit"

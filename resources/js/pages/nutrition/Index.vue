@@ -1,22 +1,27 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useReloadOnResume } from '@/composables/useReloadOnResume';
 import { index } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodDayController';
+import { index as trends } from '@/actions/App/Modules/Nutrition/Http/Controllers/FoodTrendsController';
 import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
 import DayNav from '@/components/nutrition/DayNav.vue';
 import MealForm from '@/components/nutrition/MealForm.vue';
 import MealSection from '@/components/nutrition/MealSection.vue';
+import WaterRow from '@/components/water/WaterRow.vue';
+import MoreNutrients from '@/components/nutrition/MoreNutrients.vue';
 import NutritionSummary from '@/components/nutrition/NutritionSummary.vue';
 import SavedFoodsSheet from '@/components/nutrition/SavedFoodsSheet.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import VehicleSheet from '@/components/vehicles/VehicleSheet.vue';
 import { MEAL_TYPES } from '@/lib/nutrition';
+import type { WaterDay } from '@/types/water';
 import type {
     BackgroundEstimate,
     DayProgress,
+    NutrientLimits,
     HistoryFood,
     Meal,
     MealType,
@@ -34,6 +39,11 @@ const props = defineProps<{
     /** AI estimates of this day still running or failed after their sheet closed. */
     estimates: BackgroundEstimate[];
     day: DayProgress;
+    /** Glasses of water on the shown day against the goal. */
+    water: WaterDay;
+    /** Days of the shown week with at least one meal. */
+    loggedDates: string[];
+    nutrientLimits: NutrientLimits;
     savedFoods: SavedFood[];
     suggestedMealType: MealType;
     /** Whether an AI provider is configured: the meal sheet then offers Photo and Estimate. */
@@ -68,7 +78,7 @@ function pollEstimates() {
         estimateTimer = setTimeout(
             () =>
                 router.reload({
-                    only: ['estimates', 'meals', 'day'],
+                    only: ['estimates', 'meals', 'day', 'water', 'loggedDates'],
                     onFinish: pollEstimates,
                 }),
             ESTIMATE_POLL_MS,
@@ -138,9 +148,12 @@ onMounted(() => {
     <Head :title="$t('Food')" />
 
     <div class="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4">
-        <header class="flex items-center justify-between gap-2">
-            <h1 class="text-2xl font-semibold">{{ $t('Food') }}</h1>
+        <header class="flex flex-wrap items-center justify-between gap-2">
+            <h1 class="min-w-0 text-2xl font-semibold">{{ $t('Food') }}</h1>
             <div class="flex gap-2">
+                <Button as-child variant="outline" class="h-11">
+                    <Link :href="trends()">{{ $t('Trends') }}</Link>
+                </Button>
                 <Button
                     variant="outline"
                     class="h-11"
@@ -156,11 +169,17 @@ onMounted(() => {
             </div>
         </header>
 
-        <DayNav :date="date" :today="today" />
+        <DayNav :date="date" :today="today" :logged-dates="loggedDates" />
 
         <Card>
             <CardContent>
                 <NutritionSummary :day="day" />
+                <MoreNutrients
+                    class="mt-3"
+                    :eaten="day.eaten"
+                    :limits="nutrientLimits"
+                />
+                <WaterRow :water="water" class="mt-3 border-t pt-3" />
             </CardContent>
         </Card>
 

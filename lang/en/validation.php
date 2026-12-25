@@ -217,6 +217,11 @@ return [
     */
 
     'attributes' => [
+        'water_goal_ml' => 'daily water goal',
+        'sugar_g' => 'total sugar',
+        'added_sugar_g' => 'added sugar',
+        'fibre_g' => 'fibre',
+        'sodium_mg' => 'sodium',
         'road_tax_expires_on' => 'road tax expiry date',
         'measured_on' => 'date',
         'weight_kg' => 'weight',
@@ -269,6 +274,14 @@ return [
         'foods.*.ai_reasoning.protein' => 'AI notes',
         'foods.*.ai_reasoning.carbs' => 'AI notes',
         'foods.*.ai_reasoning.fat' => 'AI notes',
+        'foods.*.sugar_g' => 'total sugar',
+        'foods.*.added_sugar_g' => 'added sugar',
+        'foods.*.fibre_g' => 'fibre',
+        'foods.*.sodium_mg' => 'sodium',
+        'foods.*.ai_reasoning.sugar' => 'AI notes',
+        'foods.*.ai_reasoning.addedSugar' => 'AI notes',
+        'foods.*.ai_reasoning.fibre' => 'AI notes',
+        'foods.*.ai_reasoning.sodium' => 'AI notes',
         'foods.*.ai_reasoning.scale' => 'AI notes',
         'text' => 'description',
         'photo' => 'photo',

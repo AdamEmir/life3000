@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Modules\Insights\Services\WeeklyInsights;
 use App\Modules\Nutrition\Services\FoodDiary;
+use App\Modules\Nutrition\Services\LoggingStreak;
 use App\Modules\Vehicles\Services\UpcomingServices;
+use App\Modules\Water\Services\WaterDiary;
 use App\Modules\Weight\Data\LatestWeight;
 use App\Modules\Weight\Services\GoalEstimator;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -25,14 +28,16 @@ class TodayController extends Controller
      * weightChange7d: latest weight minus the newest entry dated at least 7 days before the latest entry's date
      * (null when no such entry exists); goalEstimate (GoalEstimate DTO); nextService: the most urgent car service
      * with history (null without one) and hasVehicles; insight: the card of this week's insight (InsightTeaserData: status upcoming, too_few_days, pending,
-     * ready or failed, the headline when ready and the week's Monday; null without an AI provider). Everything is read
-     * through the signed-in user's relations.
+     * ready or failed, the headline when ready and the week's Monday; null without an AI provider); water (WaterDay:
+     * today's glasses against the goal), today (Y-m-d), streak (days in a row with a meal) and loggedDates (the days
+     * of this Monday-to-Sunday week with a meal). Everything is read through the signed-in user's relations.
      */
-    public function __invoke(Request $request, UpcomingServices $upcoming, FoodDiary $diary, WeeklyInsights $insights, GoalEstimator $estimator): Response
+    public function __invoke(Request $request, UpcomingServices $upcoming, FoodDiary $diary, WeeklyInsights $insights, GoalEstimator $estimator, WaterDiary $water, LoggingStreak $streak): Response
     {
         $user = $request->user();
         $latest = $user->latestWeightEntry;
-        $food = $diary->forDay($user, $user->today());
+        $today = $user->today();
+        $food = $diary->forDay($user, $today);
 
         $change = null;
         if ($latest !== null) {
@@ -52,6 +57,10 @@ class TodayController extends Controller
             'goalEstimate' => $estimator->estimate($user),
             'nextService' => $upcoming->mostUrgentFor($user),
             'hasVehicles' => $user->vehicles()->exists(),
+            'water' => $water->forDay($user, $today),
+            'today' => $today->toDateString(),
+            'streak' => $streak->current($user),
+            'loggedDates' => $streak->loggedDates($user, $today->startOfWeek(CarbonInterface::MONDAY), $today->endOfWeek(CarbonInterface::SUNDAY)),
             'insight' => $insights->teaser($user, CarbonImmutable::now()),
         ]);
     }

@@ -9,6 +9,8 @@ export type StripDay = {
     today: boolean;
     /** From FIRST_DAY to today: later and earlier days are shown but cannot be opened. */
     openable: boolean;
+    /** The day has at least one meal. */
+    logged: boolean;
 };
 
 export type WeekStrip = {
@@ -40,7 +42,11 @@ function mondayOf(ymd: string): string {
  * The week strip for a shown day: its Monday-to-Sunday week, and the days a week back and forward. Y-m-d strings
  * compare in date order, so plain string comparison is used throughout.
  */
-export function weekStrip(date: string, today: string): WeekStrip {
+export function weekStrip(
+    date: string,
+    today: string,
+    loggedDates: readonly string[] = [],
+): WeekStrip {
     const monday = mondayOf(date);
     const days = Array.from({ length: 7 }, (_, i) => {
         const day = addDays(monday, i);
@@ -50,6 +56,7 @@ export function weekStrip(date: string, today: string): WeekStrip {
             selected: day === date,
             today: day === today,
             openable: day >= FIRST_DAY && day <= today,
+            logged: loggedDates.includes(day),
         };
     });
     const sunday = days[6].date;

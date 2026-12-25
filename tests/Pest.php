@@ -94,9 +94,10 @@ function carWithOil(User $user, string $readOn, int $km, ?array $lastOil = null,
 }
 
 /**
- * A meal of the user on a day, with foods as [name, kcal, protein, carbs, fat] (macros default to 0, quantity 1).
+ * A meal of the user on a day, with foods as [name, kcal, protein, carbs, fat, extras] (macros default to 0, quantity 1;
+ * extras is an optional array of sugar_g, added_sugar_g, fibre_g, sodium_mg).
  *
- * @param  list<array{0: string, 1: int, 2?: float, 3?: float, 4?: float}>  $foods
+ * @param  list<array{0: string, 1: int, 2?: float, 3?: float, 4?: float, 5?: array{sugar_g?: float, added_sugar_g?: float, fibre_g?: float, sodium_mg?: int}}>  $foods
  */
 function logMeal(User $user, string $on, MealType $type, array $foods): Meal
 {
@@ -114,6 +115,7 @@ function logMeal(User $user, string $on, MealType $type, array $foods): Meal
             'protein_g' => $food[2] ?? 0,
             'carbs_g' => $food[3] ?? 0,
             'fat_g' => $food[4] ?? 0,
+            ...($food[5] ?? []),
         ]);
     }
 
