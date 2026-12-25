@@ -779,8 +779,8 @@
     "Known on :known of :count logged days": "Diketahui pada :known daripada :count hari dicatat",
     "Days over the sodium limit: :over of :count": "Hari melebihi had natrium: :over daripada :count",
     "Not known on any logged day": "Tidak diketahui pada mana-mana hari dicatat",
-    "{1} :label over the last :days days: average :average :unit on :count logged day|[2,*] :label over the last :days days: average :average :unit on :count logged days": "{1} :label sepanjang :days hari lepas: purata :average :unit pada :count hari dicatat|[2,*] :label sepanjang :days hari lepas: purata :average :unit pada :count hari dicatat",
-    "; target :value :unit": "; sasaran :value :unit",
     "Target :value :unit": "Sasaran :value :unit",
-    ":label by day": ":label mengikut hari"
+    ":label by day": ":label mengikut hari",
+    "{1} :label over the last :days days: average :average :unit on :count logged day.|[2,*] :label over the last :days days: average :average :unit on :count logged days.": "{1} :label sepanjang :days hari lepas: purata :average :unit pada :count hari dicatat.|[2,*] :label sepanjang :days hari lepas: purata :average :unit pada :count hari dicatat.",
+    "{1} :label over the last :days days: average :average :unit on :count logged day; target :value :unit.|[2,*] :label over the last :days days: average :average :unit on :count logged days; target :value :unit.": "{1} :label sepanjang :days hari lepas: purata :average :unit pada :count hari dicatat; sasaran :value :unit.|[2,*] :label sepanjang :days hari lepas: purata :average :unit pada :count hari dicatat; sasaran :value :unit."
 }

@@ -23,6 +23,7 @@ import {
 } from 'vue';
 import { Line } from 'vue-chartjs';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cssColor, withAlpha } from '@/lib/chartColors';
 import { spreadTicks } from '@/lib/chartTicks';
 import { formatDate } from '@/lib/format';
 import { loggedAverage } from '@/lib/foodTrends';
@@ -161,18 +162,7 @@ watch(
 // Room each x-axis date label needs: "30 Sep" / "30 Ogo" is about 40 px wide.
 const MIN_TICK_GAP_PX = 56;
 /** Area fill opacity: at most 20 % so the line stays the mark. */
-const FILL_PERCENT = 15;
-
-function cssColor(name: string): string {
-    return getComputedStyle(document.documentElement)
-        .getPropertyValue(name)
-        .trim();
-}
-
-/** The colour at the fill opacity; colour-mix keeps non-hex theme colours (oklch, hsl) working. */
-function faded(color: string): string {
-    return `color-mix(in srgb, ${color} ${FILL_PERCENT}%, transparent)`;
-}
+const FILL_ALPHA = 0.15;
 
 function dayNumber(ymd: string): number {
     const [year, month, day] = ymd.split('-').map(Number);
@@ -202,24 +192,26 @@ const stats = computed(() => loggedAverage(props.points));
 
 const summary = computed(() => {
     const { average, days } = stats.value;
-    const base = transChoice(
-        '{1} :label over the last :days days: average :average :unit on :count logged day|[2,*] :label over the last :days days: average :average :unit on :count logged days',
-        days,
-        {
-            label: props.label,
-            days: String(props.points.length),
-            average: average === null ? '–' : amount(average),
-            unit: props.unit,
-            count: String(days),
-        },
-    );
+    const replace = {
+        label: props.label,
+        days: String(props.points.length),
+        average: average === null ? '–' : amount(average),
+        unit: props.unit,
+        count: String(days),
+        value: props.target === null ? '' : amount(props.target),
+    };
 
     return props.target === null
-        ? `${base}.`
-        : `${base}${trans('; target :value :unit', {
-              value: amount(props.target),
-              unit: props.unit,
-          })}.`;
+        ? transChoice(
+              '{1} :label over the last :days days: average :average :unit on :count logged day.|[2,*] :label over the last :days days: average :average :unit on :count logged days.',
+              days,
+              replace,
+          )
+        : transChoice(
+              '{1} :label over the last :days days: average :average :unit on :count logged day; target :value :unit.|[2,*] :label over the last :days days: average :average :unit on :count logged days; target :value :unit.',
+              days,
+              replace,
+          );
 });
 
 const chartData = computed<ChartData<'line'>>(() => {
@@ -237,7 +229,7 @@ const chartData = computed<ChartData<'line'>>(() => {
                 y: p.value,
             })),
             borderColor: primary,
-            backgroundColor: faded(primary),
+            backgroundColor: withAlpha(primary, FILL_ALPHA),
             pointBackgroundColor: primary,
             borderWidth: 2,
             pointRadius: 2.5,

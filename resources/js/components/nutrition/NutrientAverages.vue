@@ -2,7 +2,7 @@
 import { usePage } from '@inertiajs/vue3';
 import { CircleAlert, CircleCheck } from '@lucide/vue';
 import { computed } from 'vue';
-import { formatGrams, formatKcal } from '@/lib/nutrition';
+import { formatNutrient, nutrientRows } from '@/lib/nutrition';
 import type { NutrientLimits, TrendAverages } from '@/types/nutrition';
 
 /**
@@ -18,81 +18,21 @@ const props = defineProps<{
 const page = usePage();
 const locale = computed(() => page.props.locale as string);
 
-type Row = {
-    key: string;
-    label: string;
-    value: number | null;
-    unit: 'g' | 'mg';
-    target: number;
-    knownDays: number;
-    /** Over a limit, or under a goal: the bad side. */
-    bad: boolean;
-    status: string | null;
-};
-
-const rows = computed<Row[]>(() => {
+const rows = computed(() => {
     const { addedSugarG, fibreG, sodiumMg } = props.averages;
-    const { addedSugarMaxG, fibreMinG, sodiumMaxMg } = props.limits;
+    const knownDays = {
+        'added-sugar': props.averages.addedSugarDays,
+        fibre: props.averages.fibreDays,
+        sodium: props.averages.sodiumDays,
+    };
 
-    return [
-        {
-            key: 'added-sugar',
-            label: 'Added sugar',
-            value: addedSugarG,
-            unit: 'g',
-            target: addedSugarMaxG,
-            knownDays: props.averages.addedSugarDays,
-            bad: (addedSugarG ?? 0) > addedSugarMaxG,
-            status:
-                addedSugarG === null
-                    ? null
-                    : addedSugarG > addedSugarMaxG
-                      ? 'Over the limit'
-                      : 'Under the limit',
-        },
-        {
-            key: 'fibre',
-            label: 'Fibre',
-            value: fibreG,
-            unit: 'g',
-            target: fibreMinG,
-            knownDays: props.averages.fibreDays,
-            bad: fibreG !== null && fibreG < fibreMinG,
-            status:
-                fibreG === null
-                    ? null
-                    : fibreG >= fibreMinG
-                      ? 'Goal met'
-                      : 'Below the goal',
-        },
-        {
-            key: 'sodium',
-            label: 'Sodium',
-            value: sodiumMg,
-            unit: 'mg',
-            target: sodiumMaxMg,
-            knownDays: props.averages.sodiumDays,
-            bad: (sodiumMg ?? 0) > sodiumMaxMg,
-            status:
-                sodiumMg === null
-                    ? null
-                    : sodiumMg > sodiumMaxMg
-                      ? 'Over the limit'
-                      : 'Under the limit',
-        },
-    ];
+    return nutrientRows({ addedSugarG, fibreG, sodiumMg }, props.limits).map(
+        (row) => ({ ...row, knownDays: knownDays[row.key] }),
+    );
 });
 
-const amount = (row: Row, value: number) =>
-    row.unit === 'mg'
-        ? formatKcal(value, locale.value)
-        : formatGrams(value, locale.value);
-
-const width = (row: Row) =>
-    row.value === null ? 0 : Math.min(100, (row.value / row.target) * 100);
-
-// Only a limit turns red when full; a full fibre bar is the good one.
-const barBad = (row: Row) => row.bad && row.key !== 'fibre';
+const amount = (unit: 'g' | 'mg', value: number) =>
+    formatNutrient(unit, value, locale.value);
 </script>
 
 <template>
@@ -106,8 +46,8 @@ const barBad = (row: Row) => row.bad && row.key !== 'fibre';
                     >{{ $t('Not known on any logged day') }}</span
                 >
                 <span v-else class="text-muted-foreground tabular-nums"
-                    >{{ amount(row, row.value) }} /
-                    {{ amount(row, row.target) }} {{ row.unit }}</span
+                    >{{ amount(row.unit, row.value) }} /
+                    {{ amount(row.unit, row.target) }} {{ row.unit }}</span
                 >
             </div>
             <template v-if="row.value !== null">
@@ -118,15 +58,15 @@ const barBad = (row: Row) => row.bad && row.key !== 'fibre';
                     <div
                         :class="[
                             'h-full rounded-full',
-                            barBad(row) ? 'bg-destructive-text' : 'bg-progress',
+                            row.barBad ? 'bg-destructive-text' : 'bg-progress',
                         ]"
-                        :style="{ width: `${width(row)}%` }"
+                        :style="{ width: `${row.width}%` }"
                     />
                 </div>
                 <p
                     :class="[
                         'mt-1 flex items-center gap-1 text-sm',
-                        barBad(row)
+                        row.barBad
                             ? 'text-destructive-text'
                             : 'text-muted-foreground',
                     ]"

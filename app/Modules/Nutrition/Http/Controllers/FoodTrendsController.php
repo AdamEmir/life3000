@@ -21,7 +21,7 @@ class FoodTrendsController extends Controller
      */
     public function index(Request $request, FoodTrends $trends): Response
     {
-        $range = FoodTrendRange::tryFrom((string) $request->query('range')) ?? FoodTrendRange::ThirtyDays;
+        $range = FoodTrendRange::tryFrom(is_string($asked = $request->query('range')) ? $asked : '') ?? FoodTrendRange::ThirtyDays;
 
         return Inertia::render('nutrition/Trends', [
             'trends' => $trends->for($request->user(), $range),

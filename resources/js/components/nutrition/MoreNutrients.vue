@@ -3,7 +3,7 @@ import { usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import { ChevronDown, CircleAlert, CircleCheck } from '@lucide/vue';
 import { computed, ref, useId } from 'vue';
-import { formatGrams, formatKcal } from '@/lib/nutrition';
+import { formatNutrient, nutrientRows } from '@/lib/nutrition';
 import type { NutrientLimits, NutritionTotals } from '@/types/nutrition';
 
 /**
@@ -24,88 +24,23 @@ const partial = computed(
         props.eaten.extrasKnown < props.eaten.foodCount,
 );
 
-type Row = {
-    key: string;
-    label: string;
-    value: number | null;
-    unit: string;
-    target: number | null;
-    /** Over a limit, or under a goal: the bad side. */
-    bad: boolean;
-    status: string | null;
-};
+const rows = computed(() => [
+    {
+        key: 'sugar',
+        label: 'Total sugar',
+        value: props.eaten.sugarG,
+        unit: 'g' as const,
+        target: null,
+        bad: false,
+        status: null,
+        width: 0,
+        barBad: false,
+    },
+    ...nutrientRows(props.eaten, props.limits),
+]);
 
-const rows = computed<Row[]>(() => {
-    const { addedSugarG, fibreG, sodiumMg, sugarG } = props.eaten;
-    const { addedSugarMaxG, fibreMinG, sodiumMaxMg } = props.limits;
-
-    return [
-        {
-            key: 'sugar',
-            label: 'Total sugar',
-            value: sugarG,
-            unit: 'g',
-            target: null,
-            bad: false,
-            status: null,
-        },
-        {
-            key: 'added-sugar',
-            label: 'Added sugar',
-            value: addedSugarG,
-            unit: 'g',
-            target: addedSugarMaxG,
-            bad: (addedSugarG ?? 0) > addedSugarMaxG,
-            status:
-                addedSugarG === null
-                    ? null
-                    : addedSugarG > addedSugarMaxG
-                      ? 'Over the limit'
-                      : 'Under the limit',
-        },
-        {
-            key: 'fibre',
-            label: 'Fibre',
-            value: fibreG,
-            unit: 'g',
-            target: fibreMinG,
-            bad: fibreG !== null && fibreG < fibreMinG,
-            status:
-                fibreG === null
-                    ? null
-                    : fibreG >= fibreMinG
-                      ? 'Goal met'
-                      : 'Below the goal',
-        },
-        {
-            key: 'sodium',
-            label: 'Sodium',
-            value: sodiumMg,
-            unit: 'mg',
-            target: sodiumMaxMg,
-            bad: (sodiumMg ?? 0) > sodiumMaxMg,
-            status:
-                sodiumMg === null
-                    ? null
-                    : sodiumMg > sodiumMaxMg
-                      ? 'Over the limit'
-                      : 'Under the limit',
-        },
-    ];
-});
-
-const amount = (row: Row, value: number) =>
-    row.unit === 'mg'
-        ? formatKcal(value, locale.value)
-        : formatGrams(value, locale.value);
-
-const width = (row: Row) =>
-    row.value === null || !row.target
-        ? 0
-        : Math.min(100, (row.value / row.target) * 100);
-
-// A fibre bar below its goal is the bad side, but a full bar is the good one; only limits turn red when full.
-const barBad = (row: Row) => row.bad && row.key !== 'fibre';
+const amount = (unit: 'g' | 'mg', value: number) =>
+    formatNutrient(unit, value, locale.value);
 </script>
 
 <template>
@@ -148,9 +83,9 @@ const barBad = (row: Row) => row.bad && row.key !== 'fibre';
                             >{{ $t("Not known for this day's foods") }}</span
                         >
                         <span v-else class="text-muted-foreground tabular-nums"
-                            >{{ amount(row, row.value)
+                            >{{ amount(row.unit, row.value)
                             }}<template v-if="row.target !== null">
-                                / {{ amount(row, row.target) }}</template
+                                / {{ amount(row.unit, row.target) }}</template
                             >
                             {{ row.unit }}</span
                         >
@@ -163,17 +98,17 @@ const barBad = (row: Row) => row.bad && row.key !== 'fibre';
                             <div
                                 :class="[
                                     'h-full rounded-full motion-safe:transition-[width] motion-safe:duration-500',
-                                    barBad(row)
+                                    row.barBad
                                         ? 'bg-destructive-text'
                                         : 'bg-progress',
                                 ]"
-                                :style="{ width: `${width(row)}%` }"
+                                :style="{ width: `${row.width}%` }"
                             />
                         </div>
                         <p
                             :class="[
                                 'mt-1 flex items-center gap-1 text-sm',
-                                barBad(row)
+                                row.barBad
                                     ? 'text-destructive-text'
                                     : 'text-muted-foreground',
                             ]"

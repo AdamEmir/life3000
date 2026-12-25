@@ -779,8 +779,8 @@
     "Known on :known of :count logged days": "Known on :known of :count logged days",
     "Days over the sodium limit: :over of :count": "Days over the sodium limit: :over of :count",
     "Not known on any logged day": "Not known on any logged day",
-    "{1} :label over the last :days days: average :average :unit on :count logged day|[2,*] :label over the last :days days: average :average :unit on :count logged days": "{1} :label over the last :days days: average :average :unit on :count logged day|[2,*] :label over the last :days days: average :average :unit on :count logged days",
-    "; target :value :unit": "; target :value :unit",
     "Target :value :unit": "Target :value :unit",
-    ":label by day": ":label by day"
+    ":label by day": ":label by day",
+    "{1} :label over the last :days days: average :average :unit on :count logged day.|[2,*] :label over the last :days days: average :average :unit on :count logged days.": "{1} :label over the last :days days: average :average :unit on :count logged day.|[2,*] :label over the last :days days: average :average :unit on :count logged days.",
+    "{1} :label over the last :days days: average :average :unit on :count logged day; target :value :unit.|[2,*] :label over the last :days days: average :average :unit on :count logged days; target :value :unit.": "{1} :label over the last :days days: average :average :unit on :count logged day; target :value :unit.|[2,*] :label over the last :days days: average :average :unit on :count logged days; target :value :unit."
 }

@@ -148,8 +148,8 @@ onMounted(() => {
     <Head :title="$t('Food')" />
 
     <div class="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4">
-        <header class="flex items-center justify-between gap-2">
-            <h1 class="text-2xl font-semibold">{{ $t('Food') }}</h1>
+        <header class="flex flex-wrap items-center justify-between gap-2">
+            <h1 class="min-w-0 text-2xl font-semibold">{{ $t('Food') }}</h1>
             <div class="flex gap-2">
                 <Button as-child variant="outline" class="h-11">
                     <Link :href="trends()">{{ $t('Trends') }}</Link>

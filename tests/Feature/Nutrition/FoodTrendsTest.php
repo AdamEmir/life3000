@@ -47,6 +47,31 @@ it('sums a 7-day range', function () {
             ->where('trends.limits.addedSugarMaxG', 50));
 });
 
+it('does not count sodium exactly at the limit as over', function () {
+    $user = trendUser();
+    logMeal($user, '2026-12-23', MealType::Lunch, [['Salty', 1000, 50, 0, 0, ['sodium_mg' => 2000]]]);
+
+    $this->actingAs($user)->get(route('food.trends', ['range' => '7d']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('trends.averages.sodiumDays', 3)
+            ->where('trends.averages.sodiumDaysOver', 1));
+});
+
+it('rounds the protein average to one decimal', function () {
+    $user = User::factory()->create(['timezone' => 'UTC']);
+    logMeal($user, '2026-12-24', MealType::Lunch, [['A', 500, 10]]);
+    logMeal($user, '2026-12-25', MealType::Lunch, [['B', 500, 10.5]]);
+
+    $this->actingAs($user)->get(route('food.trends', ['range' => '7d']))
+        ->assertInertia(fn (Assert $page) => $page->where('trends.averages.proteinG', 10.3));
+});
+
+it('falls back to 30 days for an array range', function () {
+    $this->actingAs(trendUser())->get('/food/trends?range[]=7d')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('trends.range', '30d'));
+});
+
 it('leaves days without food as gaps', function () {
     $this->actingAs(trendUser())->get(route('food.trends', ['range' => '7d']))
         ->assertInertia(fn (Assert $page) => $page
