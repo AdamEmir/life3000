@@ -18,11 +18,16 @@ return [
     'base_url' => env('OLLAMA_BASE_URL') ?: null,
     'username' => env('OLLAMA_USERNAME') ?: null,
     'password' => env('OLLAMA_PASSWORD') ?: null,
-    'timeout_ms' => (int) (env('OLLAMA_TIMEOUT_MS') ?: 120000),
+    // Never above 150 s: the AI jobs time out at 170 s, so a longer client timeout would be cut short by the job.
+    'timeout_ms' => min((int) (env('OLLAMA_TIMEOUT_MS') ?: 120000), 150000),
 
     // Reasoning tokens count against this; below ~4000 the answer can come back empty, so it never goes lower.
     'max_tokens' => max(4000, (int) (env('LLM_MAX_TOKENS') ?: 6000)),
     'temperature' => 0.2,
+
+    // How hard the model thinks before it answers: low, medium, high or xhigh (fewer thinking tokens is a faster
+    // answer). Empty or anything else leaves it to the model's own default. The model refuses "none": thinking stays on.
+    'reasoning_effort' => env('LLM_REASONING_EFFORT') ?: null,
 
     // refine_meal (Fix with AI) has no keys of its own: it uses the meal_text model and limit.
     'models' => [

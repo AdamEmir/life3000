@@ -1,10 +1,12 @@
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import { i18nVue, loadLanguageAsync } from 'laravel-vue-i18n';
 import { initializeTheme } from '@/composables/useAppearance';
+import AdminLayout from '@/layouts/admin/Layout.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
+import { shouldFlushPrefetch, shouldRefreshInbox } from '@/lib/prefetch';
 import { registerServiceWorker } from '@/lib/registerServiceWorker';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
@@ -19,6 +21,8 @@ void createInertiaApp({
                 return AuthLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
+            case name.startsWith('admin/'):
+                return [AppLayout, AdminLayout];
             default:
                 return AppLayout;
         }
@@ -56,7 +60,21 @@ void createInertiaApp({
         };
 
         router.on('navigate', (event) => {
+            if (shouldFlushPrefetch(event.detail.page.component)) {
+                router.flushAll();
+            }
             syncLocale(event.detail.page.props.locale as string);
+
+            // Back/Forward restores a saved page without asking the server: refresh just the bell count. The
+            // reload is a visit, so it does not fire a 'history' navigation again.
+            if (
+                shouldRefreshInbox(
+                    event.detail.page.component,
+                    event.detail.type,
+                )
+            ) {
+                router.reload({ only: ['inbox'] });
+            }
         });
         router.on('success', (event) => {
             syncLocale(event.detail.page.props.locale as string);
@@ -81,7 +99,7 @@ void createInertiaApp({
     progress: {
         // The theme's progress colour (navy in light, pale pink in dark, see app.css); Inertia writes it into a
         // <style> rule as is, so a CSS variable works. Navy is the fallback.
-        color: 'var(--progress, #0E1B48)',
+        color: 'var(--progress, #171717)',
         // Only visits slower than this show the bar, so fast (and prefetched) visits never flash it.
         delay: 250,
     },

@@ -33,7 +33,7 @@ class VehicleController extends Controller
 
         return Inertia::render('vehicles/Index', [
             'vehicles' => $user->vehicles()->with(UpcomingServices::RELATIONS)->orderBy('name')->get()
-                ->map(fn ($vehicle) => VehicleData::from($vehicle, $upcoming->forVehicle($vehicle, $today)))
+                ->map(fn ($vehicle) => VehicleData::from($vehicle, $upcoming->forVehicle($vehicle, $today), $today))
                 ->values()->all(),
             'today' => $today->toDateString(),
         ]);
@@ -86,7 +86,7 @@ class VehicleController extends Controller
         usort($types, fn (ServiceTypeData $a, ServiceTypeData $b) => [$a->isCustom, mb_strtolower($a->name)] <=> [$b->isCustom, mb_strtolower($b->name)]);
 
         return Inertia::render('vehicles/Show', [
-            'vehicle' => VehicleData::from($car, $overview),
+            'vehicle' => VehicleData::from($car, $overview, $today),
             'upcoming' => $overview->services,
             'readings' => $car->odometerReadings->sortByDesc(fn ($r) => $r->read_on->toDateString())->take(20)
                 ->map(OdometerReadingData::fromReading(...))->values()->all(),

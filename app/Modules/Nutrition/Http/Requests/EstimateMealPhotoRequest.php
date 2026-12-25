@@ -7,7 +7,9 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Validates the photo of a meal sent for an AI estimate (JPEG, PNG or WebP, up to 5 MB).
+ * Validates the photo of a meal sent for an AI estimate (JPEG, PNG or WebP, up to 5 MB), with an optional note the
+ * user typed to help the AI ("half the rice", "2 pieces of chicken"): spaces squeezed, at most 1000 characters,
+ * blank means none.
  */
 class EstimateMealPhotoRequest extends FormRequest
 {
@@ -28,10 +30,36 @@ class EstimateMealPhotoRequest extends FormRequest
     }
 
     /**
+     * Squeeze the note's spaces; a blank note is no note.
+     */
+    protected function prepareForValidation(): void
+    {
+        $text = $this->input('text');
+
+        if (is_string($text)) {
+            $squeezed = trim((string) preg_replace('/\s+/u', ' ', $text));
+            $this->merge(['text' => $squeezed === '' ? null : $squeezed]);
+        }
+    }
+
+    /**
      * @return array<string, list<string|ValidationRule>>
      */
     public function rules(): array
     {
-        return ['photo' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120']];
+        return [
+            'photo' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
+            'text' => ['nullable', 'string', 'max:1000'],
+        ];
+    }
+
+    /**
+     * The note typed with the photo, or null.
+     */
+    public function note(): ?string
+    {
+        $text = $this->validated('text');
+
+        return is_string($text) ? $text : null;
     }
 }

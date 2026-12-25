@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useForm, usePage } from '@inertiajs/vue3';
+import { Info } from '@lucide/vue';
 import { computed, useTemplateRef } from 'vue';
 import NotificationSettingsController from '@/actions/App/Modules/Reminders/Http/Controllers/NotificationSettingsController';
 import FormActions from '@/components/FormActions.vue';
@@ -18,7 +19,8 @@ import {
 import { pulse } from '@/composables/usePulse';
 import { useSaveState } from '@/composables/useSaveState';
 import { focusFirstError } from '@/lib/focusFirstError';
-import type { ReminderPreference } from '@/types/reminders';
+import { nudgeSilenced, quarterHours } from '@/lib/quietHours';
+import type { QuietHours, ReminderPreference } from '@/types/reminders';
 
 /**
  * "Reminders": one switch per reminder type; nudges also pick their time of day (on the quarter hour, in the user's
@@ -28,6 +30,8 @@ const props = defineProps<{
     reminders: ReminderPreference[];
     timezone: string;
     hasDevices: boolean;
+    quietHours: QuietHours;
+    nudgeWindowMinutes: number;
 }>();
 
 const page = usePage();
@@ -50,23 +54,28 @@ function errorFor(type: string, field: 'enabled' | 'time'): string | undefined {
     ];
 }
 
-/** The 96 quarter hours of a day, valued HH:MM and shown in the user's language ("7:30 PM", "19:30"). */
-const times = computed(() => {
-    const format = new Intl.DateTimeFormat(page.props.locale, {
-        hour: 'numeric',
-        minute: '2-digit',
-    });
+const times = computed(() => quarterHours(page.props.locale));
 
-    return Array.from({ length: 96 }, (_, i) => {
-        const hour = Math.floor(i / 4);
-        const minute = (i % 4) * 15;
+/** The time label shown in the quiet-hours note. */
+function labelFor(time: string | null): string {
+    return times.value.find((t) => t.value === time)?.label ?? '';
+}
 
-        return {
-            value: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
-            label: format.format(new Date(2000, 0, 1, hour, minute)),
-        };
-    });
-});
+/** Whether this nudge's whole window falls inside the saved quiet hours, so it would never be sent. */
+function silenced(type: string): boolean {
+    const choice = form.types[type];
+
+    return (
+        choice.enabled &&
+        choice.time !== null &&
+        nudgeSilenced(
+            choice.time,
+            props.quietHours.from,
+            props.quietHours.until,
+            props.nudgeWindowMinutes,
+        )
+    );
+}
 
 function describedBy(
     ...ids: (string | false | undefined)[]
@@ -109,7 +118,7 @@ function submit() {
         >
             {{
                 $t(
-                    'Reminders reach you once notifications are on for at least one device.',
+                    'Car, road tax and insight reminders always show under the bell. Turn on notifications on a device to also get them, and the daily nudges, as push notifications.',
                 )
             }}
         </p>
@@ -187,9 +196,12 @@ function submit() {
                                     : undefined
                             "
                             :aria-describedby="
-                                errorFor(reminder.type, 'time')
-                                    ? `reminder-${reminder.type}-time-error`
-                                    : undefined
+                                describedBy(
+                                    silenced(reminder.type) &&
+                                        `reminder-${reminder.type}-quiet-note`,
+                                    errorFor(reminder.type, 'time') &&
+                                        `reminder-${reminder.type}-time-error`,
+                                )
                             "
                         >
                             <SelectValue />
@@ -204,6 +216,28 @@ function submit() {
                             </SelectItem>
                         </SelectContent>
                     </Select>
+                    <p
+                        v-if="silenced(reminder.type)"
+                        :id="`reminder-${reminder.type}-quiet-note`"
+                        class="flex items-start gap-2 text-sm text-muted-foreground"
+                    >
+                        <Info
+                            class="mt-0.5 size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        <span>
+                            {{
+                                $t(
+                                    ":time is inside your quiet hours, so this reminder won't be sent.",
+                                    {
+                                        time: labelFor(
+                                            form.types[reminder.type].time,
+                                        ),
+                                    },
+                                )
+                            }}
+                        </span>
+                    </p>
                     <InputError
                         :id="`reminder-${reminder.type}-time-error`"
                         :message="errorFor(reminder.type, 'time')"

@@ -6,6 +6,99 @@ for how releases are made.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
+Four feature batches: quick wins (goal date, your data, home-screen shortcuts, admin), reminders (quiet hours,
+the bell, road tax), food (water, streak, more nutrients, trends) and body (measurements, waist-to-height ratio,
+progress photos). See [`docs/releases/v0.5.0.md`](docs/releases/v0.5.0.md).
+
+### Added
+
+- Body measurements: Body → Measurements logs waist, hip, chest, arm, neck and thigh in cm (one row a day; a second
+  save on the same day merges), with a chart per site, a history you can edit or delete and a "How to measure" guide.
+- Waist-to-height ratio: the latest waist divided by your height, with a neutral band label and a note that it is a
+  screening marker, not a diagnosis.
+- Progress photos: Body → Photos stores front, side and back photos privately (re-encoded without location data,
+  encrypted with `APP_KEY`, never sent to AI or included in the export). They stay hidden until tapped and hide again
+  after a minute of inactivity or when you leave the page. A retake for the same day and pose replaces the photo.
+  Deleting the account removes the photos. Keep `APP_KEY` backed up (and a rotated key in `APP_PREVIOUS_KEYS`).
+- Compare: put two photos of the same pose side by side (the older one is "Before") with the weight and waist from
+  those days.
+- Water: log water by the glass (250 ml, up to 40 a day) on Today and the Food page, with Undo (a 6-second toast)
+  instead of a confirm. The daily goal is 35 ml per kg of your latest weight (1.5 to 4 L, in whole glasses; 2 L without a
+  weight) or your own in Body & targets; water is in the data export (`water.csv`).
+- Water reminder: an optional afternoon nudge (off by default, 15:00) that is sent only when you are under half your
+  daily goal. Push only (never in the bell); a nudge time set inside quiet hours is never sent (Settings shows a note).
+- Nutrient totals: the Food page has a "More nutrients" section with total sugar and added sugar, fibre and sodium
+  against WHO-based limits (added sugar under 10 % of your calorie target, fibre at least 25 g, sodium under 2,000 mg),
+  with a count of how many foods they are based on. My foods and past foods keep these nutrients when you add them
+  again.
+- Logging streak: Today shows how many days in a row you logged a meal (today may still be open; water does not count),
+  and the week strip on Today and the Food page marks the days with a meal.
+- Food trends: Food → Trends shows daily calories and protein over 7, 30 or 90 days against your targets (days
+  without food are gaps, not 0) and the average added sugar, fibre and sodium per logged day against their limits.
+- Quiet hours: Settings → Notifications has a "Quiet hours" card (default 22:00 to 07:00, in your own time zone, quarter
+  hours, at most 20 hours, or off). No reminder is sent inside them; one that falls due then goes out when they end.
+- Notification bell: a bell in the header counts your unread reminders ("9+" above nine) and opens the Notifications
+  page (`/inbox`), which lists every car service, road tax and weekly insight reminder from now on, newest first. It
+  works without push. Items are kept 90 days.
+- Road tax: each car has an optional "Road tax expires on" date (car form and a Road tax card with a status badge and
+  "Renewed"). A new "Road tax reminders" type sends a reminder 30 and 7 days before, on the day and once after the
+  date; the car CSV export gains `road_tax_expires_on`.
+- Goal date estimate: with a goal weight set, the Weight page and Today say when you should reach it at your current
+  pace, from the last 28 days of weigh-ins. It stays quiet until there are enough entries.
+- Your data: Settings → Your data downloads everything you logged as a ZIP of CSV spreadsheets, after confirming
+  your password. No photos, AI text or secrets are included.
+- Home-screen shortcuts: long-press the installed app icon for Log food, Log weight and Today.
+- Admin area (owner only, made with `php artisan admin:grant`): AI usage, AI settings that override `.env` (with
+  "Use .env value"), users (disable and enable), and app health (queue, failed jobs, push failures, scheduler). AI
+  call logs are pruned after 90 days and push failures after 30. See [`docs/features/admin.md`](docs/features/admin.md).
+- Background meal estimates: pressing Estimate closes Log food, an "Analysing food…" card shows under the meal while
+  the AI works, and the meal is saved by itself when it answers. A failed one offers Try again and Dismiss. With foods
+  already in the form, the estimate still fills the form for a check.
+
+### Changed
+
+- The nav item "Weight" is now "Body" (Weight, Measurements and Photos tabs); it still opens `/weight`.
+- Measurements are in the data export (`body-measurements.csv`, eleven spreadsheets in all) and in the weekly insight
+  (numbers and the waist-to-height ratio only).
+- The CI workflow installs the `gd` and `exif` PHP extensions that photo handling needs.
+- Today: the Food card lists your first two meals and "+ N more", with the water row under it. The data export gains
+  `water.csv`, and `my-foods.csv` and `body-profile.csv` gain the new nutrient and water
+  goal columns.
+- Quiet hours and nudges: with the default quiet hours (22:00 to 07:00), a daily nudge set inside them (for example a
+  22:30 meal reminder or a 05:00 weigh-in) is never sent until you change your quiet hours or the nudge time. Settings
+  shows a note under such a nudge.
+- Event reminders (car service, road tax, weekly insight) are no longer limited to 09:00 to 21:00: they follow your
+  quiet hours, 22:00 to 07:00 by default. Daily nudges keep their window, minus quiet hours.
+- Users without a push device now get event reminders in the bell. The first dispatcher run after the upgrade adds
+  one batch of whatever is already due (one summary per reminder type) to their bell; users with a device were
+  already sent those (if the server had VAPID keys before the upgrade), so their bell starts empty.
+- All three AI jobs (estimates, weekly insight, chat) have a fixed 170 s job timeout, and the AI timeout setting is
+  capped at 150 s.
+- Edit meal no longer shows the "What did you eat?" box: change the foods by hand or with Fix with AI.
+- AI meal estimates know Malaysian food, drinks and chain menus, give foods their proper name ("McDonald's
+  Prosperity Burger (beef)", not the words typed), split a set meal into its parts, and explain each number from the
+  food itself ("Bun about 180 kcal, beef patty 240…") instead of from an earlier estimate.
+- An AI answer with a list or object closed in the wrong order or left open is repaired and read instead of failing.
+- Food: a Monday-to-Sunday week strip replaces the previous and next day buttons, so any day of the week is one tap
+  away; arrows step a week back or forward, and "Today" jumps back. Each meal shows its protein, carbs and fat.
+- Back to the original black, white and grey colours, with the teal app icon. Protein, carbs and fat each have their
+  own colour on the bars and the meal lines.
+- Weight: the chart joins each weigh-in into one line, with the 7-day average as a faint line behind it, and shows
+  less grid and fewer labels.
+- Log food: a photo is attached first and shown as a thumbnail you can remove or change. Type a note with it, like
+  "half the rice" or "2 pieces of chicken", and press Estimate: the AI gets the photo and the note together.
+- Log food: a meal total card (kcal, with protein, carbs and fat tiles) sits above the foods, and each food is a card
+  that folds to its name, amount and macro line; tap it to edit. New blank foods open ready to type in.
+- Log food: the AI also estimates total sugar, added sugar, fibre and sodium, each with its own "why" line, and the
+  weight it assumed ("1 plate · about 450 g"). They can be edited on each food; one left blank means "not known".
+- Icons for each nutrient (a drumstick for protein, wheat for carbs, a drop for fat, and more) replace the colour
+  dots, and "Why these numbers" reads more easily: each line has its icon and name as a heading, with the
+  explanation under it.
+- AI: `LLM_REASONING_EFFORT` sets how hard the model thinks (`low`, `medium`, `high`, `xhigh`; empty is the model's
+  default), and `llm:smoke --effort=…` compares the levels on the real model.
+
 ## [0.4.0] - 2026-12-23
 
 Milestone M5 (AI logging), Milestone M6 (Reminders) and Milestone M7 (Insights), plus a pass on how logging food
@@ -140,7 +233,8 @@ The first development release, covering milestones M1–M2.
 - `TRUSTED_PROXIES` setting so HTTPS is detected behind a proxy.
 - The test suite refuses to run against any database whose name doesn't end in `_test`.
 
-[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.4.0...develop
+[Unreleased]: https://github.com/AdamEmir/life3000/compare/v0.5.0...develop
+[0.5.0]: https://github.com/AdamEmir/life3000/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/AdamEmir/life3000/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/AdamEmir/life3000/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AdamEmir/life3000/compare/v0.1.1...v0.2.0

@@ -8,6 +8,8 @@ use App\Modules\Llm\Enums\LlmTask;
 use App\Modules\Llm\Models\LlmDraft;
 use App\Modules\Nutrition\Enums\MealType;
 use App\Modules\Nutrition\Models\Meal;
+use App\Modules\Reminders\Models\SentReminder;
+use App\Modules\Reminders\Services\ReminderDispatcher;
 use App\Modules\Vehicles\Models\ServiceType;
 use App\Modules\Vehicles\Models\Vehicle;
 use Carbon\CarbonImmutable;
@@ -92,9 +94,10 @@ function carWithOil(User $user, string $readOn, int $km, ?array $lastOil = null,
 }
 
 /**
- * A meal of the user on a day, with foods as [name, kcal, protein, carbs, fat] (macros default to 0, quantity 1).
+ * A meal of the user on a day, with foods as [name, kcal, protein, carbs, fat, extras] (macros default to 0, quantity 1;
+ * extras is an optional array of sugar_g, added_sugar_g, fibre_g, sodium_mg).
  *
- * @param  list<array{0: string, 1: int, 2?: float, 3?: float, 4?: float}>  $foods
+ * @param  list<array{0: string, 1: int, 2?: float, 3?: float, 4?: float, 5?: array{sugar_g?: float, added_sugar_g?: float, fibre_g?: float, sodium_mg?: int}}>  $foods
  */
 function logMeal(User $user, string $on, MealType $type, array $foods): Meal
 {
@@ -112,6 +115,7 @@ function logMeal(User $user, string $on, MealType $type, array $foods): Meal
             'protein_g' => $food[2] ?? 0,
             'carbs_g' => $food[3] ?? 0,
             'fat_g' => $food[4] ?? 0,
+            ...($food[5] ?? []),
         ]);
     }
 
@@ -176,7 +180,7 @@ function fakeVapid(): void
 
     config([
         'webpush.vapid.subject' => 'mailto:tests@example.test',
-        'webpush.vapid.public_key' => base64Url("\x04".$ec['x'].$ec['y']),
+        'webpush.vapid.public_key' => base64Url("\x04".str_pad($ec['x'], 32, "\0", STR_PAD_LEFT).str_pad($ec['y'], 32, "\0", STR_PAD_LEFT)),
         'webpush.vapid.private_key' => base64Url(str_pad($ec['d'], 32, "\0", STR_PAD_LEFT)),
     ]);
 }
@@ -196,4 +200,35 @@ function pushDevice(User $user, ?string $endpoint = null): PushSubscription
         base64Url(random_bytes(16)),
         'aes128gcm',
     );
+}
+
+/**
+ * A session that has just confirmed the password. Uses the test clock (now()), which RequirePassword compares against,
+ * so it stays valid after travelTo(); call it after travelling, not before.
+ *
+ * @return array<string, int>
+ */
+function confirmedSession(): array
+{
+    return ['auth.password_confirmed_at' => now()->getTimestamp()];
+}
+
+/**
+ * Run the dispatcher at the (travelled) current time.
+ */
+function dispatchReminders(): int
+{
+    return app(ReminderDispatcher::class)->run(CarbonImmutable::now());
+}
+
+/**
+ * The send-once log as [user_id, type, subject, due_key] rows, oldest first.
+ *
+ * @return list<array{0: int, 1: string, 2: string, 3: string}>
+ */
+function sentLog(): array
+{
+    return SentReminder::query()->orderBy('id')->get()
+        ->map(fn (SentReminder $row) => [$row->user_id, $row->type, $row->subject, $row->due_key])
+        ->all();
 }

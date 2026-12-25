@@ -4,6 +4,7 @@ namespace App\Modules\Vehicles\Models;
 
 use App\Models\User;
 use App\Modules\Llm\Services\PhotoStore;
+use Carbon\CarbonImmutable;
 use Database\Factories\VehicleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -25,8 +26,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $model
  * @property int|null $year
  * @property string|null $plate Upper case, single spaces, e.g. "WXY 1234"
+ * @property CarbonImmutable|null $road_tax_expires_on When the road tax runs out
  */
-#[Fillable(['name', 'make', 'model', 'year', 'plate'])]
+#[Fillable(['name', 'make', 'model', 'year', 'plate', 'road_tax_expires_on'])]
 #[UseFactory(VehicleFactory::class)]
 class Vehicle extends Model
 {
@@ -34,7 +36,8 @@ class Vehicle extends Model
     use HasFactory;
 
     /**
-     * The database cascade removes the records without model events, so their receipt photos go here.
+     * The database cascade removes the records without model events, so their receipt photos go here; the owner's
+     * bell items for this car go too (subject prefix "vehicle:{id}:", or the link exactly "/vehicles/{id}").
      */
     protected static function booted(): void
     {
@@ -44,6 +47,11 @@ class Vehicle extends Model
             foreach ($vehicle->serviceRecords()->whereNotNull('receipt_path')->pluck('receipt_path') as $path) {
                 $photos->delete($path);
             }
+
+            $vehicle->user->notifications()
+                ->where(fn ($query) => $query->where('data->subject', 'like', "vehicle:{$vehicle->id}:%")
+                    ->orWhere('data->url', "/vehicles/{$vehicle->id}"))
+                ->delete();
         });
     }
 
@@ -54,7 +62,7 @@ class Vehicle extends Model
      */
     protected function casts(): array
     {
-        return ['year' => 'integer'];
+        return ['year' => 'integer', 'road_tax_expires_on' => 'immutable_date:Y-m-d'];
     }
 
     /**

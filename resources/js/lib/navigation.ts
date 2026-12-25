@@ -5,6 +5,7 @@ import { index as vehiclesIndex } from '@/actions/App/Modules/Vehicles/Http/Cont
 import { index as weightIndex } from '@/actions/App/Modules/Weight/Http/Controllers/WeightEntryController';
 import { dashboard } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
+import { toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
 /**
@@ -17,7 +18,7 @@ export function mainNavItems(): NavItem[] {
     return [
         { title: 'Today', href: dashboard(), icon: House },
         { title: 'Food', href: foodIndex(), icon: Utensils },
-        { title: 'Weight', href: weightIndex(), icon: Scale },
+        { title: 'Body', href: weightIndex(), icon: Scale },
         { title: 'Car', href: vehiclesIndex(), icon: Car },
         { title: 'Settings', href: editProfile(), icon: Settings },
     ];
@@ -38,4 +39,20 @@ export function sidebarNavItems(): NavItem[] {
     });
 
     return items;
+}
+
+/**
+ * Whether the page at `currentPath` belongs to the nav item's section: the first path segment of the item's href
+ * matches whole segments ("/weight" covers "/weight/photos", not "/weightless"). Query strings are ignored. One
+ * helper for the bottom bar, the sidebar and the header, so they cannot drift.
+ */
+export function isSectionActive(
+    currentPath: string,
+    href: NavItem['href'],
+): boolean {
+    const pathOf = (url: string) => new URL(url, 'http://localhost').pathname;
+    const section = '/' + pathOf(toUrl(href)).split('/').filter(Boolean)[0];
+    const current = pathOf(currentPath);
+
+    return current === section || current.startsWith(section + '/');
 }

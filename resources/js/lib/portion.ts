@@ -29,10 +29,18 @@ export const PORTION_LABELS: Record<PortionFactor, string> = {
  */
 export type PortionBase = Pick<
     FoodDraft,
-    'quantity' | 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g'
+    | 'quantity'
+    | 'kcal'
+    | 'protein_g'
+    | 'carbs_g'
+    | 'fat_g'
+    | 'sugar_g'
+    | 'added_sugar_g'
+    | 'fibre_g'
+    | 'sodium_mg'
 > & { reasoningScale: number | null };
 
-/** A row's five numbers as typed and its notes' scale (null when the row has no AI notes). */
+/** A row's numbers as typed (the nutrients a row may lack stay absent) and its notes' scale (null without notes). */
 export function portionBase(food: FoodDraft): PortionBase {
     return {
         quantity: food.quantity,
@@ -40,13 +48,17 @@ export function portionBase(food: FoodDraft): PortionBase {
         protein_g: food.protein_g,
         carbs_g: food.carbs_g,
         fat_g: food.fat_g,
+        sugar_g: food.sugar_g,
+        added_sugar_g: food.added_sugar_g,
+        fibre_g: food.fibre_g,
+        sodium_mg: food.sodium_mg,
         reasoningScale: food.ai_reasoning ? food.ai_reasoning.scale : null,
     };
 }
 
 /**
- * The base at `factor`. Factor 1 is an exact copy of the base (so going back to 1× restores what was typed). Kcal is
- * rounded to a whole number, grams to 1 dp and quantity to 2 dp (at least 0.01); a blank or unreadable value, or a
+ * The base at `factor`. Factor 1 is an exact copy of the base (so going back to 1× restores what was typed). Kcal and
+ * sodium are rounded to a whole number, grams (sugar, added sugar and fibre too) to 1 dp and quantity to 2 dp (at least 0.01); a blank or unreadable value, or a
  * quantity that is not above 0, is returned unchanged. The notes' scale is multiplied too (4 dp) and kept within 0.01 to
  * 100, the range the server accepts. Nothing else is clamped to the meal ranges: the server's rules judge the result
  * on Save.
@@ -67,6 +79,12 @@ export function scalePortion(
 
         return value === null ? text : String(round(value * factor, 1));
     };
+    // A nutrient the row may lack: absent stays absent, blank or unreadable stays as typed.
+    const optional = (text: string | undefined, places: number) => {
+        const value = text === undefined ? null : parseDecimal(text);
+
+        return value === null ? text : String(round(value * factor, places));
+    };
 
     return {
         quantity:
@@ -77,6 +95,10 @@ export function scalePortion(
         protein_g: grams(base.protein_g),
         carbs_g: grams(base.carbs_g),
         fat_g: grams(base.fat_g),
+        sugar_g: optional(base.sugar_g, 1),
+        added_sugar_g: optional(base.added_sugar_g, 1),
+        fibre_g: optional(base.fibre_g, 1),
+        sodium_mg: optional(base.sodium_mg, 0),
         reasoningScale:
             base.reasoningScale === null
                 ? null
@@ -88,7 +110,7 @@ export function scalePortion(
 }
 
 /**
- * A copy of `food` with the five numbers of `numbers`; name and unit are kept. When the food has AI notes, their
+ * A copy of `food` with the numbers of `numbers`; name and unit are kept. When the food has AI notes, their
  * scale becomes `numbers.reasoningScale` (1 when that is null).
  */
 export function applyPortion(food: FoodDraft, numbers: PortionBase): FoodDraft {
@@ -99,6 +121,10 @@ export function applyPortion(food: FoodDraft, numbers: PortionBase): FoodDraft {
         protein_g: numbers.protein_g,
         carbs_g: numbers.carbs_g,
         fat_g: numbers.fat_g,
+        sugar_g: numbers.sugar_g,
+        added_sugar_g: numbers.added_sugar_g,
+        fibre_g: numbers.fibre_g,
+        sodium_mg: numbers.sodium_mg,
         ...(food.ai_reasoning
             ? {
                   ai_reasoning: {

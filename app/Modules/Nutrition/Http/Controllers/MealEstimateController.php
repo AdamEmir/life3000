@@ -7,10 +7,14 @@ use App\Modules\Llm\Data\LlmDraftData;
 use App\Modules\Llm\Enums\LlmTask;
 use App\Modules\Llm\Exceptions\LlmRateLimited;
 use App\Modules\Llm\Services\LlmDrafts;
+use App\Modules\Nutrition\Enums\MealType;
 use App\Modules\Nutrition\Http\Requests\EstimateMealPhotoRequest;
 use App\Modules\Nutrition\Http\Requests\EstimateMealTextRequest;
+use App\Modules\Nutrition\Http\Requests\KeepEstimateRequest;
 use App\Modules\Nutrition\Http\Requests\RefineMealRequest;
+use App\Modules\Nutrition\Services\BackgroundEstimates;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -40,7 +44,7 @@ class MealEstimateController extends Controller
     }
 
     /**
-     * Estimate a meal from a photo (202 with the draft).
+     * Estimate a meal from a photo, with the note the user typed if any (202 with the draft).
      *
      * Refused: 404 without an AI provider; 422 on validation or over the hourly limit (errors.photo).
      *
@@ -49,7 +53,7 @@ class MealEstimateController extends Controller
     public function photo(EstimateMealPhotoRequest $request, LlmDrafts $drafts): JsonResponse
     {
         try {
-            $draft = $drafts->start($request->user(), LlmTask::MealPhoto, null, $request->file('photo'));
+            $draft = $drafts->start($request->user(), LlmTask::MealPhoto, $request->note(), $request->file('photo'));
         } catch (LlmRateLimited $e) {
             throw $this->limited('photo', $e);
         }
@@ -76,6 +80,29 @@ class MealEstimateController extends Controller
         }
 
         return response()->json(LlmDraftData::fromDraft($draft), 202);
+    }
+
+    /**
+     * Keep a meal estimate going after its sheet closed: it is saved by itself to the given meal and day as soon as
+     * the AI answers (at once when it already has). Redirects back, so the food page shows it running.
+     *
+     * Refused: 404 without a provider, when the draft is not the user's or is not a text or photo estimate; 422 on
+     * the meal, day or client key.
+     */
+    public function background(KeepEstimateRequest $request, BackgroundEstimates $estimates, int $draft): RedirectResponse
+    {
+        $model = $request->user()->llmDrafts()
+            ->whereIn('task', array_map(fn (LlmTask $task) => $task->value, BackgroundEstimates::TASKS))
+            ->findOrFail($draft);
+
+        $estimates->keep(
+            $model,
+            MealType::from($request->string('meal_type')->toString()),
+            $request->string('eaten_on')->toString(),
+            $request->string('client_key')->toString(),
+        );
+
+        return back();
     }
 
     /**

@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Modules\Nutrition\Enums\MealType;
+use App\Modules\Nutrition\Services\FoodHistory;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -120,4 +121,18 @@ it("never shows another user's meals", function () {
     withHistory($user, fn (Assert $reload) => $reload
         ->where('usualMeals.lunch', [])
         ->where('foodHistory', []));
+});
+
+it('carries the extra nutrients', function () {
+    $user = User::factory()->create();
+    logMeal($user, '2026-12-21', MealType::Breakfast, [['Teh tarik', 120, 3, 20, 4, ['sugar_g' => 12, 'sodium_mg' => 640]]]);
+
+    $food = app(FoodHistory::class)->foods($user)[0]->food;
+    expect($food->sugarG)->toBe(12.0)->and($food->sodiumMg)->toBe(640)
+        ->and($food->fibreG)->toBeNull()->and($food->addedSugarG)->toBeNull();
+
+    withHistory($user, fn (Assert $reload) => $reload
+        ->where('usualMeals.breakfast.0.foods.0.sugarG', 12)
+        ->where('usualMeals.breakfast.0.foods.0.sodiumMg', 640)
+        ->where('usualMeals.breakfast.0.foods.0.fibreG', null));
 });

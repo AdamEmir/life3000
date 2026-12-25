@@ -31,6 +31,10 @@ Track your cars' servicing and see what is due next. Module: `app/Modules/Vehicl
   browser turns it into one JPEG (long side up to 2000 px, under 5 MB) before upload (`lib/prepareUpload.ts`).
 - **Schedule:** under "Manage schedule", change each service's interval (km, months or both), stop tracking a
   service (its history stays), track another service (its default interval is filled in, and you can change it), and add or delete your own service types.
+- **Road tax:** each car has one optional "Road tax expires on" date, set in the car form (add and edit) or from the
+  "Road tax" card on the car page (between the header and "Update odometer"). The card shows the date and a status
+  badge; "Renewed" opens a sheet with the date pre-filled as the old expiry plus one year. See
+  [Road tax](#road-tax) below.
 - **Car list:** each car shows its current km, its most urgent status and its next service.
 - **Today:** a "Next car service" card shows the most urgent service across all cars, linking to that car.
 
@@ -102,14 +106,14 @@ Seeded by the `service_types` migration, so every environment has it. Names are 
 
 ## Data
 
-| Table                       | Notes                                                                                                    |
-| --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `vehicles`                  | `user_id` (cascade), name, make, model, year, plate. No odometer column (see below).                     |
-| `odometer_readings`         | `vehicle_id` (cascade), `read_on`, `km`; unique per car per day                                          |
-| `service_types`             | `user_id` null for the catalogue, `key`, `name`, default intervals, `tracked_by_default`                 |
-| `vehicle_service_schedules` | `vehicle_id`, `service_type_id`, `interval_km`, `interval_months`; unique per car and type               |
-| `service_records`           | `vehicle_id`, `serviced_on`, `odometer_km`, workshop, `total_cost`, notes, `receipt_path` (M5), `source` |
-| `service_record_items`      | `service_record_id` (cascade), `service_type_id` (restrict), cost, notes                                 |
+| Table                       | Notes                                                                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `vehicles`                  | `user_id` (cascade), name, make, model, year, plate, `road_tax_expires_on` (nullable date). No odometer column (see below). |
+| `odometer_readings`         | `vehicle_id` (cascade), `read_on`, `km`; unique per car per day                                                             |
+| `service_types`             | `user_id` null for the catalogue, `key`, `name`, default intervals, `tracked_by_default`                                    |
+| `vehicle_service_schedules` | `vehicle_id`, `service_type_id`, `interval_km`, `interval_months`; unique per car and type                                  |
+| `service_records`           | `vehicle_id`, `serviced_on`, `odometer_km`, workshop, `total_cost`, notes, `receipt_path` (M5), `source`                    |
+| `service_record_items`      | `service_record_id` (cascade), `service_type_id` (restrict), cost, notes                                                    |
 
 ## Design decisions (differences from the product design)
 
@@ -131,6 +135,7 @@ Seeded by the `service_types` migration, so every environment has it. Names are 
 | GET    | `/vehicles/{vehicle}`                          | `vehicles.show`              |
 | PUT    | `/vehicles/{vehicle}`                          | `vehicles.update`            |
 | DELETE | `/vehicles/{vehicle}`                          | `vehicles.destroy`           |
+| PUT    | `/vehicles/{vehicle}/road-tax`                 | `vehicles.road-tax.update`   |
 | POST   | `/vehicles/{vehicle}/odometer`                 | `vehicles.odometer.store`    |
 | DELETE | `/vehicles/{vehicle}/odometer/{reading}`       | `vehicles.odometer.destroy`  |
 | POST   | `/vehicles/{vehicle}/records`                  | `vehicles.records.store`     |
@@ -153,9 +158,48 @@ Seeded by the `service_types` migration, so every environment has it. Names are 
   the catalogue, including "another user's … → 404" for every route; `tests/Feature/DashboardTest.php` covers the
   Today card.
 
+## Road tax
+
+- **Data.** `vehicles.road_tax_expires_on`, a nullable date (cast `immutable_date`), added by migration
+  `2026_12_29_000003`. It is exported as `road_tax_expires_on` in `cars.csv`.
+- **Validation.** `Y-m-d`, within two years either side of the user's today. The car form may leave it empty (clears
+  it); `PUT /vehicles/{vehicle}/road-tax` ("Renewed", `RoadTaxController`) requires it. Another user's car is a 404.
+- **Status** (`Enums/RoadTaxStatus`, against the user's today; `daysLeft()` reads the date as a day in the user's own
+  time zone, so the count never shifts by one):
+
+    | Status        | When              | Badge text (never colour alone)                                                                 |
+    | ------------- | ----------------- | ----------------------------------------------------------------------------------------------- |
+    | Not set       | no date           | none; the card says "Add your road tax expiry date to get reminders." with an "Add date" button |
+    | Valid         | more than 30 days | "Road tax valid"                                                                                |
+    | Expiring soon | 0 to 30 days      | "Road tax expires in :days days", "… tomorrow", "… today"                                       |
+    | Expired       | before today      | "Road tax expired" (more than 30 days ago also: "Renewed already? Update the date.")            |
+
+    The car list shows the badge only when expiring soon or expired.
+
+- **Reminders.** `RoadTaxReminders` (type `road_tax`, an Event, default on) sends the current stage once, to the bell
+  and, with push on, to devices (`Enums/RoadTaxStage`):
+
+    | Days left          | Stage     | Title                          |
+    | ------------------ | --------- | ------------------------------ |
+    | 30 to 8            | `d30`     | Road tax expires in :days days |
+    | 7 to 2             | `d7`      | Road tax expires in :days days |
+    | 1                  | `d7`      | Road tax expires tomorrow      |
+    | 0                  | `d0`      | Road tax expires today         |
+    | -1 to -30          | `expired` | Road tax expired               |
+    | over 30, under -30 | none      | (badge only)                   |
+
+    Body ":vehicle: expires on :date" (name plus " (PLATE)" when a plate is set); expired: ":vehicle: expired on :date.
+    Renew it and update the date." Subject `vehicle:{id}:road_tax`, due key `"{stage}|{Y-m-d}"`, so each stage is sent
+    once per date and saving a new date re-arms all of them. A date entered late sends only its current stage. Several
+    cars in one run give one "Road tax needs attention" notification that opens the car list. Deleting a car removes
+    its bell items.
+
+- **Tests.** `tests/Unit/Vehicles/RoadTaxStatusTest.php`, `RoadTaxStageTest.php`;
+  `tests/Feature/Vehicles/RoadTaxTest.php`, `RoadTaxRemindersTest.php`.
+
 ## Service reminders (M6)
 
 `ServiceDueReminders` (`app/Modules/Vehicles/Reminders`) is a reminder source: it pushes once when a service becomes
 due soon and once if it becomes overdue, using the same status as the Car page. Logging the service moves the due date
-and km, which re-arms the reminder. On by default; sent between 09:00 and 21:00 local time. See
-[Reminders](reminders.md).
+and km, which re-arms the reminder. On by default; sent at any time outside the user's quiet hours (22:00 to 07:00 by
+default), and shown in the bell. See [Reminders](reminders.md).

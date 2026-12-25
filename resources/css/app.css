@@ -67,10 +67,10 @@
     --color-chart-4: var(--chart-4);
     --color-chart-5: var(--chart-5);
 
-    /* Text links: navy in light, periwinkle in dark (the slate dark primary is too faint as text). */
+    /* Text links: near-black in light, near-white in dark. */
     --color-link: var(--link);
 
-    /* Fill of progress marks (kcal ring, bars, setup emphasis): navy in light, pale pink in dark. */
+    /* Fill of progress marks (kcal ring, bars, setup emphasis): near-black in light, near-white in dark. */
     --color-progress: var(--progress);
 
     /* One colour per macro on the bars; the labels say which is which, colour is never the only cue. */
@@ -101,105 +101,105 @@
 
 :root {
     --radius: 0.875rem;
-    --background: #f8f3f7;
-    --foreground: #0e1f2f;
+    --background: #ffffff;
+    --foreground: #0a0a0a;
     --card: #ffffff;
-    --card-foreground: #0e1f2f;
+    --card-foreground: #0a0a0a;
     --popover: #ffffff;
-    --popover-foreground: #0e1f2f;
-    --primary: #0e1b48;
-    --primary-foreground: #ffffff;
-    --primary-hover: #1c2b5c;
-    --secondary: #e2cad8;
-    --secondary-foreground: #0e1b48;
-    --muted: #f5eef3;
-    --muted-foreground: #4a6178;
-    --accent: #f5eef3;
-    --accent-foreground: #0e1b48;
+    --popover-foreground: #0a0a0a;
+    --primary: #171717;
+    --primary-foreground: #fafafa;
+    --primary-hover: #404040;
+    --secondary: #f5f5f5;
+    --secondary-foreground: #171717;
+    --muted: #f5f5f5;
+    --muted-foreground: #6b6b6b;
+    --accent: #f5f5f5;
+    --accent-foreground: #171717;
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(0.577 0.245 27.325);
     --destructive-text: oklch(50.5% 0.213 27.518);
     --success-text: oklch(44.8% 0.119 151.328);
-    --border: #e7dce4;
+    --border: #e5e5e5;
     /* Field borders (input, select, textarea, checkbox): ≥ 3:1 on card, background, muted and chrome. */
-    --input: #8f7f8b;
-    --ring: #5b7db1;
-    --chart-1: #0e1b48;
-    --chart-2: #9a6590;
-    --chart-3: #5b7db1;
-    --chart-4: #27425d;
-    --chart-5: #c18db4;
-    --link: #0e1b48;
-    --progress: #0e1b48;
-    --macro-protein: #0e1b48;
-    --macro-carbs: #9a6590;
-    --macro-fat: #5b7db1;
-    --brand: #0e1b48;
+    --input: #8a8a8a;
+    --ring: #737373;
+    --chart-1: #171717;
+    --chart-2: #8a8a8a;
+    --chart-3: #525252;
+    --chart-4: #a3a3a3;
+    --chart-5: #d4d4d4;
+    --link: #171717;
+    --progress: #171717;
+    --macro-protein: #e5484d;
+    --macro-carbs: #ca6702;
+    --macro-fat: #8b5cf6;
+    --brand: #171717;
     --brand-foreground: #ffffff;
-    --brand-hover: #1c2b5c;
-    --brand-accent: #9a6590;
-    --brand-line: #e2cad8;
-    --chrome: #f3eaf0;
-    --tab-indicator: #c18db4;
-    --sidebar: #f3eaf0;
-    --sidebar-foreground: #0e1f2f;
-    --sidebar-primary: #0e1b48;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #e9dae4;
-    --sidebar-accent-foreground: #0e1b48;
-    --sidebar-border: #e7dce4;
-    --sidebar-ring: #5b7db1;
+    --brand-hover: #404040;
+    --brand-accent: #0f766e;
+    --brand-line: #99f6e4;
+    --chrome: #fafafa;
+    --tab-indicator: #171717;
+    --sidebar: #fafafa;
+    --sidebar-foreground: #0a0a0a;
+    --sidebar-primary: #171717;
+    --sidebar-primary-foreground: #fafafa;
+    --sidebar-accent: #f0f0f0;
+    --sidebar-accent-foreground: #171717;
+    --sidebar-border: #e5e5e5;
+    --sidebar-ring: #737373;
 }
 
 .dark {
-    --background: #0e1f2f;
-    --foreground: #f3edf2;
-    --card: #14293c;
-    --card-foreground: #f3edf2;
-    --popover: #14293c;
-    --popover-foreground: #f3edf2;
-    --primary: #27425d;
-    --primary-foreground: #f3edf2;
-    --primary-hover: #31506f;
-    --secondary: #1b3348;
-    --secondary-foreground: #f3edf2;
-    --muted: #1b3348;
-    --muted-foreground: #b3c2d6;
-    --accent: #1b3348;
-    --accent-foreground: #f3edf2;
+    --background: #0a0a0a;
+    --foreground: #fafafa;
+    --card: #171717;
+    --card-foreground: #fafafa;
+    --popover: #171717;
+    --popover-foreground: #fafafa;
+    --primary: #fafafa;
+    --primary-foreground: #171717;
+    --primary-hover: #e5e5e5;
+    --secondary: #262626;
+    --secondary-foreground: #fafafa;
+    --muted: #262626;
+    --muted-foreground: #a3a3a3;
+    --accent: #262626;
+    --accent-foreground: #fafafa;
     --destructive: oklch(0.396 0.141 25.723);
     --destructive-foreground: oklch(0.637 0.237 25.331);
     --destructive-text: oklch(74% 0.17 22.216);
     --success-text: oklch(79.2% 0.209 151.711);
-    --border: #27425d;
+    --border: #262626;
     /* Field borders: ≥ 3:1 on card, background and muted. */
-    --input: #6383a8;
-    --ring: #87a7d0;
-    --chart-1: #e2cad8;
-    --chart-2: #87a7d0;
-    --chart-3: #c18db4;
-    --chart-4: #b3c2d6;
-    --chart-5: #5b7db1;
-    --link: #87a7d0;
-    --progress: #e2cad8;
-    --macro-protein: #e2cad8;
-    --macro-carbs: #c18db4;
-    --macro-fat: #87a7d0;
-    --brand: #e2cad8;
-    --brand-foreground: #0e1b48;
-    --brand-hover: #eedfe8;
-    --brand-accent: #c18db4;
-    --brand-line: #5f516b;
-    --chrome: #0e1b48;
-    --tab-indicator: #c18db4;
-    --sidebar: #0e1b48;
-    --sidebar-foreground: #f3edf2;
-    --sidebar-primary: #27425d;
-    --sidebar-primary-foreground: #f3edf2;
-    --sidebar-accent: #1c2b5c;
-    --sidebar-accent-foreground: #f3edf2;
-    --sidebar-border: #1c2b5c;
-    --sidebar-ring: #87a7d0;
+    --input: #737373;
+    --ring: #a3a3a3;
+    --chart-1: #fafafa;
+    --chart-2: #a3a3a3;
+    --chart-3: #d4d4d4;
+    --chart-4: #737373;
+    --chart-5: #525252;
+    --link: #fafafa;
+    --progress: #fafafa;
+    --macro-protein: #f87171;
+    --macro-carbs: #fbbf24;
+    --macro-fat: #a78bfa;
+    --brand: #fafafa;
+    --brand-foreground: #171717;
+    --brand-hover: #e5e5e5;
+    --brand-accent: #2dd4bf;
+    --brand-line: #115e59;
+    --chrome: #171717;
+    --tab-indicator: #fafafa;
+    --sidebar: #171717;
+    --sidebar-foreground: #fafafa;
+    --sidebar-primary: #fafafa;
+    --sidebar-primary-foreground: #171717;
+    --sidebar-accent: #262626;
+    --sidebar-accent-foreground: #fafafa;
+    --sidebar-border: #262626;
+    --sidebar-ring: #a3a3a3;
 }
 
 @layer base {

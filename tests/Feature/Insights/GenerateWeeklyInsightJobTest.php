@@ -86,7 +86,7 @@ it('marks the insight when the worker gives up on the job', function () {
     $job = new GenerateWeeklyInsightJob($killed->id);
     expect($job->tries)->toBe(1)
         ->and($job->failOnTimeout)->toBeTrue()
-        ->and($job->timeout)->toBe((int) ceil(config('llm.timeout_ms') / 1000) + 20);
+        ->and($job->timeout)->toBe(170);
 });
 
 it('leaves a row that is no longer pending alone', function () {

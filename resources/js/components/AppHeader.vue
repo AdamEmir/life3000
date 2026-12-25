@@ -32,6 +32,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import UserMenuContent from '@/components/UserMenuContent.vue';
+import { isSectionActive } from '@/lib/navigation';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { getInitials } from '@/composables/useInitials';
 import { toUrl } from '@/lib/utils';
@@ -48,7 +49,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const page = usePage();
 const auth = computed(() => page.props.auth);
-const { isCurrentUrl, whenCurrentUrl } = useCurrentUrl();
+const { currentUrl, whenCurrentUrl } = useCurrentUrl();
 
 const activeItemStyles = 'bg-accent text-accent-foreground';
 
@@ -164,10 +165,9 @@ const rightNavItems: NavItem[] = [
                                 <Link
                                     :class="[
                                         navigationMenuTriggerStyle(),
-                                        whenCurrentUrl(
-                                            item.href,
-                                            activeItemStyles,
-                                        ),
+                                        isSectionActive(currentUrl, item.href)
+                                            ? activeItemStyles
+                                            : null,
                                         'h-9 cursor-pointer px-3',
                                     ]"
                                     :href="item.href"
@@ -180,7 +180,9 @@ const rightNavItems: NavItem[] = [
                                     {{ $t(item.title) }}
                                 </Link>
                                 <div
-                                    v-if="isCurrentUrl(item.href)"
+                                    v-if="
+                                        isSectionActive(currentUrl, item.href)
+                                    "
                                     class="absolute bottom-0 left-0 h-[3px] w-full translate-y-px rounded-full bg-tab-indicator"
                                 ></div>
                             </NavigationMenuItem>

@@ -53,6 +53,7 @@ class UpdateBodyProfileRequest extends FormRequest
             'target_protein_g' => ['nullable', 'integer', 'between:0,600'],
             'target_carbs_g' => ['nullable', 'integer', 'between:0,600'],
             'target_fat_g' => ['nullable', 'integer', 'between:0,600'],
+            'water_goal_ml' => ['nullable', 'integer', 'between:500,6000', 'multiple_of:250'],
         ];
     }
 }

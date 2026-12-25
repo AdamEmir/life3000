@@ -21,10 +21,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $protein_g decimal(5,1) in grams
  * @property string $carbs_g decimal(5,1) in grams
  * @property string $fat_g decimal(5,1) in grams
+ * @property string|null $sugar_g decimal(5,1) total sugar in grams; null when not known
+ * @property string|null $added_sugar_g decimal(5,1) added sugar in grams; null when not known
+ * @property string|null $fibre_g decimal(5,1) fibre in grams; null when not known
+ * @property int|null $sodium_mg sodium in milligrams; null when not known
  * @property string|null $ai_confidence decimal(3,2) from 0 to 1, set by the LLM (M5)
- * @property array<string, mixed>|null $ai_reasoning AI notes: portion, one line per number, scale
+ * @property array<string, mixed>|null $ai_reasoning AI notes: portion, serving grams, one line per number, scale
  */
-#[Fillable(['name', 'quantity', 'unit', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'ai_confidence', 'ai_reasoning'])]
+#[Fillable(['name', 'quantity', 'unit', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'sugar_g', 'added_sugar_g', 'fibre_g', 'sodium_mg', 'ai_confidence', 'ai_reasoning'])]
 #[UseFactory(MealItemFactory::class)]
 class MealItem extends Model
 {
@@ -44,6 +48,10 @@ class MealItem extends Model
             'protein_g' => 'decimal:1',
             'carbs_g' => 'decimal:1',
             'fat_g' => 'decimal:1',
+            'sugar_g' => 'decimal:1',
+            'added_sugar_g' => 'decimal:1',
+            'fibre_g' => 'decimal:1',
+            'sodium_mg' => 'integer',
             'ai_confidence' => 'decimal:2',
             'ai_reasoning' => 'array',
         ];

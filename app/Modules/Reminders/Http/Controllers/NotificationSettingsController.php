@@ -4,6 +4,7 @@ namespace App\Modules\Reminders\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Reminders\Data\PushDeviceData;
+use App\Modules\Reminders\Data\QuietHoursData;
 use App\Modules\Reminders\Data\ReminderPreferenceData;
 use App\Modules\Reminders\Http\Requests\UpdateReminderPreferencesRequest;
 use App\Modules\Reminders\Services\PushSetup;
@@ -40,6 +41,8 @@ class NotificationSettingsController extends Controller
                 $choices[$source->type()]->time,
             ), $registry->all()),
             'timezone' => $user->timezone,
+            'quietHours' => QuietHoursData::fromUser($user),
+            'nudgeWindowMinutes' => (int) config('reminders.nudge_window_minutes'),
         ]);
     }
 

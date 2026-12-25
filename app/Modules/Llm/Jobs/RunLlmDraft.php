@@ -5,6 +5,7 @@ namespace App\Modules\Llm\Jobs;
 use App\Modules\Llm\Enums\LlmDraftStatus;
 use App\Modules\Llm\Enums\LlmFailure;
 use App\Modules\Llm\Enums\LlmTask;
+use App\Modules\Llm\Events\LlmDraftReady;
 use App\Modules\Llm\Exceptions\LlmException;
 use App\Modules\Llm\Models\LlmDraft;
 use App\Modules\Llm\Tasks\EstimateMealFromPhoto;
@@ -29,8 +30,11 @@ class RunLlmDraft implements ShouldQueue
     /** One try; a retry is the user's choice. */
     public int $tries = 1;
 
-    /** Seconds before the worker kills the job: the client timeout plus 20 s, below DB_QUEUE_RETRY_AFTER (180 s). */
-    public int $timeout;
+    /**
+     * Seconds before the worker kills the job: the longest client timeout an admin may set (150 s) plus 20 s, below
+     * DB_QUEUE_RETRY_AFTER (180 s). Fixed, not read from config: a worker may run the job after the timeout changed.
+     */
+    public int $timeout = 170;
 
     /** A killed job counts as failed, so failed() marks the draft. */
     public bool $failOnTimeout = true;
@@ -38,13 +42,11 @@ class RunLlmDraft implements ShouldQueue
     /**
      * Queue the run of a draft.
      */
-    public function __construct(public readonly int $draftId)
-    {
-        $this->timeout = (int) ceil((int) config('llm.timeout_ms') / 1000) + 20;
-    }
+    public function __construct(public readonly int $draftId) {}
 
     /**
-     * Run the draft's task; nothing happens when the draft is gone or no longer pending.
+     * Run the draft's task; nothing happens when the draft is gone or no longer pending. A draft that becomes ready
+     * fires LlmDraftReady.
      *
      * Failures land on the draft: an LlmException as its code, anything else reported and stored as Error. The
      * task classes are resolved inside the try, so a missing provider (the client throws Unavailable when resolved)
@@ -59,7 +61,10 @@ class RunLlmDraft implements ShouldQueue
         }
 
         try {
-            $draft->markReady($this->estimate($draft));
+            if ($draft->markReady($this->estimate($draft))) {
+                // After the commit of the result: a listener (a background estimate's auto-save) reads it fresh.
+                LlmDraftReady::dispatch($draft->id);
+            }
         } catch (LlmException $e) {
             $draft->markFailed($e->failure);
         } catch (Throwable $e) {
@@ -94,7 +99,7 @@ class RunLlmDraft implements ShouldQueue
                 ->run($user, (string) $draft->input_text)
                 ->toArray(),
             LlmTask::MealPhoto => app(EstimateMealFromPhoto::class)
-                ->run($user, (string) $draft->photo_path)
+                ->run($user, (string) $draft->photo_path, $draft->input_text)
                 ->toArray(),
             LlmTask::ServiceReceipt => app(ParseServiceReceipt::class)
                 ->run($user, (string) $draft->photo_path, $this->services($draft), $this->today($draft))

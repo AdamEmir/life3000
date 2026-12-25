@@ -28,8 +28,11 @@ class GenerateWeeklyInsightJob implements ShouldQueue
     /** One try; a retry is the user's choice. */
     public int $tries = 1;
 
-    /** Seconds before the worker kills the job: the client timeout plus 20 s. */
-    public int $timeout;
+    /**
+     * Seconds before the worker kills the job: the longest client timeout an admin may set (150 s) plus 20 s, below
+     * DB_QUEUE_RETRY_AFTER (180 s). Fixed, not read from config: a worker may run the job after the timeout changed.
+     */
+    public int $timeout = 170;
 
     /** A killed job counts as failed, so failed() marks the insight. */
     public bool $failOnTimeout = true;
@@ -37,10 +40,7 @@ class GenerateWeeklyInsightJob implements ShouldQueue
     /**
      * Queue the writing of a claimed insight.
      */
-    public function __construct(public readonly int $insightId)
-    {
-        $this->timeout = (int) ceil((int) config('llm.timeout_ms') / 1000) + 20;
-    }
+    public function __construct(public readonly int $insightId) {}
 
     /**
      * Write the insight in its stored locale; nothing happens when it is gone or no longer pending.

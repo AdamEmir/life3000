@@ -164,3 +164,8 @@ it('needs a chat history that ends with a user question', function (array $histo
     'ends with an answer' => fn () => [LlmMessage::user('Hi'), LlmMessage::assistant('Hello')],
     'ends with a system message' => fn () => [LlmMessage::system('x')],
 ]);
+
+it('tells the weekly insight how to use measurements', function () {
+    expect(GenerateWeeklyInsight::PROMPT)->toContain('waist_to_height')->toContain('never as a diagnosis')
+        ->toContain('waist-to-height ratio')->toContain('never by its key name');
+});

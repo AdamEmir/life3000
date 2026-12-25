@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -105,3 +106,34 @@ it('only lets same-origin paths through the notification link check', function (
         '/dashboard', '/dashboard', '/dashboard', '/vehicles/5?x=1#a', '/',
     ]);
 })->skip(fn () => (new ExecutableFinder)->find('node') === null, 'node is not on PATH');
+
+it('offers home-screen shortcuts', function () {
+    $m = json_decode(file_get_contents(public_path('manifest.webmanifest')), true);
+
+    expect(collect($m['shortcuts'] ?? [])->map(fn ($s) => [$s['name'], $s['short_name'], $s['url']])->all())->toBe([
+        ['Log food', 'Log food', '/food#add-food'],
+        ['Log weight', 'Log weight', '/weight#log-weight'],
+        ['Today', 'Today', '/dashboard'],
+    ]);
+
+    $user = User::factory()->create();
+
+    foreach ($m['shortcuts'] as $shortcut) {
+        $this->actingAs($user)->get(parse_url($shortcut['url'], PHP_URL_PATH))->assertOk();
+
+        foreach ($shortcut['icons'] as $icon) {
+            $size = getimagesize(public_path(ltrim($icon['src'], '/')));
+
+            expect($icon['sizes'])->toBe('96x96')
+                ->and($size)->not->toBeFalse()
+                ->and([$size[0], $size[1]])->toBe([96, 96]);
+        }
+    }
+});
+
+it('never caches progress photos', function () {
+    $sw = file_get_contents(public_path('sw.js'));
+
+    expect($sw)->toContain("const STATIC_PREFIXES = ['/build/assets/', '/icons/'];")
+        ->not->toContain("'/weight");
+});

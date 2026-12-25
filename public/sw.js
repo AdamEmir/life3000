@@ -2,6 +2,7 @@
 // responses are never stored (shared-phone privacy).
 const CACHE = 'life3000-v1';
 const OFFLINE_URL = '/offline.html';
+// Never add /weight/photos (or any user upload) here: progress photos must never be cached.
 const STATIC_PREFIXES = ['/build/assets/', '/icons/'];
 
 self.addEventListener('install', (event) => {

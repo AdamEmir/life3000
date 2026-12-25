@@ -83,10 +83,11 @@ class FoodHistory
     public function foods(User $user): array
     {
         $rows = DB::select(<<<'SQL'
-            select name, quantity, unit, kcal, protein_g, carbs_g, fat_g, uses
+            select name, quantity, unit, kcal, protein_g, carbs_g, fat_g, sugar_g, added_sugar_g, fibre_g, sodium_mg, uses
             from (
                 select distinct on (lower(trim(mi.name)))
                     mi.id, mi.name, mi.quantity, mi.unit, mi.kcal, mi.protein_g, mi.carbs_g, mi.fat_g,
+                    mi.sugar_g, mi.added_sugar_g, mi.fibre_g, mi.sodium_mg,
                     m.eaten_on,
                     count(*) over (partition by lower(trim(mi.name))) as uses
                 from meal_items mi
@@ -102,7 +103,12 @@ class FoodHistory
             $r = (array) $row;
 
             return new HistoryFoodData(
-                new PastFoodData($r['name'], (float) $r['quantity'], $r['unit'], (int) $r['kcal'], (float) $r['protein_g'], (float) $r['carbs_g'], (float) $r['fat_g']),
+                new PastFoodData($r['name'], (float) $r['quantity'], $r['unit'], (int) $r['kcal'], (float) $r['protein_g'], (float) $r['carbs_g'], (float) $r['fat_g'],
+                    $r['sugar_g'] === null ? null : (float) $r['sugar_g'],
+                    $r['added_sugar_g'] === null ? null : (float) $r['added_sugar_g'],
+                    $r['fibre_g'] === null ? null : (float) $r['fibre_g'],
+                    $r['sodium_mg'] === null ? null : (int) $r['sodium_mg'],
+                ),
                 (int) $r['uses'],
             );
         }, $rows));

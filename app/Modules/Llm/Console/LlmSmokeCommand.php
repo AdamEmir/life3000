@@ -3,9 +3,11 @@
 namespace App\Modules\Llm\Console;
 
 use App\Models\User;
+use App\Modules\Admin\Settings\AiSettings;
 use App\Modules\Insights\Services\InsightContext;
 use App\Modules\Llm\Data\FoodEstimate;
 use App\Modules\Llm\Data\LlmMessage;
+use App\Modules\Llm\Data\LlmOptions;
 use App\Modules\Llm\Data\MealEstimate;
 use App\Modules\Llm\Exceptions\LlmException;
 use App\Modules\Llm\Models\LlmRequest;
@@ -27,7 +29,7 @@ use Illuminate\Console\Command;
  */
 class LlmSmokeCommand extends Command
 {
-    protected $signature = 'llm:smoke {--text= : Describe a meal} {--fix= : A correction applied to the --text estimate} {--photo= : Path of a meal photo} {--receipt= : Path of a service receipt photo} {--insight : Write a weekly insight for --user} {--chat= : Ask the chat a question for --user} {--user= : User id for --insight and --chat}';
+    protected $signature = 'llm:smoke {--text= : Describe a meal} {--fix= : A correction applied to the --text estimate} {--photo= : Path of a meal photo} {--receipt= : Path of a service receipt photo} {--insight : Write a weekly insight for --user} {--chat= : Ask the chat a question for --user} {--user= : User id for --insight and --chat} {--effort= : Thinking level for this run: low, medium, high, xhigh or default}';
 
     protected $description = 'Run the LLM tasks once against the configured provider';
 
@@ -61,10 +63,27 @@ class LlmSmokeCommand extends Command
         }
 
         if (config('llm.driver') !== 'openai') {
-            $this->error('No LLM provider configured. Set OLLAMA_BASE_URL first.');
+            $this->error(config('llm.driver') === null && app(AiSettings::class)->envDriverSet()
+                ? 'AI is turned off on the admin AI settings page.'
+                : 'No LLM provider configured. Set OLLAMA_BASE_URL first.');
 
             return self::FAILURE;
         }
+
+        // --effort overrides LLM_REASONING_EFFORT for this run only, so the levels can be compared.
+        $effort = $this->option('effort');
+
+        if (is_string($effort) && $effort !== '') {
+            if ($effort !== 'default' && LlmOptions::reasoningEffort($effort) === null) {
+                $this->error('--effort must be low, medium, high, xhigh or default.');
+
+                return self::FAILURE;
+            }
+
+            config(['llm.reasoning_effort' => $effort === 'default' ? null : LlmOptions::reasoningEffort($effort)]);
+        }
+
+        $this->line('Reasoning effort: '.(LlmOptions::reasoningEffort(config('llm.reasoning_effort')) ?? 'model default'));
 
         $status = self::SUCCESS;
 

@@ -204,3 +204,12 @@ it('shows the insights page to a signed-in user', function () {
 
     $this->get(route('insights.index'))->assertRedirect(route('login'));
 });
+
+it('claims no insight for a disabled account', function () {
+    config(['queue.default' => 'database']);
+    weekOfLogs($this->user, '2026-12-14');
+    $this->user->forceFill(['disabled_at' => now()])->save();
+
+    expect($this->insights->generateDue(CarbonImmutable::now()))->toBe(0)
+        ->and(Insight::query()->count())->toBe(0);
+});

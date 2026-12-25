@@ -5,8 +5,8 @@
     "start_url": "/dashboard",
     "scope": "/",
     "display": "standalone",
-    "theme_color": "#0e1b48",
-    "background_color": "#f8f3f7",
+    "theme_color": "#ffffff",
+    "background_color": "#ffffff",
     "icons": [
         {
             "src": "/icons/icon-192.png",
@@ -25,6 +25,44 @@
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "Log food",
+            "short_name": "Log food",
+            "url": "/food#add-food",
+            "icons": [
+                {
+                    "src": "/icons/shortcut-96.png",
+                    "sizes": "96x96",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "Log weight",
+            "short_name": "Log weight",
+            "url": "/weight#log-weight",
+            "icons": [
+                {
+                    "src": "/icons/shortcut-96.png",
+                    "sizes": "96x96",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "Today",
+            "short_name": "Today",
+            "url": "/dashboard",
+            "icons": [
+                {
+                    "src": "/icons/shortcut-96.png",
+                    "sizes": "96x96",
+                    "type": "image/png"
+                }
+            ]
         }
     ]
 }

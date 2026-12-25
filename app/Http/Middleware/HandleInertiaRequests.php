@@ -66,6 +66,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user() instanceof User ? AuthUser::fromUser($request->user()) : null,
             ],
+            // A closure, so it is read after the controller has marked the items read.
+            'inbox' => fn () => $request->user() instanceof User ? ['unread' => $request->user()->unreadNotifications()->count()] : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

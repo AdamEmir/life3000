@@ -4,9 +4,8 @@ import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
 import CrossfadeIcon from '@/components/motion/CrossfadeIcon.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { useViewTransition } from '@/composables/useViewTransition';
-import { mainNavItems } from '@/lib/navigation';
+import { isSectionActive, mainNavItems } from '@/lib/navigation';
 import { NAV_CACHE_FOR, prefetchMainNav } from '@/lib/prefetch';
-import { toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
 const items = mainNavItems();
@@ -61,15 +60,9 @@ onBeforeUnmount(() => {
     document.documentElement.style.removeProperty('--bottom-nav-height');
 });
 
-// A tab stays active on the section's sub pages (e.g. /settings/password).
+// A tab stays active on the section's sub pages (e.g. /settings/password, /weight/photos).
 function isActive(item: NavItem): boolean {
-    const path = new URL(toUrl(item.href), 'http://localhost').pathname;
-    const section = '/' + path.split('/').filter(Boolean)[0];
-
-    return (
-        currentUrl.value === section ||
-        currentUrl.value.startsWith(section + '/')
-    );
+    return isSectionActive(currentUrl.value, item.href);
 }
 </script>
 

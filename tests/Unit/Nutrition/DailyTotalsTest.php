@@ -64,3 +64,45 @@ it('has no remaining without targets', function () {
         ->and($progress->kcalPercent)->toBeNull()
         ->and($progress->eaten)->toBe($eaten);
 });
+
+it('sums known extra nutrients and counts coverage', function () {
+    $sum = (new DailyTotals)->sum([
+        new NutritionTotals(100, 0, 0, 0, sugarG: 5.0, fibreG: 2.5, sodiumMg: 400, foodCount: 1, extrasKnown: 1),
+        new NutritionTotals(200, 0, 0, 0, sugarG: 3.2, foodCount: 1, extrasKnown: 1),
+        new NutritionTotals(50, 0, 0, 0, foodCount: 1, extrasKnown: 0),
+    ]);
+
+    expect($sum->kcal)->toBe(350)
+        ->and($sum->sugarG)->toBe(8.2)
+        ->and($sum->addedSugarG)->toBeNull()
+        ->and($sum->fibreG)->toBe(2.5)
+        ->and($sum->sodiumMg)->toBe(400)
+        ->and($sum->foodCount)->toBe(3)
+        ->and($sum->extrasKnown)->toBe(2);
+});
+
+it('keeps extras null when nothing is known', function () {
+    $sum = (new DailyTotals)->sum([
+        new NutritionTotals(100, 0, 0, 0, foodCount: 1),
+        new NutritionTotals(100, 0, 0, 0, foodCount: 1),
+    ]);
+
+    expect($sum->sugarG)->toBeNull()
+        ->and($sum->addedSugarG)->toBeNull()
+        ->and($sum->fibreG)->toBeNull()
+        ->and($sum->sodiumMg)->toBeNull()
+        ->and($sum->extrasKnown)->toBe(0)
+        ->and($sum->foodCount)->toBe(2);
+});
+
+it('leaves extras out of the remainder', function () {
+    $eaten = new NutritionTotals(1500, 90.5, 180.0, 40.0, sodiumMg: 900, foodCount: 2, extrasKnown: 1);
+
+    $remaining = (new DailyTotals)->progress($eaten, new DailyTargets(2100, 140, 230, 58))->remaining;
+
+    expect($remaining->kcal)->toBe(600)
+        ->and($remaining->sodiumMg)->toBeNull()
+        ->and($remaining->sugarG)->toBeNull()
+        ->and($remaining->foodCount)->toBe(0)
+        ->and($remaining->extrasKnown)->toBe(0);
+});

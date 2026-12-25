@@ -18,7 +18,8 @@ beforeEach(function () {
  */
 function reasoningNotes(): array
 {
-    return ['portion' => '2 pieces, about 200 g', 'kcal' => 'About 310 kcal a piece.', 'protein' => 'Flour.', 'carbs' => 'Flour.', 'fat' => 'Ghee.', 'scale' => 1.5];
+    return ['portion' => '2 pieces, about 200 g', 'grams' => 200, 'kcal' => 'About 310 kcal a piece.', 'protein' => 'Flour.', 'carbs' => 'Flour.', 'fat' => 'Ghee.',
+        'sugar' => 'Hardly any.', 'addedSugar' => 'None in the dough.', 'fibre' => 'White flour.', 'sodium' => 'Salt in the dough.', 'scale' => 1.5];
 }
 
 /**
@@ -102,14 +103,16 @@ it('replaces the notes when editing', function () {
     $other = ['portion' => 'One bowl', 'kcal' => 'Rice.', 'protein' => null, 'carbs' => null, 'fat' => null, 'scale' => 2.0];
     $put = fn (array $food) => $this->actingAs($user)->put(route('food.meals.update', $meal), reasoningPayload($food, ['client_key' => null]));
     $stored = fn () => $meal->items()->sole()->ai_reasoning;
+    // Notes from before sugar, fibre and sodium still save; the lines they lack are stored empty.
+    $saved = [...$other, 'grams' => null, 'sugar' => null, 'addedSugar' => null, 'fibre' => null, 'sodium' => null];
 
     $put(['ai_reasoning' => $other])->assertSessionHasNoErrors();
-    expect($stored())->toEqual($other);
+    expect($stored())->toEqual($saved);
 
     $put([])->assertSessionHasNoErrors();
     expect($stored())->toBeNull();
 
     $put(['ai_reasoning' => $other])->assertSessionHasNoErrors();
     $put(['ai_reasoning' => ['extra' => 'x']])->assertSessionHasErrors('foods.0.ai_reasoning');
-    expect($stored())->toEqual($other);
+    expect($stored())->toEqual($saved);
 });

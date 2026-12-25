@@ -17,6 +17,7 @@ final readonly class WeekSummary implements JsonSerializable
      * @param  list<SummaryDay>  $days  Monday to Sunday
      * @param  SummaryPreviousWeeks  $previousWeeks  Food averages over the four weeks before
      * @param  SummaryWeight  $weight  The week's weigh-ins and trend
+     * @param  SummaryMeasurements  $measurements  Latest tape measurements and the waist-to-height ratio
      * @param  list<SummaryCar>  $cars  Each car's next due service
      */
     public function __construct(
@@ -26,6 +27,7 @@ final readonly class WeekSummary implements JsonSerializable
         public array $days,
         public SummaryPreviousWeeks $previousWeeks,
         public SummaryWeight $weight,
+        public SummaryMeasurements $measurements,
         public array $cars,
     ) {}
 
@@ -42,6 +44,7 @@ final readonly class WeekSummary implements JsonSerializable
             'days' => $this->days,
             'previous_4_weeks' => $this->previousWeeks,
             'weight' => $this->weight,
+            'measurements' => $this->measurements,
             'cars' => $this->cars,
         ];
     }

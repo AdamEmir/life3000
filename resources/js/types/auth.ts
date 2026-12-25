@@ -6,6 +6,7 @@ export type User = {
     emailVerifiedAt: string | null;
     locale: string | null;
     timezone: string;
+    isAdmin: boolean;
     [key: string]: unknown;
 };
 

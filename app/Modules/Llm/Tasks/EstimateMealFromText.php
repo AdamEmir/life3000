@@ -17,7 +17,7 @@ class EstimateMealFromText
 {
     public const PROMPT = "You estimate the nutrition of food eaten in Malaysia. Answer with JSON only, exactly this shape:\n"
         .MealPrompt::SHAPE."\n"
-        .MealPrompt::RULES.' Keep the food names the user wrote.';
+        .MealPrompt::RULES;
 
     public function __construct(private readonly LlmCaller $caller) {}
 

@@ -26,6 +26,14 @@ export function formatKg(value: number | string, locale: string): string {
     }).format(Number(value));
 }
 
+/** Format a length in centimetres with exactly one decimal ("84.5", "84.0"). */
+export function formatCm(value: number | string, locale: string): string {
+    return new Intl.NumberFormat(locale, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+    }).format(Number(value));
+}
+
 /** Format a distance in whole kilometres, grouped ("45,000 km"). */
 export function formatKm(km: number, locale: string): string {
     return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(km)} km`;

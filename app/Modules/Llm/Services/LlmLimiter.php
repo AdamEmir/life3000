@@ -13,12 +13,17 @@ use Illuminate\Support\Facades\RateLimiter;
 class LlmLimiter
 {
     /**
-     * Count one call against the user's limit for the task.
+     * Count one call against the user's limit for the task. A limit of 0 blocks the task outright (the rate limiter
+     * alone would let the first call through, as it has no window running yet).
      *
-     * @throws LlmRateLimited When the limit of the window is used up
+     * @throws LlmRateLimited When the limit of the window is used up, or the limit is 0 (then a whole window)
      */
     public function hit(User $user, LlmTask $task): void
     {
+        if ($task->hourlyLimit() <= 0) {
+            throw new LlmRateLimited($task->limitWindowSeconds());
+        }
+
         $key = "llm:{$task->settingsKey()}:{$user->id}";
 
         if (! RateLimiter::attempt($key, $task->hourlyLimit(), fn (): bool => true, $task->limitWindowSeconds())) {

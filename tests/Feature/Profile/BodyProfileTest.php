@@ -69,6 +69,7 @@ it('sends the saved profile and latest weight as camelCase props', function () {
                 'targetProteinG' => 140,
                 'targetCarbsG' => 230,
                 'targetFatG' => 58,
+                'waterGoalMl' => null,
             ])
             ->where('latestWeight', ['date' => '2026-12-20', 'weightKg' => 80.5]));
 });
@@ -180,4 +181,28 @@ it('passes the goal weight to the weight chart', function () {
     $other = User::factory()->create();
     $this->actingAs($other)->get(route('weight.index'))
         ->assertInertia(fn (Assert $page) => $page->where('goalKg', null));
+});
+
+it('saves a water goal', function () {
+    $user = User::factory()->create();
+    $save = fn (mixed $ml) => $this->actingAs($user)->put(route('profile.body.update'), bodyPayload(['current_weight_kg' => 80, 'water_goal_ml' => $ml]));
+
+    $save(3000)->assertSessionDoesntHaveErrors();
+    expect($user->profile()->first()->water_goal_ml)->toBe(3000);
+
+    $save(3100)->assertSessionHasErrors('water_goal_ml');
+    $save(400)->assertSessionHasErrors('water_goal_ml');
+
+    $save('')->assertSessionDoesntHaveErrors();
+    expect($user->profile()->first()->water_goal_ml)->toBeNull();
+});
+
+it('names the water goal field in its error message', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->put(route('profile.body.update'), bodyPayload(['current_weight_kg' => 80, 'water_goal_ml' => 2200]));
+
+    $response->assertSessionHasErrors('water_goal_ml');
+    expect(session('errors')->first('water_goal_ml'))->toContain('daily water goal')
+        ->and(session('errors')->first('water_goal_ml'))->not->toContain('water goal ml');
 });

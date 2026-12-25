@@ -7,6 +7,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { isSectionActive } from '@/lib/navigation';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { useViewTransition } from '@/composables/useViewTransition';
 import type { NavItem } from '@/types';
@@ -15,7 +16,7 @@ defineProps<{
     items: NavItem[];
 }>();
 
-const { isCurrentUrl } = useCurrentUrl();
+const { currentUrl } = useCurrentUrl();
 const viewTransition = useViewTransition();
 </script>
 
@@ -26,7 +27,7 @@ const viewTransition = useViewTransition();
             <SidebarMenuItem v-for="item in items" :key="item.title">
                 <SidebarMenuButton
                     as-child
-                    :is-active="isCurrentUrl(item.href)"
+                    :is-active="isSectionActive(currentUrl, item.href)"
                     :tooltip="$t(item.title)"
                 >
                     <Link

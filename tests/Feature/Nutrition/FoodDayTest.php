@@ -92,3 +92,32 @@ it("never shows another user's meals", function () {
             ->where('meals', [])
             ->where('day.eaten.kcal', 0));
 });
+
+it('sends the extra nutrients and limits', function () {
+    $this->travelTo('2026-12-25 12:00:00');
+    $user = User::factory()->create();
+    Profile::factory()->for($user)->create(['target_kcal' => 2520, 'target_protein_g' => 140, 'target_carbs_g' => 230, 'target_fat_g' => 58]);
+    logMeal($user, '2026-12-25', MealType::Lunch, [
+        ['Nasi lemak', 650, 18, 80, 28, ['sodium_mg' => 900, 'added_sugar_g' => 4.0]],
+        ['Teh tarik', 120, 3, 20, 3.5, ['added_sugar_g' => 18.5]],
+        ['Pisang', 90],
+    ]);
+
+    $this->actingAs($user)->get(route('food.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('day.eaten.sodiumMg', 900)
+            ->where('day.eaten.addedSugarG', 22.5)
+            ->where('day.eaten.fibreG', null)
+            ->where('day.eaten.foodCount', 3)
+            ->where('day.eaten.extrasKnown', 2)
+            ->where('nutrientLimits.addedSugarMaxG', 63));
+});
+
+it('marks the logged days of the shown week', function () {
+    $user = User::factory()->create();
+    logMeal($user, '2026-12-15', MealType::Lunch, [['Nasi', 500]]);
+    logMeal($user, '2026-12-23', MealType::Lunch, [['Nasi', 500]]);
+
+    $this->actingAs($user)->get(route('food.index', ['date' => '2026-12-16']))
+        ->assertInertia(fn (Assert $page) => $page->where('loggedDates', ['2026-12-15']));
+});

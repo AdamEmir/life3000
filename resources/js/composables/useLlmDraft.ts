@@ -54,9 +54,19 @@ function statusOf(error: unknown): number | null {
  * the draft is pending it is polled every 2 s, one request at a time; ready or failed ends it. A 422 on start leaves
  * the phase idle with the errors in `errors`. After 240 s without an answer the draft is cancelled and the estimate
  * fails ("took too long"). Unmounting stops the polling and cancels a pending draft, so closing the sheet cancels
- * the estimate. Requests go out one after another, never side by side.
+ * the estimate, unless `keepOnUnmount` takes the draft over. Requests go out one after another, never side by side.
  */
-export function useLlmDraft<T>(): UseLlmDraftReturn<T> {
+export type UseLlmDraftOptions = {
+    /**
+     * Called on unmount while a draft is being estimated; true when the caller took the draft over (it goes on in
+     * the background), so it is not cancelled.
+     */
+    keepOnUnmount?: (draftId: number) => boolean;
+};
+
+export function useLlmDraft<T>(
+    options: UseLlmDraftOptions = {},
+): UseLlmDraftReturn<T> {
     const phase = ref<LlmPhase>('idle');
     const draft = ref(null) as Ref<LlmDraft<T> | null>;
     const message = ref<string | null>(null);
@@ -367,8 +377,9 @@ export function useLlmDraft<T>(): UseLlmDraftReturn<T> {
         abortPoll();
         stopTimers();
 
-        // A start still out is dropped when it answers (its run is over); a draft being estimated is cancelled now.
-        if (estimating && current) {
+        // A start still out is dropped when it answers (its run is over); a draft being estimated is cancelled now,
+        // unless the caller keeps it going in the background.
+        if (estimating && current && !options.keepOnUnmount?.(current.id)) {
             void discard(current.id);
         }
     });

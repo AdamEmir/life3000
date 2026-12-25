@@ -22,7 +22,9 @@ import {
 } from 'vue';
 import { Line } from 'vue-chartjs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { spreadTicks } from '@/lib/chartTicks';
+import { useThemeTick } from '@/composables/useThemeTick';
+import { cssColor, withAlpha } from '@/lib/chartColors';
+import { dateFromDay, dayNumber, spreadTicks } from '@/lib/chartTicks';
 import { formatDate, formatKg } from '@/lib/format';
 import { easeOut, MOTION_MS, prefersReducedMotion } from '@/lib/motion';
 import type { WeightPoint } from '@/types/weight';
@@ -47,23 +49,9 @@ const props = defineProps<{
 const page = usePage();
 const locale = computed(() => page.props.locale as string);
 
-// Bumped whenever the <html> class list changes (light/dark/system), so the
-// computed chart colours are read again from the CSS variables.
-const themeTick = ref(0);
-let observer: MutationObserver | null = null;
+const themeTick = useThemeTick();
 
-onMounted(() => {
-    observer = new MutationObserver(() => themeTick.value++);
-    observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class'],
-    });
-});
-
-onBeforeUnmount(() => {
-    observer?.disconnect();
-    cancelAnimationFrame(reveal.frame);
-});
+onBeforeUnmount(() => cancelAnimationFrame(reveal.frame));
 
 // Reveal with a mask: the data lines are drawn through a clip rectangle that widens left -> right over ~500 ms
 // (axes and legend stay put). Replaces chart.js's own grow-from-the-axis animation. Reduced motion: drawn at once.
@@ -163,22 +151,6 @@ watch(
 // Room each x-axis date label needs: "30 Sep" / "30 Ogo" is about 40 px wide in the default 12 px font.
 const MIN_TICK_GAP_PX = 56;
 
-function cssColor(name: string): string {
-    return getComputedStyle(document.documentElement)
-        .getPropertyValue(name)
-        .trim();
-}
-
-function dayNumber(ymd: string): number {
-    const [year, month, day] = ymd.split('-').map(Number);
-
-    return Date.UTC(year, month - 1, day) / 86_400_000;
-}
-
-function dateFromDay(day: number): string {
-    return new Date(day * 86_400_000).toISOString().slice(0, 10);
-}
-
 const summary = computed(() => {
     const first = props.series[0];
     const last = props.series[props.series.length - 1];
@@ -194,10 +166,10 @@ const summary = computed(() => {
 const chartData = computed<ChartData<'line'>>(() => {
     // Read every render of the colours when the theme flips.
     void themeTick.value;
-    // The trend line is a data mark, not a button: navy in light, pale pink in dark (--primary is a muted slate
-    // in dark, too faint on the page).
+    // Each weigh-in is a dot, and the dots are joined into one line: the main mark. The 7-day average sits behind
+    // it as a thin, faded line, a calmer view of the trend that doesn't pass through every dot.
     const primary = cssColor('--progress');
-    const muted = cssColor('--muted-foreground');
+    const average = withAlpha(cssColor('--muted-foreground'), 0.6);
     const goal = cssColor('--chart-2');
 
     const first = dayNumber(props.series[0].date);
@@ -210,11 +182,13 @@ const chartData = computed<ChartData<'line'>>(() => {
                 x: dayNumber(p.date),
                 y: p.weightKg,
             })),
-            borderColor: muted,
-            backgroundColor: muted,
-            showLine: false,
-            pointRadius: 3,
+            borderColor: primary,
+            backgroundColor: primary,
+            borderWidth: 2,
+            pointRadius: 2.5,
             pointHoverRadius: 5,
+            // Drawn over the average line.
+            order: 1,
         },
         {
             label: trans('7-day average'),
@@ -222,12 +196,13 @@ const chartData = computed<ChartData<'line'>>(() => {
                 x: dayNumber(p.date),
                 y: p.average7d,
             })),
-            borderColor: primary,
-            backgroundColor: primary,
-            borderWidth: 3,
+            borderColor: average,
+            backgroundColor: average,
+            borderWidth: 1.5,
             pointRadius: 0,
             pointHoverRadius: 4,
             tension: 0.25,
+            order: 2,
         },
     ];
 
@@ -272,7 +247,9 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
                 ...(firstDay === lastDay
                     ? { min: firstDay - 3, max: lastDay + 3 }
                     : {}),
-                grid: { color: grid },
+                // Only horizontal guide lines: no vertical grid and no axis lines, so the line stands out.
+                grid: { display: false },
+                border: { display: false },
                 // Chart.js steps the ticks evenly from the first day and then adds the last day, so the tick
                 // before it can land a few days away and the two labels overlap ("Dec 13Dec 22"). Drop any
                 // inner tick closer than a label's width to its neighbour; the range's ends always stay.
@@ -293,7 +270,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
                 },
                 ticks: {
                     color: text,
-                    maxTicksLimit: 5,
+                    maxTicksLimit: 4,
                     // Whole days only: precision 0 keeps the tick step at 1 day
                     // or more, and the guard drops any fractional tick, so a
                     // date label never repeats on a short span.
@@ -308,14 +285,23 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
                             : '',
                 },
             },
+            // No "kg" title: the page, the tooltips and the history already say kg.
             y: {
                 grid: { color: grid },
-                ticks: { color: text },
-                title: { display: true, text: 'kg', color: text },
+                border: { display: false },
+                ticks: { color: text, maxTicksLimit: 5 },
             },
         },
         plugins: {
-            legend: { position: 'bottom', labels: { color: text } },
+            legend: {
+                position: 'bottom',
+                labels: {
+                    color: text,
+                    usePointStyle: true,
+                    pointStyleWidth: 10,
+                    boxHeight: 6,
+                },
+            },
             tooltip: {
                 callbacks: {
                     title: (items) =>
