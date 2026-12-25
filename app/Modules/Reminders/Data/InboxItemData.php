@@ -35,6 +35,7 @@ final readonly class InboxItemData
     public static function fromNotification(DatabaseNotification $notification, User $user): self
     {
         $local = Date::parse($notification->created_at)->setTimezone($user->timezone);
+        $localDate = $local->format('Y-m-d');
         $url = $notification->data['url'] ?? null;
 
         return new self(
@@ -44,9 +45,9 @@ final readonly class InboxItemData
             (string) ($notification->data['body'] ?? ''),
             self::isSitePath($url) ? $url : null,
             $notification->unread(),
-            $local->format('Y-m-d'),
+            $localDate,
             $local->format('H:i'),
-            $local->format('Y-m-d') === $user->today()->format('Y-m-d'),
+            $localDate === $user->today()->format('Y-m-d'),
         );
     }
 

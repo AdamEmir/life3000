@@ -107,10 +107,10 @@ class RoadTaxReminders implements ReminderSource
      */
     private function reminder(Vehicle $vehicle, RoadTaxStage $stage, int $days): Reminder
     {
-        $date = $vehicle->road_tax_expires_on->toDateString();
+        $expires = $vehicle->road_tax_expires_on;
         $params = [
             'vehicle' => $vehicle->plate === null || $vehicle->plate === '' ? $vehicle->name : "{$vehicle->name} ({$vehicle->plate})",
-            'date' => DisplayDate::format($vehicle->road_tax_expires_on),
+            'date' => DisplayDate::format($expires),
         ];
 
         $title = match (true) {
@@ -122,7 +122,7 @@ class RoadTaxReminders implements ReminderSource
 
         return new Reminder(
             "vehicle:{$vehicle->id}:road_tax",
-            "{$stage->value}|{$date}",
+            "{$stage->value}|{$expires->toDateString()}",
             $title,
             $stage === RoadTaxStage::Expired
                 ? __(':vehicle: expired on :date. Renew it and update the date.', $params)

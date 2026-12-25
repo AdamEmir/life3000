@@ -64,11 +64,11 @@ class UpdateQuietHoursRequest extends FormRequest
     }
 
     /**
-     * Equal start and end would silence the whole day; compared as minutes so '22:00' equals '22:00:00'.
+     * Equal start and end would silence the whole day (a span of zero minutes).
      */
     private function differsFromStart(string $attribute, mixed $value, Closure $fail): void
     {
-        if ($this->boolean('enabled') && $this->bothTimes() && $this->minute($this->input('from')) === $this->minute($value)) {
+        if ($this->spanApplies() && ReminderWindow::span($this->input('from'), $value) === 0) {
             $fail(__('Pick different start and end times.'));
         }
     }
@@ -78,27 +78,22 @@ class UpdateQuietHoursRequest extends FormRequest
      */
     private function shortEnough(string $attribute, mixed $value, Closure $fail): void
     {
-        if ($this->boolean('enabled') && $this->bothTimes()
-            && ReminderWindow::span($this->input('from'), $value) > (int) config('reminders.quiet_max_minutes')) {
+        if ($this->spanApplies() && ReminderWindow::span($this->input('from'), $value) > (int) config('reminders.quiet_max_minutes')) {
             $fail(__('Quiet hours can be at most 20 hours, so reminders still have time to reach you.'));
         }
     }
 
     /**
-     * Whether both fields hold well-formed times (an invalid start is reported on its own field).
+     * Whether the span checks apply: quiet hours are on and both fields hold well-formed times (an invalid start is
+     * reported on its own field).
      */
-    private function bothTimes(): bool
+    private function spanApplies(): bool
     {
-        return $this->validTime($this->input('from')) && $this->validTime($this->input('until'));
+        return $this->boolean('enabled') && $this->validTime($this->input('from')) && $this->validTime($this->input('until'));
     }
 
     private function validTime(mixed $value): bool
     {
         return is_string($value) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $value) === 1;
-    }
-
-    private function minute(string $time): int
-    {
-        return (int) substr($time, 0, 2) * 60 + (int) substr($time, 3, 2);
     }
 }

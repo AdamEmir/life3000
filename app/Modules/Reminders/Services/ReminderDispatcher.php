@@ -34,7 +34,7 @@ class ReminderDispatcher
     ) {}
 
     /**
-     * Queue every reminder due at this moment.
+     * Deliver every reminder due at this moment.
      *
      * A failing user or source is reported and skipped; a bad reminders.sources list is not caught, so it fails the
      * run once (the command exits non-zero) instead of once per user.
@@ -46,45 +46,51 @@ class ReminderDispatcher
     public function run(CarbonImmutable $now): int
     {
         $sources = $this->registry->all();
-        $queued = 0;
+        $delivered = 0;
 
         User::query()
             ->whereNull('disabled_at')
             ->withExists('pushSubscriptions')
             ->with('reminderPreferences')
-            ->chunkById(100, function (Collection $users) use ($sources, $now, &$queued) {
+            ->chunkById(100, function (Collection $users) use ($sources, $now, &$delivered) {
                 foreach ($users as $user) {
                     try {
-                        $this->runFor($user, $sources, $now, $queued);
+                        $this->runFor($user, $sources, $now, $delivered);
                     } catch (Throwable $e) {
                         report($e);
                     }
                 }
             });
 
-        return $queued;
+        return $delivered;
     }
 
     /**
-     * Queue the user's due reminders, in the user's time zone and language. Each source is isolated: one that throws
+     * Deliver the user's due reminders, in the user's time zone and language. Each source is isolated: one that throws
      * (its transaction already rolled back) is reported and the next source still runs.
      *
      * @param  list<ReminderSource>  $sources
-     * @param  int  $queued  Running count of delivered reminders, increased in place
+     * @param  int  $delivered  Running count of delivered reminders, increased in place
      */
-    private function runFor(User $user, array $sources, CarbonImmutable $now, int &$queued): void
+    private function runFor(User $user, array $sources, CarbonImmutable $now, int &$delivered): void
     {
         $local = $now->setTimezone($user->timezone);
         $window = ReminderWindow::forUser($user);
         $canPush = $this->push->available() && $user->push_subscriptions_exists;
 
-        $this->withLocale($user->preferredLocale() ?? config('app.locale'), function () use ($user, $sources, $local, $window, $canPush, &$queued) {
+        $this->withLocale($user->preferredLocale() ?? config('app.locale'), function () use ($user, $sources, $local, $window, $canPush, &$delivered) {
             $choices = $this->preferences->resolve($user);
 
             foreach ($sources as $source) {
+                $kind = $source->kind();
                 $choice = $choices[$source->type()];
 
-                if (($source->kind() === ReminderKind::Nudge && ! $canPush) || ! $choice->enabled || ! $window->isOpen($source->kind(), $local, $choice->time)) {
+                // Nudges are push only, so without push there is nothing to deliver.
+                if ($kind === ReminderKind::Nudge && ! $canPush) {
+                    continue;
+                }
+
+                if (! $choice->enabled || ! $window->isOpen($kind, $local, $choice->time)) {
                     continue;
                 }
 
@@ -92,7 +98,7 @@ class ReminderDispatcher
                     $due = $source->due($user, $local);
 
                     if ($due !== [] && $this->send($user, $source, $due, $canPush)) {
-                        $queued++;
+                        $delivered++;
                     }
                 } catch (Throwable $e) {
                     report($e);

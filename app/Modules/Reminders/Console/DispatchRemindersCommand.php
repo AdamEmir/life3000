@@ -8,7 +8,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
 /**
- * Delivers the reminders due now (in-app list and web push); scheduled every 15 minutes. Prints only a count, never names, emails or endpoints.
+ * Delivers the reminders due now (in-app list and web push); scheduled every 15 minutes. Prints only a count, never
+ * names, emails or endpoints.
  */
 class DispatchRemindersCommand extends Command
 {
