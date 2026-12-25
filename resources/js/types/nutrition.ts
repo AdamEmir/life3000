@@ -112,6 +112,11 @@ export type SavedFood = {
     proteinG: number;
     carbsG: number;
     fatG: number;
+    /** Sugar, added sugar and fibre in grams and sodium in mg; null when not known. */
+    sugarG: number | null;
+    addedSugarG: number | null;
+    fibreG: number | null;
+    sodiumMg: number | null;
 };
 
 /** One food row of the meal form, as posted in foods[N] (snake_case, strings as typed). */
@@ -145,6 +150,11 @@ export type PastFood = {
     proteinG: number;
     carbsG: number;
     fatG: number;
+    /** Sugar, added sugar and fibre in grams and sodium in mg; null when not known. */
+    sugarG: number | null;
+    addedSugarG: number | null;
+    fibreG: number | null;
+    sodiumMg: number | null;
 };
 
 /** A distinct food from the history, as last logged, with how often it was logged. */

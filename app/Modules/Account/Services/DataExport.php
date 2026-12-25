@@ -121,11 +121,12 @@ class DataExport
     {
         $rows = $user->savedFoods()->orderBy('name')->orderBy('id')->get()->map(fn ($f) => [
             $f->name, $f->serving_quantity, $f->serving_unit, $f->kcal, $f->protein_g, $f->carbs_g, $f->fat_g,
+            $f->sugar_g, $f->added_sugar_g, $f->fibre_g, $f->sodium_mg,
             $this->stamp($user, $f->created_at),
         ]);
 
         return CsvWriter::write(
-            ['name', 'serving_quantity', 'serving_unit', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'created_at'],
+            ['name', 'serving_quantity', 'serving_unit', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'sugar_g', 'added_sugar_g', 'fibre_g', 'sodium_mg', 'created_at'],
             $rows,
         );
     }

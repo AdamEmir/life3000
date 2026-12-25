@@ -34,11 +34,13 @@ class SaveSavedFoodRequest extends FormRequest
             $clean['name'] = trim((string) preg_replace('/\s+/u', ' ', $this->input('name')));
         }
 
-        if (is_string($this->input('kcal'))) {
-            $clean['kcal'] = NumberInput::integer($this->input('kcal'));
+        foreach (['kcal', 'sodium_mg'] as $field) {
+            if (is_string($this->input($field))) {
+                $clean[$field] = NumberInput::integer($this->input($field));
+            }
         }
 
-        foreach (['serving_quantity', 'protein_g', 'carbs_g', 'fat_g'] as $field) {
+        foreach (['serving_quantity', 'protein_g', 'carbs_g', 'fat_g', 'sugar_g', 'added_sugar_g', 'fibre_g'] as $field) {
             if (is_string($this->input($field))) {
                 $clean[$field] = NumberInput::decimal($this->input($field));
             }
@@ -50,7 +52,8 @@ class SaveSavedFoodRequest extends FormRequest
     /**
      * Rules; when editing, the food is looked up through the user first, so another user's is a 404.
      *
-     * Kcal and macros are for one serving; blank macros are saved as 0.
+     * Kcal and macros are for one serving; blank macros are saved as 0, while a blank sugar,
+     * added sugar, fibre or sodium stays unknown (null).
      *
      * @return array<string, list<string|ValidationRule>>
      */
@@ -69,6 +72,10 @@ class SaveSavedFoodRequest extends FormRequest
             'protein_g' => ['nullable', 'numeric', 'between:0,1000'],
             'carbs_g' => ['nullable', 'numeric', 'between:0,1000'],
             'fat_g' => ['nullable', 'numeric', 'between:0,1000'],
+            'sugar_g' => ['nullable', 'numeric', 'between:0,1000'],
+            'added_sugar_g' => ['nullable', 'numeric', 'between:0,1000'],
+            'fibre_g' => ['nullable', 'numeric', 'between:0,1000'],
+            'sodium_mg' => ['nullable', 'integer', 'between:0,50000'],
         ];
     }
 
@@ -93,7 +100,7 @@ class SaveSavedFoodRequest extends FormRequest
     }
 
     /**
-     * The validated values as model attributes; blank macros are 0, a blank unit is null.
+     * The validated values as model attributes; blank macros are 0, a blank unit and blank extras are null.
      *
      * @return array<string, mixed>
      */
@@ -107,6 +114,10 @@ class SaveSavedFoodRequest extends FormRequest
             'protein_g' => $this->filled('protein_g') ? $this->string('protein_g')->toString() : '0',
             'carbs_g' => $this->filled('carbs_g') ? $this->string('carbs_g')->toString() : '0',
             'fat_g' => $this->filled('fat_g') ? $this->string('fat_g')->toString() : '0',
+            'sugar_g' => $this->filled('sugar_g') ? $this->string('sugar_g')->toString() : null,
+            'added_sugar_g' => $this->filled('added_sugar_g') ? $this->string('added_sugar_g')->toString() : null,
+            'fibre_g' => $this->filled('fibre_g') ? $this->string('fibre_g')->toString() : null,
+            'sodium_mg' => $this->filled('sodium_mg') ? $this->integer('sodium_mg') : null,
         ];
     }
 }

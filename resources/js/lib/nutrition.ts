@@ -63,6 +63,11 @@ export function round(value: number, places: number): number {
     return Math.round(value * factor) / factor;
 }
 
+/** A nutrient that may be unknown, times `servings`; null stays null. */
+function scaled(value: number | null, servings: number): number | null {
+    return value === null ? null : servings * value;
+}
+
 /**
  * A food row from a saved food: `servings` servings of it. Quantity is servings × the serving size (2 dp), kcal is
  * rounded to a whole number and grams to 1 dp; name and unit are copied.
@@ -76,6 +81,13 @@ export function foodFromSaved(food: SavedFood, servings: number): FoodDraft {
         protein_g: String(round(servings * food.proteinG, 1)),
         carbs_g: String(round(servings * food.carbsG, 1)),
         fat_g: String(round(servings * food.fatG, 1)),
+        sugar_g: knownGrams(scaled(food.sugarG, servings)),
+        added_sugar_g: knownGrams(scaled(food.addedSugarG, servings)),
+        fibre_g: knownGrams(scaled(food.fibreG, servings)),
+        sodium_mg:
+            food.sodiumMg === null
+                ? ''
+                : String(Math.round(servings * food.sodiumMg)),
         origin: 'yours',
     };
 }
@@ -90,6 +102,11 @@ export function foodFromPast(food: PastFood): FoodDraft {
         protein_g: String(round(food.proteinG, 1)),
         carbs_g: String(round(food.carbsG, 1)),
         fat_g: String(round(food.fatG, 1)),
+        sugar_g: knownGrams(food.sugarG),
+        added_sugar_g: knownGrams(food.addedSugarG),
+        fibre_g: knownGrams(food.fibreG),
+        sodium_mg:
+            food.sodiumMg === null ? '' : String(Math.round(food.sodiumMg)),
         origin: 'yours',
     };
 }

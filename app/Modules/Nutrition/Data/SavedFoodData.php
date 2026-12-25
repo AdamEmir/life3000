@@ -18,6 +18,10 @@ final readonly class SavedFoodData
      * @param  float  $proteinG  Protein in grams per serving
      * @param  float  $carbsG  Carbohydrate in grams per serving
      * @param  float  $fatG  Fat in grams per serving
+     * @param  float|null  $sugarG  Total sugar in grams per serving; null when not known
+     * @param  float|null  $addedSugarG  Added sugar in grams per serving; null when not known
+     * @param  float|null  $fibreG  Fibre in grams per serving; null when not known
+     * @param  int|null  $sodiumMg  Sodium in mg per serving; null when not known
      */
     public function __construct(
         public int $id,
@@ -28,6 +32,10 @@ final readonly class SavedFoodData
         public float $proteinG,
         public float $carbsG,
         public float $fatG,
+        public ?float $sugarG,
+        public ?float $addedSugarG,
+        public ?float $fibreG,
+        public ?int $sodiumMg,
     ) {}
 
     /**
@@ -44,6 +52,10 @@ final readonly class SavedFoodData
             (float) $food->protein_g,
             (float) $food->carbs_g,
             (float) $food->fat_g,
+            $food->sugar_g === null ? null : (float) $food->sugar_g,
+            $food->added_sugar_g === null ? null : (float) $food->added_sugar_g,
+            $food->fibre_g === null ? null : (float) $food->fibre_g,
+            $food->sodium_mg,
         );
     }
 }

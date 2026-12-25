@@ -17,6 +17,10 @@ const saved = (id: number, name: string): SavedFood => ({
     proteinG: 1,
     carbsG: 1,
     fatG: 1,
+    sugarG: null,
+    addedSugarG: null,
+    fibreG: null,
+    sodiumMg: null,
 });
 
 const past = (name: string): PastFood => ({
@@ -27,6 +31,10 @@ const past = (name: string): PastFood => ({
     proteinG: 1,
     carbsG: 1,
     fatG: 1,
+    sugarG: null,
+    addedSugarG: null,
+    fibreG: null,
+    sodiumMg: null,
 });
 
 const hist = (name: string, uses: number): HistoryFood => ({

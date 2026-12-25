@@ -232,6 +232,15 @@ it('does not leak another user\'s cars, weight, foods or services', function () 
         ->not->toContain('Other note')->not->toContain('Other food');
 });
 
+it('exports the extra nutrients of my foods', function () {
+    $user = User::factory()->create();
+    SavedFood::factory()->for($user)->create(['name' => 'Teh tarik', 'sodium_mg' => 1200]);
+
+    $csv = exportFiles($user)['my-foods.csv'];
+
+    expect($csv)->toContain('fat_g,sugar_g,added_sugar_g,fibre_g,sodium_mg,created_at')->toContain('1200');
+});
+
 it('is never stored by a cache', function () {
     $user = User::factory()->create();
 
