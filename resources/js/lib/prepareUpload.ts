@@ -31,8 +31,11 @@ export class UploadError extends Error {
 }
 
 export interface PrepareUploadOptions {
-    /** `photo` (a meal) is sized for pictures; `document` (a receipt) is sized for text. A PDF is always a document. */
-    purpose?: 'photo' | 'document';
+    /**
+     * `photo` (a meal) is sized for pictures; `document` (a receipt) is sized for text; `progress` (a body photo) keeps
+     * more detail. A PDF is always a document.
+     */
+    purpose?: 'photo' | 'document' | 'progress';
     /** The most bytes the JPEG may have: the server's limit, 5 MB. */
     maxBytes?: number;
     /** The most PDF pages that are read; MAX_PDF_PAGES by default. */
@@ -50,6 +53,7 @@ export const MAX_PDF_PAGES = 3;
 const SIZING = {
     photo: { maxSide: 1024, quality: 0.82 },
     document: { maxSide: 2000, quality: 0.85 },
+    progress: { maxSide: 1600, quality: 0.85 },
 } as const;
 
 /** The most a PDF page is enlarged (3 × 72 dpi = 216 dpi), so a small page does not become a huge image. */
@@ -341,8 +345,8 @@ export const PDF_SIZING = {
     maxSide: PDF_STACK_MAX_SIDE,
 } as const;
 
-/** The sizing a photo (`photo`) or a receipt image (`document`) is encoded with. */
-export function imageSizing(purpose: 'photo' | 'document'): {
+/** The sizing a meal photo (`photo`), a receipt image (`document`) or a progress photo (`progress`) is encoded with. */
+export function imageSizing(purpose: 'photo' | 'document' | 'progress'): {
     maxSide: number;
     quality: number;
 } {

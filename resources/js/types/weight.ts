@@ -92,3 +92,19 @@ export type WaistToHeight = {
     /** Y-m-d */
     measuredOn: string;
 };
+
+export type PhotoPose = 'front' | 'side' | 'back';
+
+/** One progress photo as serialised by App\Modules\Weight\Data\ProgressPhotoData; never a file path. */
+export type ProgressPhoto = {
+    id: number;
+    /** Y-m-d */
+    takenOn: string;
+    pose: PhotoPose;
+    /** Full-size pixels: reserve the tile's aspect ratio. */
+    width: number;
+    height: number;
+    /** Nearest within 3 days, else null. */
+    weightKg: number | null;
+    waistCm: number | null;
+};

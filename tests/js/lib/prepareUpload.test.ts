@@ -240,4 +240,12 @@ describe('jpegAttempts (the too-large fallback)', () => {
             { width: 576, height: 1, qualities: [0.82, 0.7, 0.55] },
         ]);
     });
+
+    it('sizes a progress photo to 1,600 px with quality 0.85', () => {
+        expect(jpegAttempts(4032, 3024, imageSizing('progress'))[0]).toEqual({
+            width: 1600,
+            height: 1200,
+            qualities: [0.85, 0.7, 0.55],
+        });
+    });
 });
