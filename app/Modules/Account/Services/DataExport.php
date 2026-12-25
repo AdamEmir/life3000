@@ -8,7 +8,9 @@ use App\Modules\Nutrition\Models\Meal;
 use App\Modules\Profile\Data\BodyStats;
 use App\Modules\Profile\Services\TargetCalculator;
 use App\Modules\Vehicles\Models\ServiceRecord;
+use App\Modules\Vehicles\Models\Vehicle;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 use RuntimeException;
 use Throwable;
 use ZipArchive;
@@ -74,6 +76,17 @@ class DataExport
     private function stamp(User $user, ?CarbonInterface $at): ?string
     {
         return $at?->setTimezone($user->timezone)->format('Y-m-d H:i:s');
+    }
+
+    /**
+     * The user's cars in one fixed order, so every car CSV lists them the same way.
+     *
+     * @param  array<array-key, mixed>  $with  Relations to eager load
+     * @return Collection<int, Vehicle>
+     */
+    private function orderedCars(User $user, array $with = []): Collection
+    {
+        return $user->vehicles()->with($with)->orderBy('name')->orderBy('id')->get();
     }
 
     private function meals(User $user): string
@@ -155,7 +168,7 @@ class DataExport
 
     private function cars(User $user): string
     {
-        $rows = $user->vehicles()->orderBy('name')->orderBy('id')->get()->map(fn ($v) => [
+        $rows = $this->orderedCars($user)->map(fn ($v) => [
             $v->id, $v->name, $v->make, $v->model, $v->year, $v->plate,
         ]);
 
@@ -165,7 +178,9 @@ class DataExport
     private function odometer(User $user): string
     {
         $rows = function () use ($user) {
-            foreach ($user->vehicles()->with(['odometerReadings' => fn ($q) => $q->orderBy('read_on')->orderBy('id')])->orderBy('name')->orderBy('id')->get() as $car) {
+            $cars = $this->orderedCars($user, ['odometerReadings' => fn ($q) => $q->orderBy('read_on')->orderBy('id')]);
+
+            foreach ($cars as $car) {
                 foreach ($car->odometerReadings as $reading) {
                     yield [$car->id, $car->name, $reading->read_on->toDateString(), $reading->km];
                 }
@@ -178,8 +193,10 @@ class DataExport
     private function services(User $user): string
     {
         $rows = function () use ($user) {
-            $cars = $user->vehicles()->with(['serviceRecords' => fn ($q) => $q->orderBy('serviced_on')->orderBy('id'), 'serviceRecords.items.serviceType'])
-                ->orderBy('name')->orderBy('id')->get();
+            $cars = $this->orderedCars($user, [
+                'serviceRecords' => fn ($q) => $q->orderBy('serviced_on')->orderBy('id'),
+                'serviceRecords.items.serviceType',
+            ]);
 
             foreach ($cars as $car) {
                 /** @var ServiceRecord $record */
@@ -207,7 +224,7 @@ class DataExport
     private function schedules(User $user): string
     {
         $rows = function () use ($user) {
-            foreach ($user->vehicles()->with('schedules.serviceType')->orderBy('name')->orderBy('id')->get() as $car) {
+            foreach ($this->orderedCars($user, ['schedules.serviceType']) as $car) {
                 foreach ($car->schedules as $s) {
                     yield [$car->id, $car->name, $s->serviceType->displayName(), $s->interval_km, $s->interval_months];
                 }

@@ -50,14 +50,16 @@ class GoalEstimator
             return new GoalEstimate(GoalStatus::NotEnoughData, $goal);
         }
 
-        $first = $entries->first()->measured_on->startOfDay();
-        $lastDate = $entries->last()->measured_on->startOfDay();
-        if ($first->diffInDays($lastDate) < self::MIN_SPAN_DAYS) {
+        $last = $entries->last();
+        $firstDate = $entries->first()->measured_on->startOfDay();
+        $lastDate = $last->measured_on->startOfDay();
+        $lastX = (float) $firstDate->diffInDays($lastDate);
+        if ($lastX < self::MIN_SPAN_DAYS) {
             return new GoalEstimate(GoalStatus::NotEnoughData, $goal);
         }
 
         $points = $entries->map(fn ($e) => [
-            (float) $first->diffInDays($e->measured_on->startOfDay()),
+            (float) $firstDate->diffInDays($e->measured_on->startOfDay()),
             (float) $e->weight_kg,
         ])->all();
 
@@ -72,11 +74,11 @@ class GoalEstimator
         }
 
         $slope = $sxy / $sxx;
-        $lastX = (float) $first->diffInDays($lastDate);
         $fitted = $meanY + $slope * ($lastX - $meanX);
 
-        $weekly = round($slope * 7, 2);
-        $tooFast = abs($slope * 7) > 0.01 * (float) $entries->last()->weight_kg;
+        $perWeek = $slope * 7;
+        $weekly = round($perWeek, 2);
+        $tooFast = abs($perWeek) > 0.01 * (float) $last->weight_kg;
 
         if (abs($slope) < self::STEADY_KG_PER_DAY) {
             return new GoalEstimate(GoalStatus::Steady, $goal, null, $weekly, $tooFast);

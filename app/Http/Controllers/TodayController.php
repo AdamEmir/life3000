@@ -23,8 +23,8 @@ class TodayController extends Controller
      * Props: day (today's totals, eaten against targets; targets are null until the body profile is saved), meals
      * (today's, breakfast to snack), latestWeight (null without entries) and
      * weightChange7d: latest weight minus the newest entry dated at least 7 days before the latest entry's date
-     * (null when no such entry exists); goalEstimate (GoalEstimate DTO); nextService: the most urgent car service with history (null without one) and
-     * hasVehicles; insight: the card of this week's insight (InsightTeaserData: status upcoming, too_few_days, pending,
+     * (null when no such entry exists); goalEstimate (GoalEstimate DTO); nextService: the most urgent car service
+     * with history (null without one) and hasVehicles; insight: the card of this week's insight (InsightTeaserData: status upcoming, too_few_days, pending,
      * ready or failed, the headline when ready and the week's Monday; null without an AI provider). Everything is read
      * through the signed-in user's relations.
      */
