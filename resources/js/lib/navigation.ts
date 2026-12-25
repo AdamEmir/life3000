@@ -17,7 +17,7 @@ export function mainNavItems(): NavItem[] {
     return [
         { title: 'Today', href: dashboard(), icon: House },
         { title: 'Food', href: foodIndex(), icon: Utensils },
-        { title: 'Weight', href: weightIndex(), icon: Scale },
+        { title: 'Body', href: weightIndex(), icon: Scale },
         { title: 'Car', href: vehiclesIndex(), icon: Car },
         { title: 'Settings', href: editProfile(), icon: Settings },
     ];

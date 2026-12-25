@@ -41,3 +41,54 @@ export type GoalEstimate = {
     weeklyKg: number | null;
     tooFast: boolean;
 };
+
+export type MeasurementSite =
+    | 'waist'
+    | 'hip'
+    | 'chest'
+    | 'arm'
+    | 'neck'
+    | 'thigh';
+
+/** One day's measurements as serialised by App\Modules\Weight\Data\BodyMeasurementData. */
+export type BodyMeasurement = {
+    id: number;
+    /** Y-m-d */
+    measuredOn: string;
+    waistCm: number | null;
+    hipCm: number | null;
+    chestCm: number | null;
+    armCm: number | null;
+    neckCm: number | null;
+    thighCm: number | null;
+    note: string | null;
+};
+
+/** As serialised by App\Modules\Weight\Data\SitePoint. */
+export type SitePoint = {
+    /** Y-m-d */
+    date: string;
+    cm: number;
+};
+
+/** As serialised by App\Modules\Weight\Data\SiteSummary. */
+export type SiteSummary = {
+    site: MeasurementSite;
+    latestCm: number;
+    /** Y-m-d */
+    latestOn: string;
+    /** Last minus first in the range; null with a single value. */
+    changeCm: number | null;
+    points: SitePoint[];
+};
+
+export type WaistHeightBand = 'low' | 'healthy' | 'increased' | 'high';
+
+/** As serialised by App\Modules\Weight\Data\WaistToHeight. */
+export type WaistToHeight = {
+    ratio: number;
+    band: WaistHeightBand;
+    waistCm: number;
+    /** Y-m-d */
+    measuredOn: string;
+};

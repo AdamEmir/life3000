@@ -4,6 +4,7 @@ import { useIntersectionObserver } from '@vueuse/core';
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue';
 import { index } from '@/actions/App/Modules/Weight/Http/Controllers/WeightEntryController';
 import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
+import BodyTabs from '@/components/weight/BodyTabs.vue';
 import GoalEstimateLine from '@/components/weight/GoalEstimateLine.vue';
 import WeightChart from '@/components/weight/WeightChart.vue';
 import WeightEntryForm from '@/components/weight/WeightEntryForm.vue';
@@ -35,7 +36,7 @@ const props = defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Weight', href: index() }],
+        breadcrumbs: [{ title: 'Body', href: index() }],
     },
 });
 
@@ -106,7 +107,8 @@ function pulseLatest(measuredOn: string) {
     <Head :title="$t('Weight')" />
 
     <div class="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4">
-        <h1 class="text-2xl font-semibold">{{ $t('Weight') }}</h1>
+        <h1 class="text-2xl font-semibold">{{ $t('Body') }}</h1>
+        <BodyTabs />
 
         <Card id="log-weight" ref="logCard" class="scroll-mt-4">
             <CardHeader>
