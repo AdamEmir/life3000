@@ -37,5 +37,7 @@ Laravel 13 + Inertia 3 (SSR) + Vue 3.5 TS + Tailwind 4 + shadcn-vue, PostgreSQL,
 
 - Never read or print `.env` values (OLLAMA_*, VAPID keys); use key names only. Adam edits `.env` himself
 - Commits: `<type>: <short description>`, no AI attribution
+- Stage files by path; never `git add -A`/`.`: `docs/learning/` is Adam's private untracked notes
+- After switching to a branch that adds migrations, run `php artisan migrate --no-interaction` on the dev DB
 - One Playwright browser at a time, closed afterwards; subagents never drive the browser
 - Merge, push and release only when Adam says so
