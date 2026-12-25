@@ -449,8 +449,7 @@ PostgreSQL, Pest v4, vite-plus tests (`tests/js`).
       `ThirtyDays` `2026-11-26`, `NinetyDays` `2026-09-27`.
 - [ ] **Step 2: Run** `php artisan test --compact tests/Feature/Nutrition/FoodTrendsTest.php
       tests/Unit/Nutrition/FoodTrendRangeTest.php`. Expected: FAIL.
-- [ ] **Step 3: Implement** the enum, DTOs, service, controller, route, chart, averages, page and header link, with en
-      + ms strings; run `php artisan wayfinder:generate --with-form`.
+- [ ] **Step 3: Implement** the enum, DTOs, service, controller, route, chart, averages, page and header link, with en + ms strings; run `php artisan wayfinder:generate --with-form`.
 - [ ] **Step 4: Run** the files, the full suite and the checks. Expected: PASS.
 - [ ] **Step 5: Commit** `feat: food trends page with calories, protein and nutrient averages`
 

@@ -19,8 +19,8 @@ Log what you eat and see the day against your targets. Module: `app/Modules/Nutr
   from 2000-01-01 to today; the future is not reachable.
 - **Against the targets:** a kcal ring (drawn up to 100 %) with "970 kcal left" or "300 kcal over" in text, and a bar
   per macro ("28.5 / 140 g"). Without a body profile the day shows what was eaten and a link to set up targets.
-- **Today:** a "Food today" card shows the ring, today's meals as "Breakfast · Roti canai · 360 kcal" and a link to
-  Food. The thumb-zone action on phones is "Log food" (it opens the meal sheet); "Log weight" stays on the Latest
+- **Today:** a "Food today" card shows the ring, your first two meals as "Breakfast · Roti canai · 360 kcal" (then
+  "+ N more"), the water row and a link to Food. The Today header shows the logging streak and the week strip. The thumb-zone action on phones is "Log food" (it opens the meal sheet); "Log weight" stays on the Latest
   weight card and the desktop header.
 
 ## The Log food panel
@@ -149,11 +149,11 @@ day through the user's own `meals()` relation and is used by both the Food page 
 
 ## Data
 
-| Table         | Notes                                                                                                                                            |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `meals`       | `user_id` (cascade), `eaten_on`, `meal_type`, `source`, notes, `client_key` (unique per user), `photo_path` (M5)                                 |
-| `meal_items`  | `meal_id` (cascade), name, quantity, unit, kcal, `protein_g`, `carbs_g`, `fat_g` (totals for the quantity), `ai_confidence`, `ai_reasoning` (M5) |
-| `saved_foods` | `user_id` (cascade), name, `serving_quantity`, `serving_unit`, kcal, `protein_g`, `carbs_g`, `fat_g` (per serving)                               |
+| Table         | Notes                                                                                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `meals`       | `user_id` (cascade), `eaten_on`, `meal_type`, `source`, notes, `client_key` (unique per user), `photo_path` (M5)                                  |
+| `meal_items`  | `meal_id` (cascade), name, quantity, unit, kcal, `protein_g`, `carbs_g`, `fat_g` (totals for the quantity), `ai_confidence`, `ai_reasoning` (M5)  |
+| `saved_foods` | `user_id` (cascade), name, `serving_quantity`, `serving_unit`, kcal, `protein_g`, `carbs_g`, `fat_g` (per serving), and the four nutrient columns |
 
 ## Routes
 
@@ -166,6 +166,7 @@ day through the user's own `meals()` relation and is used by both the Food page 
 | POST   | `/food/saved-foods`      | `food.saved.store`   |
 | PUT    | `/food/saved-foods/{id}` | `food.saved.update`  |
 | DELETE | `/food/saved-foods/{id}` | `food.saved.destroy` |
+| GET    | `/food/trends`           | `food.trends`        |
 
 `/food?date=Y-m-d` opens another day (anything invalid shows today). `/food#add-food` opens a new meal sheet.
 
@@ -175,7 +176,9 @@ day through the user's own `meals()` relation and is used by both the Food page 
   `MealTypeTest.php` (order and the time-of-day suggestion).
 - Feature: `tests/Feature/Nutrition/` covers the data model, the day page, meals (create, retried key, edit, delete,
   validation) and saved foods, including "another user's ... 404"; `tests/Feature/DashboardTest.php` covers the Today
-  card (today's totals, the user's own day, other users' meals).
+  card (today's totals, the user's own day, other users' meals), the water row, the streak and the week strip.
+  `FoodTrendsTest.php`, `LoggingStreakTest.php` and `NutrientLimitsTest.php` cover Trends, the streak and the limits;
+  water is in [Water](water.md). JS: `tests/js/lib/nutrientRows.test.ts`, `foodTrends.test.ts`.
 
 ## AI logging (M5)
 
@@ -213,6 +216,42 @@ and nothing is saved before Save.
 `MealLogNudge` (`app/Modules/Nutrition/Reminders`) is an optional daily push, off by default and set to 20:00, at a time
 the user picks. It is sent only when no meal is logged for the user's local day, and tapping it opens Food. See
 [Reminders](reminders.md).
+
+## More nutrients and limits
+
+Day and meal totals add up sugar, added sugar, fibre and sodium from the foods that have them, with a coverage count
+("Based on 4 of 6 foods"). A nutrient no food of the day has stays unknown ("Not known for this day's foods"), never 0.
+The Food page shows them under the macro bars in a "More nutrients" disclosure (closed by default; not on Today): total
+sugar (amount only), added sugar, fibre and sodium, each with a bar, the numbers in text and a status in words ("Over
+the limit", "Under the limit", "Goal met", "Below the goal"), so colour is never the only signal. My foods gets the four
+optional fields, and history and usual meals carry them, so re-adding a past or saved food keeps them; servings scale
+them like kcal.
+
+The limits are fixed defaults in `config/nutrition.php` (`NutrientLimits`), not editable. They are adult guidance from
+WHO, shown as "Based on WHO advice for adults", not medical advice. The sugar and sodium numbers are upper limits and
+the fibre number is the lowest recommended amount, so following them cannot harm a healthy adult, and nothing in the
+app asks anyone to eat more sugar or sodium to reach a number.
+
+| Nutrient    | Shown as        | Default                                                                                    | Source                                                                                         |
+| ----------- | --------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Added sugar | limit (at most) | 10 % of the kcal target / 4 kcal per g, rounded (2,000 kcal is 50 g); 50 g without targets | WHO, Guideline: Sugars intake for adults and children (2015): free sugars under 10 % of energy |
+| Total sugar | amount only     | none (no official limit exists)                                                            | not applicable                                                                                 |
+| Fibre       | goal (at least) | 25 g                                                                                       | WHO, Carbohydrate intake for adults and children (2023): at least 25 g of dietary fibre a day  |
+| Sodium      | limit (at most) | 2,000 mg (5 g salt)                                                                        | WHO, Guideline: Sodium intake for adults and children (2012): under 2 g sodium a day           |
+
+## Logging streak and week strip
+
+- A day counts when it has at least one meal (`meals.eaten_on`). Water and weight do not count.
+- The streak is the number of consecutive logged days ending today. While today has no meal yet it is still open, so
+  counting starts from yesterday; it breaks only when the user's local day ends. Logging a past day counts any time, so
+  yesterday's dinner added this morning repairs the streak. Deleting a meal can break a streak after the fact; the
+  strip always shows the truth. `LoggingStreak` reads the user's own meals only.
+- Every date is the user's own local date (`$user->today()`, `eaten_on`), so the user's time zone decides the day.
+- Today shows a chip "12-day streak" (a calendar-check icon; its accessible text is "Logging streak: 12 days in a row").
+  A streak of 0 shows nothing.
+- The Monday-to-Sunday week strip (`WeekStrip.vue`) is used on Today (this week) and on the Food page (the shown week).
+  A logged day has a check under its number and ", logged" in its label. Today, when not the selected day, has an
+  outline. Tapping a day on Today opens that day on Food.
 
 ## Trends
 

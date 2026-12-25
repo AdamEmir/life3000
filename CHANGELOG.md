@@ -8,12 +8,19 @@ for how releases are made.
 
 ### Added
 
+- Water: log water by the glass (250 ml, up to 40 a day) on Today and the Food page, with Undo (a 6-second toast)
+  instead of a confirm. The daily goal is 35 ml per kg of your latest weight (1.5 to 4 L, in whole glasses; 2 L without a
+  weight) or your own in Body & targets; water is in the data export (`water.csv`).
+- Water reminder: an optional afternoon nudge (off by default, 15:00) that is sent only when you are under half your
+  daily goal. Push only (never in the bell) and held during quiet hours.
+- Nutrient totals: the Food page has a "More nutrients" section with total sugar and added sugar, fibre and sodium
+  against WHO-based limits (added sugar under 10 % of your calorie target, fibre at least 25 g, sodium under 2,000 mg),
+  with a count of how many foods they are based on. My foods and past foods keep these nutrients when you add them
+  again.
+- Logging streak: Today shows how many days in a row you logged a meal (today may still be open; water does not count),
+  and the week strip on Today and the Food page marks the days with a meal.
 - Food trends: Food → Trends shows daily calories and protein over 7, 30 or 90 days against your targets (days
   without food are gaps, not 0) and the average added sugar, fibre and sodium per logged day against their limits.
-- Logging streak: Today shows how many days in a row you logged a meal (today may still be open; water does not count), and
-  the week strip on Today and the Food page marks the days with a meal.
-- Water: log water by the glass (250 ml) on Today and the Food page, with Undo instead of a confirm. The daily goal is 35 ml
-  per kg of your latest weight (1.5 to 4 L) or your own in Body & targets; water is in the data export.
 - Quiet hours: Settings → Notifications has a "Quiet hours" card (default 22:00 to 07:00, in your own time zone, quarter
   hours, at most 20 hours, or off). No reminder is sent inside them; one that falls due then goes out when they end.
 - Notification bell: a bell in the header counts your unread reminders ("9+" above nine) and opens the Notifications
@@ -24,7 +31,7 @@ for how releases are made.
   date; the car CSV export gains `road_tax_expires_on`.
 - Goal date estimate: with a goal weight set, the Weight page and Today say when you should reach it at your current
   pace, from the last 28 days of weigh-ins. It stays quiet until there are enough entries.
-- Your data: Settings → Your data downloads everything you logged as a ZIP of nine CSV spreadsheets, after confirming
+- Your data: Settings → Your data downloads everything you logged as a ZIP of CSV spreadsheets, after confirming
   your password. No photos, AI text or secrets are included.
 - Home-screen shortcuts: long-press the installed app icon for Log food, Log weight and Today.
 - Admin area (owner only, made with `php artisan admin:grant`): AI usage, AI settings that override `.env` (with
@@ -36,6 +43,9 @@ for how releases are made.
 
 ### Changed
 
+- Today: the Food card lists your first two meals and "+ N more", with the water row under it. The data export is
+  ten spreadsheets: `water.csv` is new, and `meals.csv`, `my-foods.csv` and `body-profile.csv` gain the new nutrient
+  and water goal columns.
 - Quiet hours and nudges: with the default quiet hours (22:00 to 07:00), a daily nudge set inside them (for example a
   22:30 meal reminder or a 05:00 weigh-in) is never sent until you change your quiet hours or the nudge time. Settings
   shows a note under such a nudge.
