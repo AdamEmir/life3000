@@ -158,8 +158,7 @@ it('rolls the claim back when the queue insert fails', function () {
     Exceptions::assertReported(QueryException::class);
 });
 
-it('skips users without a device, with the type off, or outside the window', function () {
-    $other = User::factory()->create(['timezone' => 'Asia/Kuala_Lumpur']);
+it('skips a type that is off and events in quiet hours', function () {
     FakeReminderSource::$due = [new Reminder('a', 'k1', 'Title', 'Body', '/x')];
     $preference = ReminderPreference::factory()->for($this->user)->create(['type' => 'fake', 'enabled' => false]);
 
@@ -167,17 +166,82 @@ it('skips users without a device, with the type off, or outside the window', fun
         ->and(sentLog())->toBe([]);
 
     $preference->update(['enabled' => true]);
-    $this->travelTo('2026-12-22 13:00:00'); // 21:00 in Kuala Lumpur
+    $this->travelTo('2026-12-22 14:00:00'); // 22:00 in Kuala Lumpur
 
     expect(dispatchReminders())->toBe(0)
         ->and(sentLog())->toBe([]);
 
-    $this->travelTo('2026-12-22 01:00:00'); // 09:00 in Kuala Lumpur
+    $this->travelTo('2026-12-21 23:00:00'); // 07:00 in Kuala Lumpur
 
     expect(dispatchReminders())->toBe(1)
         ->and(sentLog())->toBe([[$this->user->id, 'fake', 'a', 'k1']]);
     Notification::assertSentToTimes($this->user, ReminderNotification::class, 1);
-    Notification::assertNothingSentTo($other);
+});
+
+it('holds events during quiet hours and sends them when they end', function () {
+    FakeReminderSource::$due = [new Reminder('a', 'k1', 'Title', 'Body', '/x')];
+
+    $this->travelTo('2026-12-21 22:30:00'); // 06:30 in Kuala Lumpur
+
+    expect(dispatchReminders())->toBe(0)
+        ->and(sentLog())->toBe([]);
+
+    $this->travelTo('2026-12-21 23:00:00'); // 07:00 in Kuala Lumpur
+
+    expect(dispatchReminders())->toBe(1);
+});
+
+it('sends events at any hour with quiet hours off', function () {
+    $this->user->forceFill(['quiet_from' => null, 'quiet_until' => null])->save();
+    FakeReminderSource::$due = [new Reminder('a', 'k1', 'Title', 'Body', '/x')];
+
+    $this->travelTo('2026-12-21 19:00:00'); // 03:00 in Kuala Lumpur
+
+    expect(dispatchReminders())->toBe(1);
+});
+
+it('sends a nudge late when its window starts in quiet hours', function () {
+    FakeReminderSource::$kind = ReminderKind::Nudge;
+    FakeReminderSource::$defaultEnabled = true;
+    FakeReminderSource::$defaultTime = '06:30';
+    FakeReminderSource::$due = [new Reminder('a', 'k1', 'Title', 'Body', '/x')];
+
+    $this->travelTo('2026-12-21 22:30:00'); // 06:30 in Kuala Lumpur
+
+    expect(dispatchReminders())->toBe(0);
+
+    $this->travelTo('2026-12-21 23:00:00'); // 07:00 in Kuala Lumpur
+
+    expect(dispatchReminders())->toBe(1);
+});
+
+it('skips a nudge whose window lies inside quiet hours', function () {
+    FakeReminderSource::$kind = ReminderKind::Nudge;
+    FakeReminderSource::$defaultEnabled = true;
+    FakeReminderSource::$defaultTime = '23:00';
+    FakeReminderSource::$due = [new Reminder('a', 'k1', 'Title', 'Body', '/x')];
+
+    $this->travelTo('2026-12-22 15:00:00'); // 23:00 in Kuala Lumpur
+    expect(dispatchReminders())->toBe(0);
+
+    $this->travelTo('2026-12-22 15:45:00'); // 23:45 in Kuala Lumpur
+    expect(dispatchReminders())->toBe(0)
+        ->and(sentLog())->toBe([]);
+});
+
+it("applies quiet hours in the user's own time zone", function () {
+    ReminderPreference::factory()->for($this->user)->create(['type' => 'fake', 'enabled' => false]);
+    $newYork = User::factory()->create(['timezone' => 'America/New_York']);
+    pushDevice($newYork);
+    FakeReminderSource::$due = [new Reminder('a', 'k1', 'Title', 'Body', '/x')];
+
+    $this->travelTo('2026-12-22 11:45:00'); // 06:45 in New York
+    expect(dispatchReminders())->toBe(0);
+
+    $this->travelTo('2026-12-22 12:00:00'); // 07:00 in New York
+    expect(dispatchReminders())->toBe(1);
+    Notification::assertSentToTimes($newYork, ReminderNotification::class, 1);
+    Notification::assertNothingSentTo($this->user);
 });
 
 it('opens nudges at the user local time', function () {

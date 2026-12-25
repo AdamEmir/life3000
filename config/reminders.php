@@ -18,9 +18,9 @@ return [
     ],
 
     /*
-    | Local-time window (in the user's time zone) in which event reminders are sent.
+    | Longest quiet-hours span a user may set, in minutes (20 hours), so reminders can never be silenced all day.
     */
-    'event_window' => ['from' => '09:00', 'until' => '21:00'],
+    'quiet_max_minutes' => 1200,
 
     /*
     | Minutes after a nudge's usual time during which it may still be sent.

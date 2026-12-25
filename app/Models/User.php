@@ -43,6 +43,8 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property string|null $quiet_from Quiet hours start, 'HH:MM:SS' local wall-clock (both null = off)
+ * @property string|null $quiet_until Quiet hours end, 'HH:MM:SS' local wall-clock (both null = off)
  * @property bool $is_admin Owner-only admin flag; never mass-assigned, set with admin:grant / admin:revoke
  * @property CarbonImmutable|null $disabled_at When the account was disabled (null while active)
  * @property CarbonImmutable|null $last_seen_at Last authenticated request, throttled
@@ -51,12 +53,22 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
  *
  * Uses HasPushSubscriptions: pushSubscriptions(), updatePushSubscription(), deletePushSubscription().
  */
-#[Fillable(['name', 'email', 'password', 'timezone', 'locale'])]
+#[Fillable(['name', 'email', 'password', 'timezone', 'locale', 'quiet_from', 'quiet_until'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasPushSubscriptions, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    /**
+     * Default attribute values, the same as the column defaults so a model that was never reloaded agrees.
+     *
+     * @var array<string, string>
+     */
+    protected $attributes = [
+        'quiet_from' => '22:00:00',
+        'quiet_until' => '07:00:00',
+    ];
 
     /**
      * Get the attributes that should be cast.

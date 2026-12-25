@@ -47,17 +47,16 @@ class ReminderDispatcher
         }
 
         $sources = $this->registry->all();
-        $window = ReminderWindow::fromConfig();
         $queued = 0;
 
         User::query()
             ->whereNull('disabled_at')
             ->whereHas('pushSubscriptions')
             ->with('reminderPreferences')
-            ->chunkById(100, function (Collection $users) use ($sources, $now, $window, &$queued) {
+            ->chunkById(100, function (Collection $users) use ($sources, $now, &$queued) {
                 foreach ($users as $user) {
                     try {
-                        $this->runFor($user, $sources, $now, $window, $queued);
+                        $this->runFor($user, $sources, $now, $queued);
                     } catch (Throwable $e) {
                         report($e);
                     }
@@ -74,9 +73,10 @@ class ReminderDispatcher
      * @param  list<ReminderSource>  $sources
      * @param  int  $queued  Running count of queued notifications, increased in place
      */
-    private function runFor(User $user, array $sources, CarbonImmutable $now, ReminderWindow $window, int &$queued): void
+    private function runFor(User $user, array $sources, CarbonImmutable $now, int &$queued): void
     {
         $local = $now->setTimezone($user->timezone);
+        $window = ReminderWindow::forUser($user);
 
         $this->withLocale($user->preferredLocale() ?? config('app.locale'), function () use ($user, $sources, $local, $window, &$queued) {
             $choices = $this->preferences->resolve($user);
