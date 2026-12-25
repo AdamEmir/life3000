@@ -36,6 +36,11 @@ class DataExportController extends Controller
         $user = $request->user();
         $name = 'life3000-export-'.$user->today()->format('Y-m-d').'.zip';
 
-        return response()->download($export->build($user), $name)->deleteFileAfterSend();
+        $response = response()->download($export->build($user), $name)->deleteFileAfterSend();
+
+        // Personal data: no shared cache or proxy may keep it (the file response defaults to public).
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
     }
 }

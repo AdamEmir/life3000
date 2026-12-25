@@ -32,7 +32,7 @@ const dateText = computed(() =>
     <TextLink
         v-if="estimate.status === 'no_goal' && showSetGoal"
         :href="editBody()"
-        class="inline-flex min-h-11 items-center rounded-sm text-sm focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+        class="inline-flex min-h-11 items-center self-start rounded-sm text-sm focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
         >{{ $t('Set a goal weight') }}</TextLink
     >
     <div

@@ -231,3 +231,17 @@ it('does not leak another user\'s cars, weight, foods or services', function () 
     expect($all)->not->toContain('Other car')->not->toContain('Other workshop')
         ->not->toContain('Other note')->not->toContain('Other food');
 });
+
+it('is never stored by a cache', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)
+        ->withSession(confirmedSession())
+        ->get(route('account.data.export'));
+
+    $response->assertOk();
+    expect($response->headers->get('Cache-Control'))
+        ->toContain('no-store')
+        ->toContain('private')
+        ->not->toContain('public');
+});
