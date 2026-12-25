@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 /**
  * Re-encodes, encrypts and stores progress photos on the private disk, and decrypts them for the owner.
@@ -84,8 +85,10 @@ class ProgressPhotoStore
         $thumbPath = "users/{$userId}/progress/".Str::uuid().'.enc';
 
         try {
-            $disk->put($path, Crypt::encryptString($fullBytes));
-            $disk->put($thumbPath, Crypt::encryptString($thumbBytes));
+            // The disk is configured not to throw, so a full or read-only disk answers false: treat it as a failure.
+            if (! $disk->put($path, Crypt::encryptString($fullBytes)) || ! $disk->put($thumbPath, Crypt::encryptString($thumbBytes))) {
+                throw new RuntimeException('Progress photo files could not be written.');
+            }
         } catch (\Throwable $e) {
             $this->delete($path, $thumbPath);
 

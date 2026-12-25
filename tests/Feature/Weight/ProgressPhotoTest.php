@@ -5,7 +5,6 @@ use App\Modules\Weight\Models\ProgressPhoto;
 use App\Modules\Weight\Services\ProgressPhotoStore;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\QueryException;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -397,10 +396,22 @@ it('looks the row up under a lock and retries once when a competing upload wins 
         $queries[] = $q->sql;
     });
     $fired = false;
-    ProgressPhoto::creating(function () use (&$fired) {
+    // A real competing upload: the first create finds the row already inserted, so Postgres raises 23505 and
+    // aborts the transaction. Retrying inside the closure would then fail with "transaction is aborted".
+    ProgressPhoto::creating(function () use (&$fired, $user) {
         if (! $fired) {
             $fired = true;
-            throw new UniqueConstraintViolationException('pgsql', 'insert into progress_photos', [], new Exception('duplicate'));
+            DB::table('progress_photos')->insert([
+                'user_id' => $user->id,
+                'taken_on' => '2026-12-25',
+                'pose' => 'front',
+                'path' => 'users/'.$user->id.'/progress/rival.enc',
+                'thumb_path' => 'users/'.$user->id.'/progress/rival-thumb.enc',
+                'width' => 10,
+                'height' => 10,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
         }
     });
 
@@ -420,6 +431,28 @@ it('keeps the old photo and removes the new files when a retake fails', function
     postPhoto($user, plainImage(500, 500))->assertStatus(500);
 
     expect(Storage::disk('local')->allFiles())->toEqualCanonicalizing([$old->path, $old->thumb_path])
+        ->and(strlen(decryptStored($old->path)))->toBeGreaterThan(0)
+        ->and($user->progressPhotos()->sole()->width)->toBe(400);
+});
+
+it('keeps the old photo when the disk refuses a write without throwing', function () {
+    $user = photoUser();
+    postPhoto($user, plainImage(400, 400))->assertRedirect();
+    $old = $user->progressPhotos()->sole();
+    $real = Storage::disk('local');
+
+    // The local disk has throw=false: a full disk makes put() return false. The second file fails here.
+    $disk = Mockery::mock($real)->makePartial();
+    $calls = 0;
+    $disk->shouldReceive('put')->andReturnUsing(function (...$args) use ($real, &$calls) {
+        return ++$calls === 2 ? false : $real->put(...$args);
+    });
+    Storage::set('local', $disk);
+
+    postPhoto($user, plainImage(500, 500))->assertStatus(500);
+
+    expect($calls)->toBe(2)
+        ->and($real->allFiles())->toEqualCanonicalizing([$old->path, $old->thumb_path])
         ->and(strlen(decryptStored($old->path)))->toBeGreaterThan(0)
         ->and($user->progressPhotos()->sole()->width)->toBe(400);
 });
