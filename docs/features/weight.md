@@ -15,9 +15,9 @@ three tabs, each its own route with its own props, shown as links in a `<nav ari
 
 The weigh-in reminder, the Today card and the "Log weight" shortcut keep their names.
 
-## Weight
+### Weight
 
-## What it does
+#### What it does
 
 - Log a weight (20-400 kg, up to two decimals; a decimal comma such as `72,5` is accepted) with an optional body-fat
   percentage and note. The form shows only Weight (with -0.1 / +0.1 kg steppers; an empty field is first filled with
@@ -125,7 +125,7 @@ up to 5 MB, each side 300-4,096 px.
 | Threat                         | Rule                                                                                                                                                                                                                                                                                         |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Someone else's photo URL       | Served only by `GET /weight/photos/{id}/image?size=thumb\|full` behind `auth` + `verified`, looked up with `$user->progressPhotos()->findOrFail()`, so another user's id is a 404. No public disk, no `Storage::url`, no signed URLs, no download button.                                    |
-| Paths leaking                  | Props carry `id, takenOn, pose, width, height, weightKg, waistCm` only; `path` and `thumb_path` are `$hidden` on the model; file names are UUIDs.                                                                                                                                            |
+| Paths leaking                  | Props carry `id, takenOn, pose, width, height, version, weightKg, waistCm` only; `path` and `thumb_path` are `$hidden` on the model; file names are UUIDs.                                                                                                                                            |
 | Caching                        | Image responses send `Cache-Control: private, no-store, max-age=0`, `X-Content-Type-Options: nosniff`, a `default-src 'none'` CSP, `Cross-Origin-Resource-Policy: same-origin` and `Content-Disposition: inline`. The service worker never caches `/weight/photos`.                          |
 | EXIF / GPS (location data)     | Stripped twice: the browser re-encodes the photo (long side 1,600 px), and the server decodes and re-encodes every upload with GD (turned upright first; long side 1,600 px, plus a 400 px thumbnail). A direct upload with GPS data stores none.                                            |
 | Fake or hostile files          | Type and size checks, side lengths read from the header before decoding (no decompression bombs); a file GD cannot decode is a 422.                                                                                                                                                          |
@@ -133,7 +133,7 @@ up to 5 MB, each side 300-4,096 px.
 | Storage location               | Always the private `local` disk, folder `users/{id}/progress/`.                                                                                                                                                                                                                              |
 | AI                             | Never. No LLM task uses photos, and they are not in the insight or chat summary. An architecture test forbids the photo classes in the Llm, Insights, Admin and Account modules.                                                                                                             |
 | Shoulder surfing, shared phone | Hide until tapped (default on), re-hide on leaving and after inactivity. The phone's app switcher may still show a photo you just looked at.                                                                                                                                                 |
-| Deletion                       | One photo: the model's `deleted` hook removes both files. All photos: password-confirmed. **Deleting the account removes the photo folder** (rows go by foreign-key cascade, a `User::deleted` hook removes `users/{id}/progress/`). A failed save removes the files it just wrote.          |
+| Deletion                       | One photo: the model's `deleted` hook removes both files. All photos: password-confirmed. **Deleting the account removes the photo folder** (rows go by foreign-key cascade, a `User::deleted` hook removes `users/{id}/progress/`). A failed save (including a disk that refuses a write) removes the files it just wrote and keeps the old photo.          |
 | Export                         | Measurements yes, photos never.                                                                                                                                                                                                                                                              |
 
 ## Weigh-in reminder (M6)

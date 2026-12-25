@@ -57,8 +57,8 @@ for how releases are made.
 - Measurements are in the data export (`body-measurements.csv`, eleven spreadsheets in all) and in the weekly insight
   (numbers and the waist-to-height ratio only).
 - The CI workflow installs the `gd` and `exif` PHP extensions that photo handling needs.
-- Today: the Food card lists your first two meals and "+ N more", with the water row under it. The data export is
-  ten spreadsheets: `water.csv` is new, and `my-foods.csv` and `body-profile.csv` gain the new nutrient and water
+- Today: the Food card lists your first two meals and "+ N more", with the water row under it. The data export gains
+  `water.csv`, and `my-foods.csv` and `body-profile.csv` gain the new nutrient and water
   goal columns.
 - Quiet hours and nudges: with the default quiet hours (22:00 to 07:00), a daily nudge set inside them (for example a
   22:30 meal reminder or a 05:00 weigh-in) is never sent until you change your quiet hours or the nudge time. Settings
