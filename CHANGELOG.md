@@ -8,6 +8,11 @@ for how releases are made.
 
 ### Added
 
+- Goal date estimate: with a goal weight set, the Weight page and Today say when you should reach it at your current
+  pace, from the last 28 days of weigh-ins. It stays quiet until there are enough entries.
+- Your data: Settings → Your data downloads everything you logged as a ZIP of nine CSV spreadsheets, after confirming
+  your password. No photos, AI text or secrets are included.
+- Home-screen shortcuts: long-press the installed app icon for Log food, Log weight and Today.
 - Admin area (owner only, made with `php artisan admin:grant`): AI usage, AI settings that override `.env` (with
   "Use .env value"), users (disable and enable), and app health (queue, failed jobs, push failures, scheduler). AI
   call logs are pruned after 90 days and push failures after 30. See [`docs/features/admin.md`](docs/features/admin.md).

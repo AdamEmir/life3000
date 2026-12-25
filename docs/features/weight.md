@@ -14,6 +14,7 @@ Log your weight and see the trend. Module: `app/Modules/Weight`; page: `resource
 - History list (30 per page) with edit and delete (delete asks for confirmation with SweetAlert2). Tapping a row
   or its pencil opens the edit sheet (a bottom sheet with a drag handle on phones).
 - The Today page shows the latest weight and the 7-day change.
+- With a goal weight set, a line under the chart (and on Today) says when you should reach it at your current pace.
 
 ## Business rules
 
@@ -28,6 +29,12 @@ Log your weight and see the trend. Module: `app/Modules/Weight`; page: `resource
 - **7-day change on Today:** latest weight minus the newest entry dated at least 7 days before the latest entry;
   empty when no such entry exists.
 - **Ownership.** Every query goes through `$user->weightEntries()`; another user's entry id is a 404.
+- **Goal date estimate** (`GoalEstimator`): a straight line fitted to the entries of the last 28 days (today and the
+  27 days before). It needs at least 4 entries spanning at least 14 days, otherwise it says to log a few more days.
+  Within 0.5 kg of the goal it says you have reached it. A slope under 0.01 kg a day reads as steady; moving away from
+  the goal says so; a date more than 2 years out reads "more than 2 years away". Otherwise it gives a date, counted
+  from the last entry. If the pace is over 1% of body weight a week, it adds a gentle note that this is faster than
+  the usual safe pace. The wording is always neutral and encouraging.
 - Metric only; weight is stored as `decimal(5,2)`.
 
 ## Weigh-in reminder (M6)
@@ -35,3 +42,8 @@ Log your weight and see the trend. Module: `app/Modules/Weight`; page: `resource
 `WeighInNudge` (`app/Modules/Weight/Reminders`) is an optional daily push, off by default and set to 07:00, at a time the
 user picks. It is sent only when no weight is logged for the user's local day, and tapping it opens Weight. See
 [Reminders](reminders.md).
+
+## Home-screen shortcuts
+
+The web app manifest lists three shortcuts (long-press the installed icon): Log food (`/food#add-food`, opens a new
+meal), Log weight (`/weight#log-weight`, focuses the weight field) and Today. See `public/manifest.webmanifest`.
