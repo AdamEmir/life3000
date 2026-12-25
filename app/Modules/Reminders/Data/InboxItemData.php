@@ -51,10 +51,11 @@ final readonly class InboxItemData
     }
 
     /**
-     * A same-site path starts with a single slash (not "//host" or "/\host").
+     * A same-site path starts with a single slash (not "//host" or "/\host") and has no control or whitespace
+     * character anywhere (browsers strip tabs and newlines, so "/\t/host" would become "//host").
      */
     private static function isSitePath(mixed $url): bool
     {
-        return is_string($url) && preg_match('#^/(?![/\\\\])#', $url) === 1;
+        return is_string($url) && preg_match('#^/(?![/\\\\])#', $url) === 1 && preg_match('/[\x00-\x20]/', $url) !== 1;
     }
 }

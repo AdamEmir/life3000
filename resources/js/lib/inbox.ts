@@ -7,7 +7,10 @@ export function badgeText(count: number): string {
     return count > 9 ? '9+' : String(count);
 }
 
-/** A same-site path: one leading slash, not "//host" or "/\host". Anything else is shown without a link. */
+/**
+ * A same-site path: one leading slash, not "//host" or "/\host", and no control or whitespace character anywhere
+ * (browsers strip tabs and newlines, so "/\t/host" would become "//host"). Anything else is shown without a link.
+ */
 export function isSitePath(url: string | null): url is string {
-    return url !== null && /^\/(?![/\\])/.test(url);
+    return url !== null && /^\/(?![/\\])/.test(url) && !/[\x00-\x20]/.test(url);
 }

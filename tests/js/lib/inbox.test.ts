@@ -24,5 +24,8 @@ describe('isSitePath', () => {
         expect(isSitePath('//evil.example')).toBe(false);
         expect(isSitePath('/\\evil.example')).toBe(false);
         expect(isSitePath(null)).toBe(false);
+        expect(isSitePath('/\t/evil.example')).toBe(false);
+        expect(isSitePath('/\n/evil.example')).toBe(false);
+        expect(isSitePath(' /x')).toBe(false);
     });
 });

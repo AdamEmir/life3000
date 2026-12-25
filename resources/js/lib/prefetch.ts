@@ -15,3 +15,11 @@ export function prefetchMainNav(): void {
         router.prefetch(toUrl(item.href), {}, { cacheFor: NAV_CACHE_FOR });
     }
 }
+
+/**
+ * Whether landing on this page makes the prefetched copies of other pages stale. Opening the inbox marks everything
+ * read, so a cached page would bring the cleared unread badge back.
+ */
+export function shouldFlushPrefetch(component: string): boolean {
+    return component === 'inbox/Index';
+}

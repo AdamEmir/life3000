@@ -22,21 +22,24 @@ const label = computed(() =>
 </script>
 
 <template>
-    <Link
-        :href="index()"
-        class="relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        :aria-label="label"
-        data-test="inbox-bell"
-    >
-        <Bell class="size-5" aria-hidden="true" />
-        <span
-            v-if="unread > 0"
-            aria-hidden="true"
-            class="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-primary-foreground"
-            data-test="inbox-badge"
+    <!-- Never add `prefetch` to this link: opening the inbox marks everything read, so a prefetch would clear the badge. -->
+    <div class="relative inline-flex">
+        <Link
+            :href="index()"
+            class="relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            :aria-label="label"
+            data-test="inbox-bell"
         >
-            {{ badgeText(unread) }}
-        </span>
+            <Bell class="size-5" aria-hidden="true" />
+            <span
+                v-if="unread > 0"
+                aria-hidden="true"
+                class="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-primary-foreground"
+                data-test="inbox-badge"
+            >
+                {{ badgeText(unread) }}
+            </span>
+        </Link>
         <span class="sr-only" role="status" aria-atomic="true">
             {{
                 unread > 0
@@ -48,5 +51,5 @@ const label = computed(() =>
                     : ''
             }}
         </span>
-    </Link>
+    </div>
 </template>

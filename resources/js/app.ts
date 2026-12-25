@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
+import { shouldFlushPrefetch } from '@/lib/prefetch';
 import { registerServiceWorker } from '@/lib/registerServiceWorker';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
@@ -59,6 +60,9 @@ void createInertiaApp({
         };
 
         router.on('navigate', (event) => {
+            if (shouldFlushPrefetch(event.detail.page.component)) {
+                router.flushAll();
+            }
             syncLocale(event.detail.page.props.locale as string);
         });
         router.on('success', (event) => {

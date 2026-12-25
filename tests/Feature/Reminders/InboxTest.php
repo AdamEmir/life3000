@@ -133,6 +133,9 @@ it('passes only same-site links to the page', function () {
     bellRow($this->user, 'Absolute', url: 'https://evil.example');
     bellRow($this->user, 'Protocol relative', url: '//evil.example');
     bellRow($this->user, 'Backslash', url: '/\\evil.example');
+    bellRow($this->user, 'Tab', url: "/\t/evil.example");
+    bellRow($this->user, 'Newline', url: "/\n/evil.example");
+    bellRow($this->user, 'Space', url: ' /x');
 
     $this->actingAs($this->user)->get(route('inbox.index'))
         ->assertInertia(fn (Assert $page) => $page
@@ -140,7 +143,10 @@ it('passes only same-site links to the page', function () {
                 'Absolute' => null,
                 'Backslash' => null,
                 'Good' => '/vehicles/1',
+                'Newline' => null,
                 'Protocol relative' => null,
+                'Space' => null,
+                'Tab' => null,
             ]));
 });
 
