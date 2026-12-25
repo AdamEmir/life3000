@@ -10,6 +10,7 @@ import InsightTeaser from '@/components/insights/InsightTeaser.vue';
 import NutritionSummary from '@/components/nutrition/NutritionSummary.vue';
 import ThumbZoneAction from '@/components/motion/ThumbZoneAction.vue';
 import ServiceStatusBadge from '@/components/vehicles/ServiceStatusBadge.vue';
+import GoalEstimateLine from '@/components/weight/GoalEstimateLine.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useReloadOnResume } from '@/composables/useReloadOnResume';
@@ -21,13 +22,14 @@ import { dashboard } from '@/routes';
 import type { InsightTeaser as InsightTeaserData } from '@/types/insights';
 import type { DayProgress, Meal } from '@/types/nutrition';
 import type { NextVehicleService } from '@/types/vehicles';
-import type { LatestWeight } from '@/types/weight';
+import type { GoalEstimate, LatestWeight } from '@/types/weight';
 
 const props = defineProps<{
     day: DayProgress;
     meals: Meal[];
     latestWeight: LatestWeight | null;
     weightChange7d: number | null;
+    goalEstimate: GoalEstimate;
     nextService: NextVehicleService | null;
     hasVehicles: boolean;
     /** The weekly insight card; null without an AI provider (the card is hidden). */
@@ -160,6 +162,10 @@ const mealLine = (meal: Meal) =>
                                 {{ changeText }}
                             </template>
                         </p>
+                        <GoalEstimateLine
+                            :estimate="goalEstimate"
+                            :show-set-goal="false"
+                        />
                         <div>
                             <Button as-child variant="outline">
                                 <Link

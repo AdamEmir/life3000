@@ -681,5 +681,16 @@
     "Last run": "Last run",
     "Never": "Never",
     "Late": "Late",
-    "On time": "On time"
+    "On time": "On time",
+    "At your current pace you'll reach :goal kg around :date.": "At your current pace you'll reach :goal kg around :date.",
+    "At your current pace your goal is more than 2 years away.": "At your current pace your goal is more than 2 years away.",
+    "Log a few more days to see an estimate.": "Log a few more days to see an estimate.",
+    "You're moving away from your goal.": "You're moving away from your goal.",
+    "Your weight is steady.": "Your weight is steady.",
+    "You've reached your goal.": "You've reached your goal.",
+    "That's faster than the usual safe pace.": "That's faster than the usual safe pace.",
+    "Set a goal weight": "Set a goal weight",
+    "Your data": "Your data",
+    "Download everything you've logged as spreadsheets (CSV) in one ZIP file. Photos and AI insights aren't included.": "Download everything you've logged as spreadsheets (CSV) in one ZIP file. Photos and AI insights aren't included.",
+    "Download my data": "Download my data"
 }

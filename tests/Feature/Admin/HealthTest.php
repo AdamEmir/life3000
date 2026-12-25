@@ -19,7 +19,6 @@ use function Pest\Laravel\artisan;
 
 beforeEach(function () {
     $this->admin = User::factory()->admin()->create();
-    $this->confirmed = ['auth.password_confirmed_at' => time()];
 });
 
 function failedJob(string $error = "RuntimeException: boom\n#0 stack line"): string
@@ -42,14 +41,14 @@ it('counts waiting jobs and the oldest age', function () {
         DB::table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'available_at' => now()->subMinutes($minutes)->timestamp, 'created_at' => now()->timestamp]);
     }
 
-    actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/health')->assertOk()->assertInertia(fn (Assert $page) => $page
+    actingAs($this->admin)->withSession(confirmedSession())->get('/admin/health')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/Health')
         ->where('health.queueWaiting', 2)
         ->where('health.oldestWaitingSeconds', 300));
 });
 
 it('shows an empty queue as no oldest age', function () {
-    actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/health')->assertInertia(fn (Assert $page) => $page
+    actingAs($this->admin)->withSession(confirmedSession())->get('/admin/health')->assertInertia(fn (Assert $page) => $page
         ->where('health.queueWaiting', 0)
         ->where('health.oldestWaitingSeconds', null)
         ->where('health.failedJobs', 0));
@@ -59,7 +58,7 @@ it('lists failed jobs and retries or forgets one', function () {
     $long = failedJob(str_repeat('x', 300)."\nsecond line");
     $retry = failedJob();
 
-    $response = actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/health');
+    $response = actingAs($this->admin)->withSession(confirmedSession())->get('/admin/health');
     $response->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('health.failedJobs', 2)
         ->where('health.failed', function ($failed) use ($long) {
@@ -72,19 +71,19 @@ it('lists failed jobs and retries or forgets one', function () {
         }));
     expect($response->getContent())->not->toContain('SECRET-PAYLOAD');
 
-    actingAs($this->admin)->withSession($this->confirmed)->post("/admin/health/failed/{$retry}/retry")->assertRedirect();
+    actingAs($this->admin)->withSession(confirmedSession())->post("/admin/health/failed/{$retry}/retry")->assertRedirect();
     expect(DB::table('failed_jobs')->where('uuid', $retry)->exists())->toBeFalse()
         ->and(DB::table('jobs')->count())->toBe(1);
 
-    actingAs($this->admin)->withSession($this->confirmed)->delete("/admin/health/failed/{$long}")->assertRedirect();
+    actingAs($this->admin)->withSession(confirmedSession())->delete("/admin/health/failed/{$long}")->assertRedirect();
     expect(DB::table('failed_jobs')->count())->toBe(0);
 });
 
 it('answers 404 for an unknown failed job uuid', function () {
     $uuid = (string) Str::uuid();
 
-    actingAs($this->admin)->withSession($this->confirmed)->post("/admin/health/failed/{$uuid}/retry")->assertNotFound();
-    actingAs($this->admin)->withSession($this->confirmed)->delete("/admin/health/failed/{$uuid}")->assertNotFound();
+    actingAs($this->admin)->withSession(confirmedSession())->post("/admin/health/failed/{$uuid}/retry")->assertNotFound();
+    actingAs($this->admin)->withSession(confirmedSession())->delete("/admin/health/failed/{$uuid}")->assertNotFound();
 });
 
 it('asks for the password before retry or forget', function () {
@@ -114,7 +113,7 @@ it('records a push failure without the endpoint', function () {
         ->not->toContain('/fcm/send/')
         ->not->toContain((string) $device->public_key);
 
-    actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/health')->assertInertia(fn (Assert $page) => $page
+    actingAs($this->admin)->withSession(confirmedSession())->get('/admin/health')->assertInertia(fn (Assert $page) => $page
         ->where('health.pushFailures24h', 1)
         ->where('health.pushFailures7d', 1)
         ->where('health.pushRecent.0.host', 'fcm.googleapis.com'));
@@ -128,7 +127,7 @@ it('counts push failures per window', function () {
             ->forceFill(['created_at' => now()->subDays($days)->addHour()])->save();
     }
 
-    actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/health')->assertInertia(fn (Assert $page) => $page
+    actingAs($this->admin)->withSession(confirmedSession())->get('/admin/health')->assertInertia(fn (Assert $page) => $page
         ->where('health.pushFailures24h', 1)
         ->where('health.pushFailures7d', 2));
 });
@@ -138,7 +137,7 @@ it('flags a late scheduled command', function () {
     Cache::forever('admin:schedule:reminders:dispatch', now()->subMinutes(40)->toIso8601String());
     Cache::forever('admin:schedule:insights:generate', now()->subMinutes(40)->toIso8601String());
 
-    actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/health')->assertInertia(fn (Assert $page) => $page
+    actingAs($this->admin)->withSession(confirmedSession())->get('/admin/health')->assertInertia(fn (Assert $page) => $page
         ->where('health.schedule', function ($schedule) {
             $rows = collect($schedule)->keyBy('command');
 
@@ -197,7 +196,7 @@ it('answers 404 to a non-admin', function () {
     $uuid = failedJob();
 
     foreach ([['get', '/admin/health'], ['post', "/admin/health/failed/{$uuid}/retry"], ['delete', "/admin/health/failed/{$uuid}"]] as [$method, $url]) {
-        actingAs($user)->withSession($this->confirmed)->{$method}($url)->assertNotFound();
+        actingAs($user)->withSession(confirmedSession())->{$method}($url)->assertNotFound();
     }
     expect(DB::table('failed_jobs')->count())->toBe(1);
 });
@@ -207,7 +206,7 @@ it('lists only the last 20 failed jobs but counts them all', function () {
         failedJob();
     }
 
-    actingAs($this->admin)->withSession($this->confirmed)->get('/admin/health')->assertInertia(fn (Assert $page) => $page
+    actingAs($this->admin)->withSession(confirmedSession())->get('/admin/health')->assertInertia(fn (Assert $page) => $page
         ->where('health.failedJobs', 25)
         ->has('health.failed', 20));
 });

@@ -22,3 +22,22 @@ export type { Paginated } from './pagination';
 
 /** As serialised by App\Modules\Weight\Data\LatestWeight. */
 export type LatestWeight = { date: string; weightKg: number };
+
+export type GoalStatus =
+    | 'no_goal'
+    | 'not_enough_data'
+    | 'reached'
+    | 'steady'
+    | 'away'
+    | 'on_track'
+    | 'far';
+
+/** As serialised by App\Modules\Weight\Data\GoalEstimate. */
+export type GoalEstimate = {
+    status: GoalStatus;
+    goalKg: number | null;
+    /** Y-m-d, only when on_track */
+    date: string | null;
+    weeklyKg: number | null;
+    tooFast: boolean;
+};

@@ -176,7 +176,7 @@ function fakeVapid(): void
 
     config([
         'webpush.vapid.subject' => 'mailto:tests@example.test',
-        'webpush.vapid.public_key' => base64Url("\x04".$ec['x'].$ec['y']),
+        'webpush.vapid.public_key' => base64Url("\x04".str_pad($ec['x'], 32, "\0", STR_PAD_LEFT).str_pad($ec['y'], 32, "\0", STR_PAD_LEFT)),
         'webpush.vapid.private_key' => base64Url(str_pad($ec['d'], 32, "\0", STR_PAD_LEFT)),
     ]);
 }
@@ -196,4 +196,15 @@ function pushDevice(User $user, ?string $endpoint = null): PushSubscription
         base64Url(random_bytes(16)),
         'aes128gcm',
     );
+}
+
+/**
+ * A session that has just confirmed the password. Uses the test clock (now()), which RequirePassword compares against,
+ * so it stays valid after travelTo(); call it after travelling, not before.
+ *
+ * @return array<string, int>
+ */
+function confirmedSession(): array
+{
+    return ['auth.password_confirmed_at' => now()->getTimestamp()];
 }

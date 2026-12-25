@@ -12,7 +12,7 @@ beforeEach(function () {
 });
 
 it('shows every setting with its source', function () {
-    actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/ai/settings')->assertInertia(fn (Assert $page) => $page
+    actingAs($this->admin)->withSession(confirmedSession())->get('/admin/ai/settings')->assertInertia(fn (Assert $page) => $page
         ->component('admin/AiSettings')
         ->has('settings', count(AiSettings::KEYS))
         ->where('efforts', ['low', 'medium', 'high', 'xhigh']));
@@ -20,14 +20,14 @@ it('shows every setting with its source', function () {
 
 it('saves a setting after the password was confirmed', function () {
     actingAs($this->admin)
-        ->withSession(['auth.password_confirmed_at' => time()])
+        ->withSession(confirmedSession())
         ->put('/admin/ai/settings', ['key' => 'reasoning_effort', 'value' => 'medium'])
         ->assertRedirect();
 
     expect(config('llm.reasoning_effort'))->toBe('medium');
 
     actingAs($this->admin)
-        ->withSession(['auth.password_confirmed_at' => time()])
+        ->withSession(confirmedSession())
         ->delete('/admin/ai/settings/reasoning_effort')
         ->assertRedirect();
 });
@@ -40,7 +40,7 @@ it('asks for the password first', function () {
 });
 
 it('refuses a value out of range', function () {
-    $confirmed = ['auth.password_confirmed_at' => time()];
+    $confirmed = confirmedSession();
 
     actingAs($this->admin)->withSession($confirmed)
         ->put('/admin/ai/settings', ['key' => 'timeout_ms', 'value' => 200000])
@@ -58,7 +58,7 @@ it('refuses a value out of range', function () {
 it('answers 404 to a non-admin', function () {
     $user = User::factory()->create();
 
-    actingAs($user)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/ai/settings')->assertNotFound();
+    actingAs($user)->withSession(confirmedSession())->get('/admin/ai/settings')->assertNotFound();
     actingAs($user)->put('/admin/ai/settings', ['key' => 'timeout_ms', 'value' => 20000])->assertNotFound();
     actingAs($user)->delete('/admin/ai/settings/timeout_ms')->assertNotFound();
 });
@@ -68,13 +68,13 @@ it('answers 404 to a non-admin', function () {
  */
 function pageSetting(User $admin, string $key): array
 {
-    $page = actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/ai/settings')->viewData('page')['props']['settings'];
+    $page = actingAs($admin)->withSession(confirmedSession())->get('/admin/ai/settings')->viewData('page')['props']['settings'];
 
     return collect(json_decode(json_encode($page), true))->firstWhere('key', $key);
 }
 
 it('shows a saved value as set here and the .env value again after clearing', function () {
-    $confirmed = ['auth.password_confirmed_at' => time()];
+    $confirmed = confirmedSession();
     $before = pageSetting($this->admin, 'limits.chat');
     expect($before['source'])->toBe('env');
 
@@ -97,7 +97,7 @@ it('shows a saved value as set here and the .env value again after clearing', fu
 });
 
 it('saves a timeout through the page', function () {
-    actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])
+    actingAs($this->admin)->withSession(confirmedSession())
         ->put('/admin/ai/settings', ['key' => 'timeout_ms', 'value' => 45000])->assertRedirect();
 
     expect(config('llm.timeout_ms'))->toBe(45000);
@@ -107,7 +107,7 @@ it('refuses turning AI on when .env has no driver', function () {
     config(['llm.driver' => null]);
     app()->forgetInstance(AiSettings::class);
 
-    actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])
+    actingAs($this->admin)->withSession(confirmedSession())
         ->put('/admin/ai/settings', ['key' => 'enabled', 'value' => true])
         ->assertSessionHasErrors('value');
 
@@ -118,7 +118,7 @@ it('sends an admin without a recent password confirmation to confirm it on every
     $admin = User::factory()->admin()->create();
 
     actingAs($admin)->get($url)->assertRedirect(route('password.confirm'));
-    actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])->get($url)->assertOk();
+    actingAs($admin)->withSession(confirmedSession())->get($url)->assertOk();
 })->with(['/admin/ai/settings', '/admin/users', '/admin/health']);
 
 it('does not ask for a password on the AI usage page', function () {

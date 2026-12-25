@@ -681,5 +681,16 @@
     "Last run": "Larian terakhir",
     "Never": "Tidak pernah",
     "Late": "Lewat",
-    "On time": "Tepat masa"
+    "On time": "Tepat masa",
+    "At your current pace you'll reach :goal kg around :date.": "Pada kadar semasa anda, anda akan mencapai :goal kg sekitar :date.",
+    "At your current pace your goal is more than 2 years away.": "Pada kadar semasa anda, sasaran anda lebih daripada 2 tahun lagi.",
+    "Log a few more days to see an estimate.": "Catat beberapa hari lagi untuk melihat anggaran.",
+    "You're moving away from your goal.": "Anda sedang bergerak menjauhi sasaran anda.",
+    "Your weight is steady.": "Berat anda stabil.",
+    "You've reached your goal.": "Anda telah mencapai sasaran anda.",
+    "That's faster than the usual safe pace.": "Itu lebih pantas daripada kadar selamat yang biasa.",
+    "Set a goal weight": "Tetapkan berat sasaran",
+    "Your data": "Data anda",
+    "Download everything you've logged as spreadsheets (CSV) in one ZIP file. Photos and AI insights aren't included.": "Muat turun semua yang anda catat sebagai hamparan (CSV) dalam satu fail ZIP. Foto dan cerapan AI tidak disertakan.",
+    "Download my data": "Muat turun data saya"
 }
