@@ -160,6 +160,12 @@ return [
         'draft_id' => [
             'exists' => 'Anggaran AI ini telah tamat tempoh. Anggar semula, atau masukkan sendiri.',
         ],
+        'taken_on' => [
+            'before_or_equal' => 'Tarikh tidak boleh pada masa hadapan.',
+        ],
+        'photo' => [
+            'dimensions' => 'Gambar ini tidak dapat dibaca. Cuba gambar lain.',
+        ],
         'measured_on' => [
             'before_or_equal' => 'Tarikh tidak boleh pada masa hadapan.',
             'unique' => 'Anda sudah ada rekod berat untuk hari itu.',

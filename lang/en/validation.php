@@ -184,6 +184,12 @@ return [
         'draft_id' => [
             'exists' => 'This AI estimate has expired. Estimate again, or enter it yourself.',
         ],
+        'taken_on' => [
+            'before_or_equal' => "The date can't be in the future.",
+        ],
+        'photo' => [
+            'dimensions' => 'This photo could not be read. Try another one.',
+        ],
         'measured_on' => [
             'before_or_equal' => "The date can't be in the future.",
             'unique' => 'You already have a weight for that day.',

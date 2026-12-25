@@ -169,6 +169,17 @@ it('refuses a future date and an unknown pose', function () {
     postPhoto($user, plainImage(400, 400), '2026-12-25', 'top')->assertSessionHasErrors('pose');
 });
 
+it('words the future date and image size refusals plainly', function () {
+    $user = photoUser();
+
+    postPhoto($user, plainImage(400, 400), '2026-12-26')->assertSessionHasErrors(['taken_on' => "The date can't be in the future."]);
+    postPhoto($user, plainImage(200, 400))->assertSessionHasErrors(['photo' => 'This photo could not be read. Try another one.']);
+
+    app()->setLocale('ms');
+    postPhoto($user, plainImage(400, 400), '2026-12-26')->assertSessionHasErrors(['taken_on' => 'Tarikh tidak boleh pada masa hadapan.']);
+    postPhoto($user, plainImage(200, 400))->assertSessionHasErrors(['photo' => 'Gambar ini tidak dapat dibaca. Cuba gambar lain.']);
+});
+
 it('replaces a retake and removes the old files', function () {
     $user = photoUser();
 
