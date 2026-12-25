@@ -181,6 +181,8 @@ return [
         ],
     ],
     'attributes' => [
+        'taken_on' => 'tarikh',
+        'pose' => 'posisi',
         'water_goal_ml' => 'sasaran air harian',
         'sugar_g' => 'jumlah gula',
         'added_sugar_g' => 'gula tambahan',

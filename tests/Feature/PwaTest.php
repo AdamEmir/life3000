@@ -130,3 +130,10 @@ it('offers home-screen shortcuts', function () {
         }
     }
 });
+
+it('never caches progress photos', function () {
+    $sw = file_get_contents(public_path('sw.js'));
+
+    expect($sw)->toContain("const STATIC_PREFIXES = ['/build/assets/', '/icons/'];")
+        ->not->toContain("'/weight");
+});

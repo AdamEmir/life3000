@@ -828,5 +828,10 @@
     "Delete measurements for :date": "Padam ukuran pada :date",
     "Edit measurements": "Sunting ukuran",
     "Change the sites, date or note. A blank site is cleared.": "Ubah bahagian, tarikh atau nota. Bahagian yang dibiarkan kosong akan dikosongkan.",
-    "No measurements yet. Add your waist to see progress the scale can't show.": "Belum ada ukuran. Tambah ukuran pinggang anda untuk melihat kemajuan yang tidak ditunjukkan oleh penimbang."
+    "No measurements yet. Add your waist to see progress the scale can't show.": "Belum ada ukuran. Tambah ukuran pinggang anda untuk melihat kemajuan yang tidak ditunjukkan oleh penimbang.",
+    "Photo saved.": "Gambar disimpan.",
+    "Photo deleted.": "Gambar dipadam.",
+    "All progress photos deleted.": "Semua gambar kemajuan dipadam.",
+    "Setting saved.": "Tetapan disimpan.",
+    "This photo could not be read. Try another one.": "Gambar ini tidak dapat dibaca. Cuba gambar lain."
 }

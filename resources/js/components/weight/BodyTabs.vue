@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import { index as weightIndex } from '@/actions/App/Modules/Weight/Http/Controllers/WeightEntryController';
 import { index as measurementsIndex } from '@/actions/App/Modules/Weight/Http/Controllers/BodyMeasurementController';
+import { index as photosIndex } from '@/actions/App/Modules/Weight/Http/Controllers/ProgressPhotoController';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 
 /**
@@ -9,9 +10,6 @@ import { useCurrentUrl } from '@/composables/useCurrentUrl';
  * aria-current="page". Photos is never prefetched: nothing of that page is fetched before it is opened.
  */
 const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
-
-// The Photos route comes with its own action later; until then it is a plain path.
-const PHOTOS_URL = '/weight/photos';
 
 const tabs = [
     {
@@ -28,9 +26,9 @@ const tabs = [
     },
     {
         label: 'Photos',
-        href: PHOTOS_URL,
+        href: photosIndex(),
         prefetch: false,
-        current: () => isCurrentOrParentUrl(PHOTOS_URL),
+        current: () => isCurrentOrParentUrl(photosIndex()),
     },
 ];
 </script>

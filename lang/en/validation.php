@@ -217,6 +217,8 @@ return [
     */
 
     'attributes' => [
+        'taken_on' => 'date',
+        'pose' => 'pose',
         'water_goal_ml' => 'daily water goal',
         'sugar_g' => 'total sugar',
         'added_sugar_g' => 'added sugar',

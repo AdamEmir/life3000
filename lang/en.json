@@ -828,5 +828,10 @@
     "Delete measurements for :date": "Delete measurements for :date",
     "Edit measurements": "Edit measurements",
     "Change the sites, date or note. A blank site is cleared.": "Change the sites, date or note. A blank site is cleared.",
-    "No measurements yet. Add your waist to see progress the scale can't show.": "No measurements yet. Add your waist to see progress the scale can't show."
+    "No measurements yet. Add your waist to see progress the scale can't show.": "No measurements yet. Add your waist to see progress the scale can't show.",
+    "Photo saved.": "Photo saved.",
+    "Photo deleted.": "Photo deleted.",
+    "All progress photos deleted.": "All progress photos deleted.",
+    "Setting saved.": "Setting saved.",
+    "This photo could not be read. Try another one.": "This photo could not be read. Try another one."
 }
