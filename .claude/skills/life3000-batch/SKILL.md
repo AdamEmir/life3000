@@ -28,6 +28,7 @@ Ask Adam the product questions with AskUserQuestion: 1-4 per call, recommended o
 - **Never run implementers in parallel**: they share the PostgreSQL test database and the working tree. Read-only agents (reviewers, spec writers) can run in parallel.
 - Ask reviewers to judge whether each test would fail if the behaviour broke, especially when an implementer admits writing tests after the code.
 - Adam uses the app on the same working tree while agents build. Any task that adds a migration also runs `php artisan migrate --no-interaction` on the dev database (never fresh/rollback/reset), or his pages crash with "relation does not exist" - tests use a separate database and won't catch it.
+- Tell every implementer to stage files by explicit path, never `git add -A` / `git add .` / `commit -a`: `docs/learning/` holds Adam's private untracked notes. Check `git show --stat` after each agent commit.
 - Keep everything in the ledger (`.superpowers/sdd/<plan>/progress.md`): dispatches, verdicts, `Ruling:` lines, `minor (deferred)` lines. After compaction trust the ledger and `git log`.
 
 ## 4. After the last task
