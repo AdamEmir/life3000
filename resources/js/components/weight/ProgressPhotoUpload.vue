@@ -14,6 +14,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { POSE_LABELS, POSES } from '@/lib/progressPhotos';
+import { createStaleGuard } from '@/lib/staleGuard';
 import { prepareUpload, UploadError } from '@/lib/prepareUpload';
 import type { UploadReason } from '@/lib/prepareUpload';
 import type { PhotoPose } from '@/types/weight';
@@ -32,6 +33,8 @@ const prepared = ref<File | null>(null);
 const preparing = ref(false);
 const sending = ref(false);
 const errors = ref<Record<string, string>>({});
+// A photo still being read when the sheet closes must not land in the next opening.
+const reading = createStaleGuard();
 
 const reasons: Record<UploadReason, string> = {
     unsupported: "This file type can't be used. Choose a photo.",
@@ -41,6 +44,8 @@ const reasons: Record<UploadReason, string> = {
 };
 
 function reset() {
+    reading.invalidate();
+    preparing.value = false;
     takenOn.value = props.today;
     pose.value = 'front';
     prepared.value = null;
@@ -64,15 +69,26 @@ async function onFile(event: Event) {
         return;
     }
 
+    const ticket = reading.next();
     preparing.value = true;
 
     try {
-        prepared.value = await prepareUpload(file, { purpose: 'progress' });
+        const result = await prepareUpload(file, { purpose: 'progress' });
+
+        if (reading.isCurrent(ticket)) {
+            prepared.value = result;
+        }
     } catch (error) {
-        errors.value.photo =
-            reasons[error instanceof UploadError ? error.reason : 'unreadable'];
+        if (reading.isCurrent(ticket)) {
+            errors.value.photo =
+                reasons[
+                    error instanceof UploadError ? error.reason : 'unreadable'
+                ];
+        }
     } finally {
-        preparing.value = false;
+        if (reading.isCurrent(ticket)) {
+            preparing.value = false;
+        }
     }
 }
 
@@ -187,6 +203,7 @@ function submit() {
                         id="photo-file"
                         type="file"
                         accept="image/*"
+                        :disabled="preparing"
                         class="h-11 min-w-0 pt-2"
                         :aria-invalid="errors.photo ? 'true' : undefined"
                         :aria-describedby="
